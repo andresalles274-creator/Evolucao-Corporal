@@ -1,15 +1,18 @@
 
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
+import {createDeviceAccess} from "./device-access.js?v=1.0.0";
 import { createClinicalPanel } from "./clinical-panel.js?v=1.1.0";
 import { createMediaLibrary } from "./media-library.js?v=1.0.0";
 import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.18.0";
+const APP_VERSION="10.19.0";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
+let devicePollBusy=false,accessStatusUnknown=false;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(v="")=>String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
 const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
@@ -95,6 +98,7 @@ if("serviceWorker" in navigator){
 
 
 function fatalScreen(message){
+ if(user&&!isCoach)document.body.classList.add("student-access-denied");
  const root=document.querySelector("#app");
  if(!root)return;
  root.innerHTML=`<section class="auth"><div class="authbox" style="text-align:center">
@@ -128,7 +132,9 @@ async function init(){
   else {session=result.data.session;user=session?.user||null;}
  }
  if(user && !location.hash.includes("type=recovery")) await hydrate();
- supabase.auth.onAuthStateChange(async(ev,s)=>{
+ supabase.auth.onAuthStateChange((ev,s)=>{
+  setTimeout(async()=>{
+   try{
    session=s;user=s?.user||null;
    if(ev==="PASSWORD_RECOVERY"){showPasswordRecovery();return;}
    if(recoveryMode)return;
@@ -150,6 +156,8 @@ async function init(){
 
    await hydrate();
    render();
+   }catch(err){fatalScreen(err.message);}
+  },0);
  });
  if(!recoveryMode && !location.hash.includes("type=recovery"))render();
  }catch(err){console.error(err);fatalScreen(err?.message||String(err));}
@@ -165,15 +173,16 @@ async function hydrate(){
   supabase.rpc("is_coach")
  ]);
  if(user?.id!==currentUserId)return;
- if(c.error && coachVerification.error){
+ if(p.error || (c.error && coachVerification.error)){
   throw new Error("Não foi possível verificar seu acesso. Verifique a conexão e toque em Tentar novamente.");
  }
  profile=p.data||{user_id:currentUserId,full_name:user.user_metadata?.full_name||user.email.split("@")[0],goal:user.user_metadata?.goal||"",age:"",height_cm:""};
  isCoach=(c.data?.user_id===currentUserId)||(coachVerification.error?false:coachVerification.data===true);
  accountSuspended=!isCoach && access.data?.is_suspended===true;
  paymentNoticeEnabled=!isCoach && access.data?.payment_notice_enabled===true;
- if(access.error && !isCoach)loadErrors.student_access_controls=access.error.message;
- accountInactive=!isCoach && (profile?.is_active===false || accountSuspended);
+ if(access.error && !isCoach)throw Error("Não foi possível verificar sua liberação. Confira a conexão e tente novamente.");
+ accessStatusUnknown=false;
+ accountInactive=!isCoach && (!p.data || profile?.is_active!==true || accountSuspended);
  if(accountInactive){selectedStudentId=null;selectedStudentProfile=null;return;}
 
  if(isCoach){
@@ -1105,7 +1114,14 @@ function render(){
  const root=$("#app");
  document.body.classList.toggle("clinical-mode",!!user&&isCoach&&route==="clinical");
  document.body.classList.toggle("presential-mode",!!user&&isCoach&&route==="presential");
+ document.body.classList.toggle("student-access-denied",!!user&&!isCoach&&(accountInactive||accessStatusUnknown));
+ if(user&&!isCoach&&(accountInactive||accessStatusUnknown)){
+  document.querySelectorAll(".record-overlay,.photo-viewer-overlay").forEach(x=>x.remove());
+  document.body.classList.remove("photo-viewer-open");
+  document.querySelectorAll("video,audio").forEach(x=>x.pause());
+ }
  if(!user){lastRenderedScreenKey="";root.innerHTML=authView();bindAuth();return}
+ if(accessStatusUnknown&&!isCoach){root.innerHTML=`<section class="auth"><div class="authbox"><h1>Verificar acesso</h1><p class="sub">Conecte-se à internet para verificar a liberação do Coach.</p><button id="access-retry" class="btn btn-primary btn-full">Tentar novamente</button></div></section>`;$("#access-retry").onclick=refreshStudentAccess;return;}
  if(accountInactive){
   root.innerHTML=inactiveView();
   $("#inactiveLogout").onclick=()=>supabase.auth.signOut();
@@ -1146,8 +1162,9 @@ function authView(){return `<section class="auth"><div class="authbox">
 <div class="eyebrow">Consultoria online · v${APP_VERSION}</div><h1>Evolução Corporal</h1>
 <p class="sub">André Salles • Silvana Salles<br>Hipertrofia & emagrecimento</p>
 <div class="tabs"><button class="active" data-tab="login">Entrar</button><button data-tab="signup">Criar conta</button></div>
-<p class="sub">Aluno: abra o link pessoal enviado pelo seu coach para entrar sem e-mail e senha. Depois do primeiro acesso, este aparelho mantém sua conta conectada.</p>
-<details><summary>Entrar com senha (coach ou conta existente)</summary>
+${studentDeviceView()}
+
+<details><summary>Entrada do Coach</summary>
 <form id="loginForm">
 <div class="field"><label>E-mail</label><input name="email" type="email" autocomplete="email" required></div>
 <div class="field"><label>Senha</label><input name="password" type="password" autocomplete="current-password" required></div>
@@ -1155,7 +1172,28 @@ function authView(){return `<section class="auth"><div class="authbox">
 <button type="button" id="forgot" class="btn btn-ghost btn-full" style="margin-top:10px">Esqueci minha senha</button>
 </form></details>
 </div></section>`}
+function studentDeviceView(){
+ const pending=deviceAccess.pending();
+ if(pending)return `<div class="card"><h2>Aguardando liberação do Coach</h2><p class="sub">Informe ao Coach o código deste aparelho:</p><p style="font-size:1.6rem;font-weight:700;letter-spacing:2px">${esc(pending.code||"…")}</p><p class="sub">${esc(pending.email)}</p><p id="device-status" role="status" aria-live="polite">Assim que o Coach permitir, você entra automaticamente.</p><button type="button" class="btn btn-primary btn-full" id="device-check">Verificar liberação</button><button type="button" class="btn btn-ghost btn-full" id="device-cancel">Usar outro e-mail / solicitar novamente</button></div>`;
+ return `<form id="studentDeviceForm"><h2>Acesso do aluno</h2><p class="sub">Informe seu e-mail cadastrado uma vez neste aparelho. Seu Coach libera a entrada e você continua conectado, sem senha.</p><div class="field"><label for="student-email">E-mail cadastrado</label><input id="student-email" name="email" type="email" autocomplete="email" required maxlength="254"></div><p id="device-status" role="status" aria-live="polite"></p><button type="submit" class="btn btn-primary btn-full">Solicitar acesso sem senha</button></form>`;
+}
+async function pollDeviceAccess(){
+ if(devicePollBusy||user||document.hidden||!deviceAccess.pending())return;
+ devicePollBusy=true;
+ const message=$("#device-status"),button=$("#device-check");if(button)button.disabled=true;
+ try{
+  const result=await deviceAccess.check();
+  if(result.status==="ready"){location.reload();return;}
+  if(message)message.textContent=({pending:"Aguardando seu Coach permitir este aparelho.",approved:"Entrada liberada. Conectando…",issuing:"Conectando… Aguarde.",denied:"Acesso negado pelo Coach. Entre em contato com ele.",expired:"Solicitação expirada. Toque em Solicitar novamente.",consumed:"Este acesso já foi utilizado. Se não entrou, solicite novamente."})[result.status]||"Aguardando liberação.";
+ }catch(error){if(message)message.textContent=error.message||"Confira sua conexão e tente novamente.";}
+ finally{devicePollBusy=false;if(button)button.disabled=false;}
+}
 function bindAuth(){
+ const deviceForm=$("#studentDeviceForm");
+ if(deviceForm)deviceForm.onsubmit=async e=>{e.preventDefault();const button=deviceForm.querySelector("button");button.disabled=true;try{await deviceAccess.request(new FormData(deviceForm).get("email"));render();}catch(error){$("#device-status").textContent=error.message;}finally{button.disabled=false;}};
+ const check=$("#device-check");if(check)check.onclick=pollDeviceAccess;
+ const cancel=$("#device-cancel");if(cancel)cancel.onclick=()=>{deviceAccess.clear();render();};
+ if(deviceAccess.pending())pollDeviceAccess();
  $$(".tabs button").forEach(b=>b.onclick=()=>{if(b.dataset.tab==="signup")location.assign(new URL('./cadastro.html',location.href).href);});
  $("#loginForm").onsubmit=async e=>{
   e.preventDefault();
@@ -1450,8 +1488,33 @@ function studentDashboard(){
   <button type="button" class="btn btn-full student-payment-toggle ${paymentNoticeStudentIds.has(selectedStudentId)?"btn-primary":"btn-ghost"}" data-student="${selectedStudentId}" data-show="${paymentNoticeStudentIds.has(selectedStudentId)?"0":"1"}">${paymentNoticeStudentIds.has(selectedStudentId)?"Remover aviso":"Mostrar aviso de pagamento"}</button>
   ${suspendedStudentIds.has(selectedStudentId)?`<p class="sub">Este aluno ainda possui um bloqueio antigo de acesso.</p><button type="button" class="btn btn-ghost btn-full student-suspend" data-student="${selectedStudentId}" data-suspend="0">Reativar acesso do aluno</button>`:""}
  </div>
- <div class="card"><h2>Acesso sem senha</h2><p class="sub">Copie o link pessoal e envie somente a este aluno. O link é de uso único e precisa ser aberto assim que recebido. Após entrar, a conta fica salva neste aparelho.</p><button type="button" class="btn btn-primary btn-full student-access-link" data-student="${selectedStudentId}" ${suspendedStudentIds.has(selectedStudentId)?"disabled":""}>Copiar acesso sem senha</button></div>
+ <div class="card"><h2>Acesso do aluno</h2><button type="button" class="btn btn-primary btn-full student-suspend" data-student="${selectedStudentId}" data-suspend="${suspendedStudentIds.has(selectedStudentId)?"0":"1"}">Acesso ${suspendedStudentIds.has(selectedStudentId)?"negado — permitir":"permitido — negar"}</button></div>
+ <details class="card"><summary>Link de acesso alternativo</summary><p class="sub">Copie o link pessoal e envie somente a este aluno. O link é de uso único e precisa ser aberto assim que recebido. Após entrar, a conta fica salva neste aparelho.</p><button type="button" class="btn btn-primary btn-full student-access-link" data-student="${selectedStudentId}" ${suspendedStudentIds.has(selectedStudentId)?"disabled":""}>Copiar acesso sem senha</button></details>
  <div class="danger-zone"><div><strong>Excluir aluno</strong><p class="small">Desativa o acesso e remove o aluno do painel. O histórico fica preservado.</p></div><button type="button" class="btn btn-danger student-delete" data-student="${selectedStudentId}">Excluir aluno</button></div>`;
+}
+let deviceRequestsBusy=false;
+async function loadDeviceRequests(){
+ const host=$("#device-request-list");if(!isCoach||!host||deviceRequestsBusy)return;
+ deviceRequestsBusy=true;
+ try{
+  const result=await supabase.rpc("list_student_device_requests");if(result.error)throw result.error;
+  host.innerHTML=(result.data||[]).map(r=>`<div class="item" style="display:block;margin:12px 0"><strong>${esc(r.full_name)}</strong><p>${esc(r.email)}</p><p>Código do aparelho: <strong>${esc(r.approval_code)}</strong></p><p class="small">${esc(r.device_label)}<br>${esc(new Date(r.created_at).toLocaleString("pt-BR"))}</p><button type="button" class="btn btn-primary" data-device-allow="${esc(r.id)}">Permitir aparelho</button> <button type="button" class="btn btn-ghost" data-device-deny="${esc(r.id)}">Negar aparelho</button></div>`).join("")||'<p class="small">Nenhuma solicitação aguardando liberação.</p>';
+  host.querySelectorAll("[data-device-allow],[data-device-deny]").forEach(button=>button.onclick=async()=>{
+   const allow=!!button.dataset.deviceAllow,id=button.dataset.deviceAllow||button.dataset.deviceDeny;
+   const row=result.data.find(r=>r.id===id);if(!row)return;
+   let code;
+   if(allow){code=prompt(`Peça a ${row.full_name} o código mostrado no aparelho e digite abaixo. Isso permitirá a entrada deste aparelho e o acesso do aluno. Não aprove se o código não conferir.`);if(code===null)return;code=code.trim().toUpperCase();if(code!==row.approval_code)return toast("O código não confere. Confirme com o aluno.",true);}
+   else if(!confirm(`Negar a solicitação deste aparelho para ${row.full_name}?`))return;
+   host.querySelectorAll("button").forEach(b=>b.disabled=true);
+   try{
+    const response=await supabase.functions.invoke("student-device-access",{body:{action:allow?"approve":"deny",id,code}});
+    if(response.error||response.data?.error)throw Error(response.data?.error||"Não foi possível concluir a decisão.");
+    if(allow){await hydrate();render();}else await loadDeviceRequests();
+    toast(allow?"Aparelho e acesso do aluno permitidos.":"Solicitação deste aparelho negada.");
+   }catch(error){toast(error.message,true);host.querySelectorAll("button").forEach(b=>b.disabled=false);}
+  });
+ }catch(error){host.textContent="Não foi possível carregar solicitações. Toque em Atualizar solicitações.";}
+ finally{deviceRequestsBusy=false;}
 }
 async function copyStudentAccessLink(studentId,button){
  if(!isCoach||!user?.id||button.disabled)return;
@@ -1466,7 +1529,7 @@ async function copyStudentAccessLink(studentId,button){
  finally{button.disabled=false;button.textContent=original;}
 }
 function studentList(){
- return `<div class="student-tools">
+ return `<section class="device-access-requests" aria-label="Solicitações de acesso"><h3>Solicitações de acesso sem senha</h3><p class="small">Confirme o código com o aluno antes de permitir um novo aparelho.</p><div id="device-request-list" aria-live="polite">Carregando solicitações…</div><button type="button" class="btn btn-ghost" id="device-requests-refresh">Atualizar solicitações</button></section><div class="student-tools">
    <div class="student-search-wrap"><span>⌕</span><input id="studentSearch" type="search" placeholder="Buscar aluno pelo nome..." autocomplete="off"></div>
  </div>
  <div class="list student-list" id="studentList">${data.students.map(s=>`<div class="item student-row ${s.user_id===selectedStudentId?"selected":""} ${suspendedStudentIds.has(s.user_id)?"student-is-suspended":""}" data-student-name="${esc((s.full_name||"Aluno").toLowerCase())}">
@@ -1930,6 +1993,7 @@ async function insert(table,form,fields){
  if(idx>=0)setTimeout(()=>openRecordDetail(table,idx),120);
 }
 function bindRoute(){
+ if(isCoach){loadDeviceRequests();const refresh=$("#device-requests-refresh");if(refresh)refresh.onclick=loadDeviceRequests;}
  $$("[data-go]").forEach(b=>b.onclick=()=>{route=b.dataset.go;render()});
  $$(".student-open").forEach(b=>b.onclick=()=>chooseStudent(b.dataset.student,b.dataset.next||"student"));
  $$(".student-select").forEach(s=>s.onchange=()=>chooseStudent(s.value,route));
@@ -2043,30 +2107,40 @@ let studentAccessRefreshBusy=false;
 async function refreshStudentAccess(){
  if(studentAccessRefreshBusy||!user||isCoach||recoveryMode||document.hidden)return;
  studentAccessRefreshBusy=true;
+ const accessUserId=user.id;
  try{
   const [p,a]=await Promise.all([
    supabase.from("profiles").select("is_active").eq("user_id",user.id).maybeSingle(),
    supabase.from("student_access_controls").select("is_suspended,payment_notice_enabled").eq("user_id",user.id).maybeSingle()
   ]);
-  if(p.error||a.error)return;
+  if(user?.id!==accessUserId)return;
+  if(p.error||a.error)throw Error("Não foi possível verificar o acesso.");
+  const wasUnknown=accessStatusUnknown;accessStatusUnknown=false;
   const nextSuspended=a.data?.is_suspended===true;
   const nextPaymentNotice=a.data?.payment_notice_enabled===true;
-  const nextInactive=p.data?.is_active===false||nextSuspended;
-  if(nextInactive!==accountInactive || nextSuspended!==accountSuspended || nextPaymentNotice!==paymentNoticeEnabled){
+  const nextInactive=!p.data||p.data.is_active!==true||nextSuspended;
+  if(wasUnknown || nextInactive!==accountInactive || nextSuspended!==accountSuspended || nextPaymentNotice!==paymentNoticeEnabled){
    const wasInactive=accountInactive;
    if(nextPaymentNotice!==paymentNoticeEnabled)paymentNoticeDismissed=false;
    accountSuspended=nextSuspended;
    accountInactive=nextInactive;
    paymentNoticeEnabled=nextPaymentNotice;
-   if(wasInactive&&!nextInactive)await hydrate();
+   if(nextInactive){
+    document.querySelectorAll(".record-overlay,.photo-viewer-overlay").forEach(x=>x.remove());
+    for(const key of Object.keys(data))if(Array.isArray(data[key]))data[key]=[];
+   }
+   if((wasInactive||wasUnknown)&&!nextInactive)await hydrate();
    render();
   }
- }catch(e){console.warn("Não foi possível atualizar o status do aluno.",e)}
+ }catch(e){if(user?.id===accessUserId){accessStatusUnknown=true;render();}}
  finally{studentAccessRefreshBusy=false}
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshStudentAccess()});
 window.addEventListener("focus",()=>refreshStudentAccess());
-setInterval(refreshStudentAccess,30000);
+setInterval(refreshStudentAccess,5000);
+setInterval(()=>{if(!document.hidden){pollDeviceAccess();if(isCoach)loadDeviceRequests();}},10000);
+window.addEventListener("offline",()=>{if(user&&!isCoach){accessStatusUnknown=true;render();}});
+window.addEventListener("online",()=>{refreshStudentAccess();pollDeviceAccess();});
 init();
 
 // Refresh only demonstrations, preserving the student's workout inputs and running videos.
