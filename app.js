@@ -7,7 +7,7 @@ import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.17.0";
+const APP_VERSION="10.18.0";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -119,7 +119,14 @@ function loading(){return `<section class="auth"><div class="authbox" style="tex
 async function init(){
  try{
  $("#app").innerHTML=loading();
+ const studentToken=new URLSearchParams(location.hash.slice(1)).get("student_access");
+ if(studentToken)history.replaceState(null,"",location.pathname+location.search);
  ({data:{session}}=await supabase.auth.getSession()); user=session?.user||null;
+ if(studentToken && (!user || confirm("Este link abre a conta de um aluno. Deseja trocar a conta conectada neste navegador?"))){
+  const result=await supabase.auth.verifyOtp({token_hash:studentToken,type:"magiclink"});
+  if(result.error)toast("Este link expirou ou já foi usado. Peça um novo link ao seu coach.",true);
+  else {session=result.data.session;user=session?.user||null;}
+ }
  if(user && !location.hash.includes("type=recovery")) await hydrate();
  supabase.auth.onAuthStateChange(async(ev,s)=>{
    session=s;user=s?.user||null;
@@ -1139,12 +1146,14 @@ function authView(){return `<section class="auth"><div class="authbox">
 <div class="eyebrow">Consultoria online · v${APP_VERSION}</div><h1>Evolução Corporal</h1>
 <p class="sub">André Salles • Silvana Salles<br>Hipertrofia & emagrecimento</p>
 <div class="tabs"><button class="active" data-tab="login">Entrar</button><button data-tab="signup">Criar conta</button></div>
+<p class="sub">Aluno: abra o link pessoal enviado pelo seu coach para entrar sem e-mail e senha. Depois do primeiro acesso, este aparelho mantém sua conta conectada.</p>
+<details><summary>Entrar com senha (coach ou conta existente)</summary>
 <form id="loginForm">
 <div class="field"><label>E-mail</label><input name="email" type="email" autocomplete="email" required></div>
 <div class="field"><label>Senha</label><input name="password" type="password" autocomplete="current-password" required></div>
 <button class="btn btn-primary btn-full">Entrar</button>
 <button type="button" id="forgot" class="btn btn-ghost btn-full" style="margin-top:10px">Esqueci minha senha</button>
-</form>
+</form></details>
 </div></section>`}
 function bindAuth(){
  $$(".tabs button").forEach(b=>b.onclick=()=>{if(b.dataset.tab==="signup")location.assign(new URL('./cadastro.html',location.href).href);});
@@ -1441,7 +1450,20 @@ function studentDashboard(){
   <button type="button" class="btn btn-full student-payment-toggle ${paymentNoticeStudentIds.has(selectedStudentId)?"btn-primary":"btn-ghost"}" data-student="${selectedStudentId}" data-show="${paymentNoticeStudentIds.has(selectedStudentId)?"0":"1"}">${paymentNoticeStudentIds.has(selectedStudentId)?"Remover aviso":"Mostrar aviso de pagamento"}</button>
   ${suspendedStudentIds.has(selectedStudentId)?`<p class="sub">Este aluno ainda possui um bloqueio antigo de acesso.</p><button type="button" class="btn btn-ghost btn-full student-suspend" data-student="${selectedStudentId}" data-suspend="0">Reativar acesso do aluno</button>`:""}
  </div>
+ <div class="card"><h2>Acesso sem senha</h2><p class="sub">Copie o link pessoal e envie somente a este aluno. O link é de uso único e precisa ser aberto assim que recebido. Após entrar, a conta fica salva neste aparelho.</p><button type="button" class="btn btn-primary btn-full student-access-link" data-student="${selectedStudentId}" ${suspendedStudentIds.has(selectedStudentId)?"disabled":""}>Copiar acesso sem senha</button></div>
  <div class="danger-zone"><div><strong>Excluir aluno</strong><p class="small">Desativa o acesso e remove o aluno do painel. O histórico fica preservado.</p></div><button type="button" class="btn btn-danger student-delete" data-student="${selectedStudentId}">Excluir aluno</button></div>`;
+}
+async function copyStudentAccessLink(studentId,button){
+ if(!isCoach||!user?.id||button.disabled)return;
+ if(suspendedStudentIds.has(studentId))return toast("Primeiro altere Permitir acesso para SIM.",true);
+ const original=button.textContent;button.disabled=true;button.textContent="Gerando acesso…";
+ try{
+  const {data:result,error}=await supabase.functions.invoke("student-access-link",{body:{student_id:studentId}});
+  if(error||!result?.url)throw new Error(result?.error||"Não foi possível gerar o acesso. Confira sua conexão e tente novamente.");
+  try{await navigator.clipboard.writeText(result.url);toast("Link copiado. Envie somente ao aluno. Ele é pessoal e de uso único.");}
+  catch{prompt("Copie este link pessoal e envie somente ao aluno. Ele é de uso único:",result.url);}
+ }catch(err){toast(err.message,true);}
+ finally{button.disabled=false;button.textContent=original;}
 }
 function studentList(){
  return `<div class="student-tools">
@@ -1456,6 +1478,7 @@ function studentList(){
    <div class="student-row-controls">
      <button type="button" class="student-payment-toggle ${paymentNoticeStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-show="${paymentNoticeStudentIds.has(s.user_id)?"0":"1"}">${paymentNoticeStudentIds.has(s.user_id)?"Retirar aviso":"Avisar mensalidade"}</button>
      <button type="button" class="student-suspend ${suspendedStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-suspend="${suspendedStudentIds.has(s.user_id)?"0":"1"}">Permitir acesso: ${suspendedStudentIds.has(s.user_id)?"NÃO":"SIM"}</button>
+     <button type="button" class="student-access-link" data-student="${s.user_id}" ${suspendedStudentIds.has(s.user_id)?"disabled":""}>Copiar acesso sem senha</button>
      <button type="button" class="student-delete mini-danger" data-student="${s.user_id}" title="Excluir aluno">Excluir</button>
    </div>
  </div>`).join("")||`<div class="empty-state"><strong>Nenhum aluno cadastrado</strong><span>Os alunos aparecerão aqui depois do cadastro.</span></div>`}</div>`;
@@ -1912,6 +1935,7 @@ function bindRoute(){
  $$(".student-select").forEach(s=>s.onchange=()=>chooseStudent(s.value,route));
  $$("[data-back]").forEach(b=>b.onclick=goBack);
  $$(".student-delete").forEach(b=>b.onclick=e=>{e.stopPropagation();deleteStudent(b.dataset.student)});
+ document.querySelectorAll(".student-access-link").forEach(b=>b.onclick=e=>{e.stopPropagation();copyStudentAccessLink(b.dataset.student,b)});
  document.querySelectorAll(".student-suspend").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleStudentSuspension(b.dataset.student,b.dataset.suspend==="1")});
  document.querySelectorAll(".student-payment-toggle").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleStudentPaymentNotice(b.dataset.student,b.dataset.show==="1")});
 $$(".record-open").forEach(b=>b.onclick=()=>openRecordDetail(b.dataset.table,b.dataset.index));
