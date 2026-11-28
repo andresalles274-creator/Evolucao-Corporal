@@ -8,11 +8,11 @@ import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.19.1";
+const APP_VERSION="10.19.2";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
-let devicePollBusy=false,accessStatusUnknown=false;
+let devicePollBusy=false,accessStatusUnknown=false,studentSessionPaused=false;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(v="")=>String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
 const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
@@ -145,7 +145,7 @@ async function init(){
    if(ev==="TOKEN_REFRESHED" || ev==="INITIAL_SESSION") return;
 
    if(!user){
-     profile=null;isCoach=false;accountInactive=false;accountSuspended=false;suspendedStudentIds=new Set();paymentNoticeStudentIds=new Set();paymentNoticeEnabled=false;paymentNoticeDismissed=false;
+     studentSessionPaused=false;profile=null;isCoach=false;accountInactive=false;accountSuspended=false;suspendedStudentIds=new Set();paymentNoticeStudentIds=new Set();paymentNoticeEnabled=false;paymentNoticeDismissed=false;
      selectedStudentId=null;selectedStudentProfile=null;studentBillingPlans=new Map();
      studentDataLoading=false;studentSelectionRequest++;
      data={measurements:[],meals:[],workouts:[],hormone_logs:[],students:[],skinfolds:[],progress_photos:[],exercise_library:[],training_plans:[],training_days:[],training_day_exercises:[],training_sessions:[],training_set_logs:[],training_checkins:[],diet_plans:[],diet_plan_meals:[]};
@@ -1110,21 +1110,48 @@ function inactiveView(){
  </div></section>`;
 }
 
+function leaveStudentApp(){
+ if(!user||isCoach)return;
+ studentSessionPaused=true;
+ render();
+}
+async function resumeStudentApp(){
+ const button=$("#resumeStudentApp");if(button)button.disabled=true;
+ try{
+  // Confirm the Coach's current decision before showing any saved student data.
+  await hydrate();
+  studentSessionPaused=false;
+  render();
+ }catch(error){toast("Não foi possível verificar sua liberação. Confira a conexão e tente novamente.",true);}
+ finally{if(button)button.disabled=false;}
+}
+async function forgetStudentDevice(){
+ if(!user||isCoach)return;
+ if(!confirm("Desconectar esta conta deste aparelho?\n\nNa próxima entrada será necessária uma nova liberação do Coach. Para apenas sair e voltar depois, cancele esta opção e feche o aplicativo."))return;
+ const result=await supabase.auth.signOut({scope:"local"});
+ if(result.error)return toast("Não foi possível desconectar. Tente novamente.",true);
+ deviceAccess.clear();
+}
+function studentExitView(){
+ return `<section class="auth"><div class="authbox"><img src="./coach-a-neon.svg" class="auth-logo" alt="Evolução Corporal"><h1>Até breve, ${esc((profile?.full_name||"aluno").split(" ")[0])}!</h1><p class="sub">Pode fechar o aplicativo. Seu acesso continua salvo neste aparelho e você poderá voltar sem informar código novamente.</p><p class="small">A permissão de acesso continua sendo controlada pelo seu Coach.</p><button type="button" class="btn btn-primary btn-full" id="resumeStudentApp">Entrar no aplicativo</button><details style="margin-top:20px"><summary>Trocar de conta ou desconectar</summary><p class="small">Use apenas se quiser remover a conta deste aparelho. Será necessária uma nova liberação para entrar.</p><button type="button" class="btn btn-ghost btn-full" id="forgetStudentDevice">Desconectar este aparelho</button></details></div></section>`;
+}
 function render(){
  const root=$("#app");
  document.body.classList.toggle("clinical-mode",!!user&&isCoach&&route==="clinical");
  document.body.classList.toggle("presential-mode",!!user&&isCoach&&route==="presential");
+ document.body.classList.toggle("student-session-paused",!!user&&!isCoach&&studentSessionPaused);
  document.body.classList.toggle("student-access-denied",!!user&&!isCoach&&(accountInactive||accessStatusUnknown));
- if(user&&!isCoach&&(accountInactive||accessStatusUnknown)){
+ if(user&&!isCoach&&(accountInactive||accessStatusUnknown||studentSessionPaused)){
   document.querySelectorAll(".record-overlay,.photo-viewer-overlay").forEach(x=>x.remove());
   document.body.classList.remove("photo-viewer-open");
   document.querySelectorAll("video,audio").forEach(x=>x.pause());
  }
  if(!user){lastRenderedScreenKey="";root.innerHTML=authView();bindAuth();return}
  if(accessStatusUnknown&&!isCoach){root.innerHTML=`<section class="auth"><div class="authbox"><h1>Verificar acesso</h1><p class="sub">Conecte-se à internet para verificar a liberação do Coach.</p><button id="access-retry" class="btn btn-primary btn-full">Tentar novamente</button></div></section>`;$("#access-retry").onclick=refreshStudentAccess;return;}
+ if(studentSessionPaused&&!isCoach){root.innerHTML=studentExitView();$("#resumeStudentApp").onclick=resumeStudentApp;$("#forgetStudentDevice").onclick=forgetStudentDevice;return;}
  if(accountInactive){
   root.innerHTML=inactiveView();
-  $("#inactiveLogout").onclick=()=>supabase.auth.signOut();
+  $("#inactiveLogout").onclick=leaveStudentApp;
   const check=$("#inactiveCheck");
   if(check)check.onclick=async()=>{
     check.disabled=true;
@@ -1272,7 +1299,7 @@ const mediaLibrary=createMediaLibrary({db:supabase,authorized:()=>isCoach&&route
 const presentialPanel=createPresentialIntake({db:supabase,authorized:()=>isCoach&&route==="presential"?user?.id:null,notify:toast,exit:async()=>{route="home";await hydrate();render();}});
 const clinicalPanel=createClinicalPanel({db:supabase,esc,fmt,today,authorized:()=>isCoach&&route==="clinical"?user?.id:null,notify:toast,exit:async()=>{route="home";await hydrate();render();},openStudent:async id=>{await hydrate();await chooseStudent(id,"student");}});
 function bindShell(){
- $("#logout").onclick=()=>supabase.auth.signOut();
+ $("#logout").onclick=()=>isCoach?supabase.auth.signOut():leaveStudentApp();
  if($("#dismissPaymentNotice"))$("#dismissPaymentNotice").onclick=()=>{paymentNoticeDismissed=true;$(".student-payment-notice")?.remove();};
  $$(".navbtn").forEach(b=>b.onclick=()=>{route=b.dataset.route;render()});
  $$("[data-back]").forEach(b=>b.onclick=goBack);
