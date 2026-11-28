@@ -7,7 +7,7 @@ import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.16.0";
+const APP_VERSION="10.17.0";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -1612,7 +1612,11 @@ function exerciseGuide(ex){
 }
 function exerciseMotion(ex,gender){
  const selected=gender==="female"?"female":"male";
- const url=selected==="female"?ex?.female_video_url:ex?.male_video_url;
+ const specific=selected==="female"?ex?.female_video_url:ex?.male_video_url;
+ // Older uploads populated only video_url; keep those coach uploads ahead of generated demos.
+ const legacyUpload=/^https:\/\/gfwdfskjoiyfrbqntkou\.supabase\.co\/storage\/v1\/object\/public\/exercise-library-media\//.test(ex?.video_url||"")&&/^https:\/\/pub-585d42eb1aa64a67aedf483ec328d3fe\.r2\.dev\/exercise-videos\//.test(specific||"");
+ const url=legacyUpload?ex.video_url:(validExerciseMediaUrl(specific)?specific:ex?.video_url);
+ if((legacyUpload||!validExerciseMediaUrl(specific))&&validExerciseMediaUrl(url))return videoEmbed(ex,true);
  if(!validExerciseMediaUrl(url)||!/\.(mp4|webm)(\?|$)/i.test(url))return '<div class="exercise-video-pending" role="status"><small>Vídeo demonstrativo '+(selected==="female"?"feminino":"masculino")+' ainda não disponível para este exercício. Consulte as orientações e a imagem abaixo.</small></div>';
  const img=selected==="female"?ex?.female_image_url:ex?.male_image_url;
  const poster=validExerciseMediaUrl(img)?' poster="'+esc(img)+'"':"";
@@ -1635,14 +1639,17 @@ function exerciseDemoPanel(ex){
 
 function coachExerciseUploadEditor(ex){
  if(!isCoach||!ex?.id)return "";
- return `<details class="exercise-upload-editor"><summary>📷 Trocar imagem ou vídeo</summary>
+ return `<details class="exercise-upload-editor"><summary>📷 Gerenciar imagem e vídeo</summary>
  <p class="sub">A troca vale para todos os alunos que usam este exercício e para os próximos treinos. Séries, repetições e orientações continuam iguais.</p>
  <form class="exercise-upload-form" data-exercise="${esc(ex.id)}">
  <label>O que deseja enviar?<select name="kind"><option value="video">Vídeo (MP4 ou WebM, até 50 MB)</option><option value="image">Imagem (JPG, PNG ou WebP, até 10 MB)</option></select></label>
  <label>Mostrar para<select name="audience"><option value="all">Todos — homens e mulheres</option><option value="male">Somente demonstração masculina</option><option value="female">Somente demonstração feminina</option></select></label>
  <label>Arquivo do celular ou computador<input name="media" type="file" accept="video/mp4,video/webm" required></label>
- <button type="submit" class="btn btn-primary">Enviar e publicar</button>
- <p class="exercise-upload-status" role="status" aria-live="polite"></p></form></details>`;
+ <button type="submit" class="btn btn-primary">Substituir e publicar</button>
+ <p class="exercise-upload-status" role="status" aria-live="polite"></p></form>
+ <p class="sub">Remover retira todas as versões da mídia deste exercício para todos os alunos que o utilizam.</p>
+ ${["video","image"].map(kind=>{const fields=kind==="video"?["video_url","male_video_url","female_video_url"]:["thumbnail_url","male_image_url","female_image_url"];return fields.some(k=>ex[k])?`<button type="button" class="btn btn-ghost" data-remove-exercise-media="${kind}" data-exercise="${esc(ex.id)}">${kind==="video"?"Remover vídeo":"Remover imagem"}</button>`:""}).join("")}
+ </details>`;
 }
 async function uploadExerciseMedia(form){
  if(!isCoach||!user?.id)return;
@@ -1674,7 +1681,7 @@ async function uploadExerciseMedia(form){
    if(audience==="all")Object.assign(patch,{thumbnail_url:url,male_image_url:url,female_image_url:url});
    else patch[audience+"_image_url"]=url;
   }else{
-   if(audience==="all")Object.assign(patch,{video_url:url});
+   if(audience==="all")Object.assign(patch,{video_url:url,male_video_url:url,female_video_url:url});
    else patch[audience+"_video_url"]=url;
   }
   status.textContent="Publicando na biblioteca…";
@@ -1797,7 +1804,7 @@ function trainingDayView(){
 function trainingExerciseCard(it,idx,session){
  const ex=exById(it.exercise_id)||{name:"Exercício"};
  const logs=session?logsFor(session.id,it.exercise_id):[];
- return `<div class="card training-exercise-card"><div class="exercise-number">${idx+1}</div><h2>${esc(ex.name)}</h2><p class="sub">${esc(ex.muscle_group||"")}</p>${exerciseGuide(ex)}${exerciseDemoPanel(ex)}${ex.video_url?`<section class="training-video-details"><h3>Demonstração em vídeo</h3>${videoEmbed(ex,true)}</section>`:""}${coachExerciseUploadEditor(ex)}<div class="prescription-strip"><span><small>Séries</small><strong>${it.sets}</strong></span><span><small>Repetições</small><strong>${it.reps_min||"—"}${it.reps_max?`–${it.reps_max}`:""}</strong></span><span><small>Descanso</small><strong>${it.rest_seconds||0}s</strong></span></div>${it.notes?`<p class="training-note">${esc(it.notes)}</p>`:""}
+ return `<div class="card training-exercise-card"><div class="exercise-number">${idx+1}</div><h2>${esc(ex.name)}</h2><p class="sub">${esc(ex.muscle_group||"")}</p>${exerciseGuide(ex)}${exerciseDemoPanel(ex)}${coachExerciseUploadEditor(ex)}<div class="prescription-strip"><span><small>Séries</small><strong>${it.sets}</strong></span><span><small>Repetições</small><strong>${it.reps_min||"—"}${it.reps_max?`–${it.reps_max}`:""}</strong></span><span><small>Descanso</small><strong>${it.rest_seconds||0}s</strong></span></div>${it.notes?`<p class="training-note">${esc(it.notes)}</p>`:""}
  ${session&&!isCoach?`<div class="set-log-list">${Array.from({length:it.sets},(_,i)=>{const setNo=i+1;const log=logs.find(x=>Number(x.set_number)===setNo);return `<div class="set-log-row ${log?.completed?"done":""}" data-session="${session.id}" data-exercise="${it.exercise_id}" data-set="${setNo}"><span class="set-number">${setNo}</span><input class="set-weight" type="number" step="0.5" min="0" placeholder="kg" value="${log?.weight_kg??""}"><input class="set-reps" type="number" min="0" placeholder="reps" value="${log?.reps??""}"><button class="set-save ${log?.completed?"done":""}" type="button">${log?.completed?"✓":"Salvar"}</button></div>`}).join("")}</div>`:""}</div>`;
 }
 async function addExercise(form){
@@ -1809,10 +1816,24 @@ async function editExerciseVideo(id){
  const ex=exById(id);if(!ex)return;const url=prompt("Cole o novo link do vídeo (YouTube, MP4 ou WebM):",ex.video_url||"");if(url===null)return;
  const r=await supabase.from("exercise_library").update({video_url:String(url).trim()||null,updated_at:new Date().toISOString()}).eq("id",id);if(r.error)return toast("Erro ao atualizar vídeo: "+r.error.message,true);toast("Vídeo atualizado.");await loadTrainingData(selectedStudentId||user.id);render();
 }
-async function removeExerciseVideo(id){
- if(!confirm("Excluir o vídeo deste exercício? O exercício continuará na biblioteca."))return;
- const r=await supabase.from("exercise_library").update({video_url:null,thumbnail_url:null,updated_at:new Date().toISOString()}).eq("id",id);if(r.error)return toast("Erro ao excluir vídeo: "+r.error.message,true);toast("Vídeo excluído.");await loadTrainingData(selectedStudentId||user.id);render();
+async function removeExerciseMedia(id,kind,button){
+ if(!isCoach||!user?.id||!["image","video"].includes(kind)||button?.disabled)return;
+ const ex=exById(id);if(!ex)return;
+ const label=kind==="video"?"vídeo":"imagem";
+ if(!confirm(`Remover ${label} de todas as versões deste exercício para todos os alunos que o utilizam? O exercício, as orientações e os treinos serão mantidos.`))return;
+ const fields=kind==="video"?["video_url","male_video_url","female_video_url"]:["thumbnail_url","male_image_url","female_image_url"];
+ const patch=Object.fromEntries(fields.map(key=>[key,null]));patch.updated_at=new Date().toISOString();
+ if(button)button.disabled=true;
+ try{
+  const result=await supabase.from("exercise_library").update(patch).eq("id",id).select("id").maybeSingle();
+  if(result.error||!result.data)throw new Error("Não foi possível remover a mídia. Verifique sua conexão e permissão de coach.");
+  Object.assign(ex,patch);
+  const y=window.scrollY;render();requestAnimationFrame(()=>window.scrollTo(0,y));
+  toast(kind==="video"?"Vídeo removido do exercício.":"Imagem removida do exercício.");
+ }catch(e){toast(e.message||"Falha ao remover mídia. Atualize a ficha antes de tentar novamente.",true)}
+ finally{if(button)button.disabled=false}
 }
+async function removeExerciseVideo(id){return removeExerciseMedia(id,"video");}
 async function deleteExercise(id){
  const inUse=data.training_day_exercises.some(x=>String(x.exercise_id)===String(id));
  if(inUse)return toast("Este exercício está em uma ficha. Exclua-o primeiro dos treinos em que foi prescrito.",true);
@@ -1917,6 +1938,7 @@ $$(".record-open").forEach(b=>b.onclick=()=>openRecordDetail(b.dataset.table,b.d
   if(slot){slot.innerHTML=exerciseMediaBlock(ex,gender);bindExerciseImageFallbacks(slot);bindExerciseVideos(slot);}
  });
 
+ document.querySelectorAll("[data-remove-exercise-media]").forEach(button=>button.onclick=()=>removeExerciseMedia(button.dataset.exercise,button.dataset.removeExerciseMedia,button));
  document.querySelectorAll(".exercise-upload-form").forEach(form=>{
   form.onsubmit=e=>{e.preventDefault();uploadExerciseMedia(form)};
   form.querySelector('[name="kind"]').onchange=e=>{
@@ -2036,7 +2058,7 @@ async function refreshExerciseMedia(){
   if(result.error||user?.id!==accountId)return;
   for(const updated of result.data||[]){
    const old=exById(updated.id);if(!old)continue;
-   const changed=["male_image_url","female_image_url","male_video_url","female_video_url"].some(k=>old[k]!==updated[k]);
+   const changed=["thumbnail_url","video_url","male_image_url","female_image_url","male_video_url","female_video_url"].some(k=>old[k]!==updated[k]);
    if(!changed)continue;
    const panels=[...document.querySelectorAll(".exercise-demo")].filter(el=>el.dataset.exercise===updated.id);
    if(panels.some(panel=>[...panel.querySelectorAll("video")].some(video=>!video.paused)))continue;

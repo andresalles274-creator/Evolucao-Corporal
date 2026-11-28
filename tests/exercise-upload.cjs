@@ -16,7 +16,7 @@ async function upload({kind='video',audience='all',type='video/mp4',size=100,coa
  return {...state,ex,status:status.textContent,button,inputs};
 }
 (async()=>{
- let r=await upload();assert.equal(r.patch.video_url,'https://example.com/media.mp4');assert.equal('male_video_url' in r.patch,false);assert.equal(r.ex.male_video_url,'old-male-video');assert.equal(r.ex.female_video_url,'old-female-video');assert.equal(r.ex.thumbnail_url,'old-image');assert.equal(r.ex.instructions,'Keep instructions');assert.equal(r.rendered,1);
+ let r=await upload();assert.equal(r.patch.video_url,'https://example.com/media.mp4');assert.equal(r.patch.male_video_url,r.patch.video_url);assert.equal(r.ex.male_video_url,r.patch.video_url);assert.equal(r.ex.female_video_url,r.patch.video_url);assert.equal(r.ex.thumbnail_url,'old-image');assert.equal(r.ex.instructions,'Keep instructions');assert.equal(r.rendered,1);
  r=await upload({kind:'image',type:'image/jpeg',audience:'female'});assert.deepEqual(Object.keys(r.patch).sort(),['female_image_url','updated_at']);assert.equal(r.ex.video_url,'old-video');assert.equal(r.ex.thumbnail_url,'old-image');
  r=await upload({kind:'image',type:'image/png'});assert.equal(r.patch.thumbnail_url,r.patch.male_image_url);assert.equal(r.patch.thumbnail_url,r.patch.female_image_url);assert.equal(r.ex.video_url,'old-video');
  r=await upload({audience:'male'});assert.deepEqual(Object.keys(r.patch).sort(),['male_video_url','updated_at']);
