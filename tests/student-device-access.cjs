@@ -14,6 +14,7 @@ function mock(options={}){
   from(table){let mutation=null;const filters={};return {select(){return this},eq(k,v){filters[k]=v;return this},update(p){mutation=p;return this},async maybeSingle(){
    if(table==='profiles')return options.dbError?{error:{message:'offline'}}:{data:{is_active:!options.inactive}};
    if(table==='student_access_controls')return {data:{is_suspended:!!options.suspended}};
+   if(table==='coach_users'&&options.coachPermissionError)return {error:{message:'permission denied for table coach_users'}};
    if(table==='coach_users')return {data:filters.user_id==='coach'&&!options.notCoach?{user_id:'coach'}:null};
    if(table==='student_device_requests'){
     if(mutation){if(filters.status&&state!==filters.status)return {data:null};state=mutation.status;events.push(state);return {data:{id:rid}};}
@@ -42,6 +43,7 @@ async function call(m,body,auth=false){const res=await context.handle(new Reques
  m=mock({status:'approved',wrongUser:true});assert.equal((await call(m,{action:'status',secret})).status,503);assert(!m.admin.events.includes('verify'));
  m=mock({status:'approved'});const ready=await call(m,{action:'status',secret});assert.equal(ready.body.status,'ready');assert.equal(ready.body.session.refresh_token,'session-refresh-test');assert.deepEqual(m.admin.events,['issuing','generate','verify','consumed']);assert.equal((await call(m,{action:'status',secret})).body.status,'consumed');
  m=mock();assert.equal((await call(m,{action:'approve',id:rid,code:'ABCD1234'})).status,401);assert.equal(m.admin.events.length,0);
+ m=mock({coachPermissionError:true});assert.equal((await call(m,{action:'approve',id:rid,code:'ABCD1234'},true)).status,503);assert(!m.admin.events.includes('create'));
  m=mock({notCoach:true});assert.equal((await call(m,{action:'approve',id:rid,code:'ABCD1234'},true)).status,403);assert(!m.admin.events.includes('create'));
  m=mock();assert.equal((await call(m,{action:'approve',id:rid,code:'WRONG'},true)).status,400);assert(!m.admin.events.includes('approve_student_device'));
  m=mock();assert.equal((await call(m,{action:'approve',id:rid,code:'ABCD1234'},true)).status,200);assert(!m.admin.events.includes('create'));assert(m.admin.events.includes('approve_student_device'));

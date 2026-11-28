@@ -8,7 +8,7 @@ import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.19.0";
+const APP_VERSION="10.19.1";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -1498,20 +1498,26 @@ async function loadDeviceRequests(){
  deviceRequestsBusy=true;
  try{
   const result=await supabase.rpc("list_student_device_requests");if(result.error)throw result.error;
-  host.innerHTML=(result.data||[]).map(r=>`<div class="item" style="display:block;margin:12px 0"><strong>${esc(r.full_name)}</strong><p>${esc(r.email)}</p><p>Código do aparelho: <strong>${esc(r.approval_code)}</strong></p><p class="small">${esc(r.device_label)}<br>${esc(new Date(r.created_at).toLocaleString("pt-BR"))}</p><button type="button" class="btn btn-primary" data-device-allow="${esc(r.id)}">Permitir aparelho</button> <button type="button" class="btn btn-ghost" data-device-deny="${esc(r.id)}">Negar aparelho</button></div>`).join("")||'<p class="small">Nenhuma solicitação aguardando liberação.</p>';
+  host.innerHTML=(result.data||[]).map(r=>`<div class="item" style="display:block;margin:12px 0"><strong>${esc(r.full_name)}</strong><p>${esc(r.email)}</p><p>Código do aparelho: <strong>${esc(r.approval_code)}</strong></p><p class="small">${esc(r.device_label)}<br>${esc(new Date(r.created_at).toLocaleString("pt-BR"))}</p><button type="button" class="btn btn-primary" data-device-allow="${esc(r.id)}">Permitir aparelho</button> <button type="button" class="btn btn-ghost" data-device-deny="${esc(r.id)}">Negar aparelho</button><p class="device-decision-feedback small" role="status" aria-live="polite"></p></div>`).join("")||'<p class="small">Nenhuma solicitação aguardando liberação.</p>';
   host.querySelectorAll("[data-device-allow],[data-device-deny]").forEach(button=>button.onclick=async()=>{
    const allow=!!button.dataset.deviceAllow,id=button.dataset.deviceAllow||button.dataset.deviceDeny;
    const row=result.data.find(r=>r.id===id);if(!row)return;
    let code;
    if(allow){code=prompt(`Peça a ${row.full_name} o código mostrado no aparelho e digite abaixo. Isso permitirá a entrada deste aparelho e o acesso do aluno. Não aprove se o código não conferir.`);if(code===null)return;code=code.trim().toUpperCase();if(code!==row.approval_code)return toast("O código não confere. Confirme com o aluno.",true);}
    else if(!confirm(`Negar a solicitação deste aparelho para ${row.full_name}?`))return;
+   const feedback=button.parentElement.querySelector(".device-decision-feedback");
+   if(feedback)feedback.textContent=allow?"Liberando aparelho…":"Negando solicitação…";
    host.querySelectorAll("button").forEach(b=>b.disabled=true);
    try{
     const response=await supabase.functions.invoke("student-device-access",{body:{action:allow?"approve":"deny",id,code}});
-    if(response.error||response.data?.error)throw Error(response.data?.error||"Não foi possível concluir a decisão.");
+    if(response.error||response.data?.error){
+     let detail=response.data?.error;
+     if(!detail&&response.error?.context?.json){try{detail=(await response.error.context.json()).error;}catch{}}
+     throw Error(detail||"Não foi possível concluir a decisão. Tente novamente.");
+    }
     if(allow){await hydrate();render();}else await loadDeviceRequests();
     toast(allow?"Aparelho e acesso do aluno permitidos.":"Solicitação deste aparelho negada.");
-   }catch(error){toast(error.message,true);host.querySelectorAll("button").forEach(b=>b.disabled=false);}
+   }catch(error){if(feedback)feedback.textContent=error.message;toast(error.message,true);host.querySelectorAll("button").forEach(b=>b.disabled=false);}
   });
  }catch(error){host.textContent="Não foi possível carregar solicitações. Toque em Atualizar solicitações.";}
  finally{deviceRequestsBusy=false;}

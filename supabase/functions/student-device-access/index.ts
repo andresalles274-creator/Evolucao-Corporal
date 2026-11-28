@@ -56,7 +56,8 @@ export async function handleDeviceAccess(req:Request,admin:any,salt:string,verif
  const caller=await admin.auth.getUser(authorization.slice(7));
  if(caller.error||!caller.data?.user)return reply(401,{error:'Sessão expirada.'});
  const coach=await admin.from('coach_users').select('user_id').eq('user_id',caller.data.user.id).maybeSingle();
- if(coach.error||!coach.data)return reply(403,{error:'Somente o Coach pode decidir o acesso.'});
+ if(coach.error)return reply(503,{error:'Não foi possível verificar a permissão do Coach. Tente novamente.'});
+ if(!coach.data)return reply(403,{error:'Somente o Coach pode decidir o acesso.'});
  const r=await admin.from('student_device_requests').select('*').eq('id',b.id).maybeSingle();
  if(r.error||!r.data||r.data.status!=='pending'||new Date(r.data.expires_at).getTime()<Date.now())return reply(409,{error:'Solicitação encerrada ou expirada.'});
  if(b.action==='deny'){
