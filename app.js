@@ -1594,12 +1594,19 @@ ${measurePair("Peso (kg)","weight","Cintura (cm)","waist",m)}${measurePair("Quad
 <div class="card"><div class="eyebrow">Histórico completo</div><h2>${data.measurements.length} avaliações registradas</h2>${history(data.measurements,"measurements","assessment_date","weight","kg")}</div>`}
 
 function dietMealPicture(meal){
- const title=String(meal.title||"").toLowerCase();
- const desc=String(meal.description||"").toLowerCase();
- if(title.includes("lanche")||desc.includes("whey"))return "https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=900&q=80";
- if(title.includes("jantar")||desc.includes("hambúrguer"))return "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=900&q=80";
- if(title.includes("primeira")||title.includes("café")||title.includes("complementar"))return "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=900&q=80";
- return "https://images.unsplash.com/photo-1547592180-85f173990554?w=900&q=80";
+ // Illustrate only foods explicitly present in the prescription, never infer from meal title.
+ const desc=String(meal.description||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const foods=[
+ [/\bpa(?:o|es)\b/,"🍞","Pão"],[/\bovos?\b/,"🥚","Ovos"],[/\bbanana\b/,"🍌","Banana"],[/\bcafe\b/,"☕","Café"],
+ [/\barroz\b/,"🍚","Arroz"],[/\bbatata-doce\b/,"🍠","Batata-doce"],[/\bbatata inglesa\b/,"🥔","Batata"],[/\bmacarrao\b/,"🍝","Macarrão"],
+ [/\bfrango\b/,"🍗","Frango"],[/\b(carne|patinho|alcatra)\b/,"🥩","Carne"],[/\b(peixe|tilapia)\b/,"🐟","Peixe"],[/\bfeijao\b/,"🫘","Feijão"],[/\b(salada|legumes)\b/,"🥗","Salada e legumes"]
+ ];
+ const found=foods.filter(([re])=>re.test(desc));
+ if(!found.length)return "";
+ const selected=found.slice(0,12), cols=Math.min(4,selected.length), rows=Math.ceil(selected.length/cols);
+ const cells=selected.map(([,emoji,label],i)=>{const x=450/cols+(i%cols)*900/cols,y=34+Math.floor(i/cols)*90;return '<text x="'+x+'" y="'+(y+30)+'" font-size="32" text-anchor="middle">'+emoji+'</text><text x="'+x+'" y="'+(y+55)+'" font-size="17" fill="#eee" text-anchor="middle">'+label+'</text>';}).join("");
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="900" height="'+(rows*90+50)+'" viewBox="0 0 900 '+(rows*90+50)+'"><rect width="100%" height="100%" rx="18" fill="#181818"/><text x="450" y="23" font-size="16" fill="#bbb" text-anchor="middle">Alimentos e opções da refeição</text>'+cells+'</svg>';
+ return "data:image/svg+xml,"+encodeURIComponent(svg).replace(/'/g,"%27");
 }
 function dietMealSections(description){
  const raw=String(description||"Sem descrição.");
@@ -1620,7 +1627,7 @@ function food(){
  const dietStyle=`<style>
  .diet-meals{display:grid;gap:18px;margin-top:18px}
  .diet-meal{overflow:hidden;border:1px solid rgba(170,170,170,.23);border-radius:20px;background:rgba(255,255,255,.025)}
- .diet-meal-photo{display:block;width:100%;height:180px;object-fit:cover;background:#222}
+ .diet-meal-photo{display:block;width:100%;height:auto;max-height:320px;object-fit:contain;background:#222}
  .diet-meal-body{padding:18px}
  .diet-meal-head{display:flex;gap:12px;align-items:center;margin-bottom:15px}
  .diet-meal-head strong{display:block;font-size:1.18rem;line-height:1.3}
@@ -1636,7 +1643,7 @@ function food(){
  const planHtml=active?`<div class="card diet-plan-card"><div class="eyebrow">Plano prescrito pelo Coach</div><h2>${esc(active.title)}</h2>${active.objective?`<p class="sub">${esc(active.objective)}</p>`:""}
  <div class="diet-macros">${macro("CALORIAS",active.target_calories," kcal")}${macro("PROTEÍNA",active.target_protein)}${macro("CARBOIDRATOS",active.target_carbs)}${macro("GORDURAS",active.target_fat)}</div>
  ${active.notes?`<details class="notice"><summary><strong>Orientações gerais do plano</strong></summary><p>${esc(active.notes)}</p></details>`:""}
- <div class="diet-meals">${prescribed.map((m,i)=>`<article class="diet-meal"><img class="diet-meal-photo" src="${dietMealPicture(m)}" alt="Imagem ilustrativa da refeição ${esc(m.title)}" loading="lazy" onerror="this.style.display='none'"><div class="diet-meal-body"><div class="diet-meal-head"><span class="diet-number">${i+1}</span><div><small>${esc(m.time_label||"")}</small><strong>${esc(m.title)}</strong></div></div><div class="diet-food-content">${dietMealSections(m.description)}</div><div class="diet-meal-macros">${m.calories!=null?`<span>${esc(m.calories)} kcal</span>`:""}${m.protein!=null?`<span>P ${esc(m.protein)}g</span>`:""}${m.carbs!=null?`<span>C ${esc(m.carbs)}g</span>`:""}${m.fat!=null?`<span>G ${esc(m.fat)}g</span>`:""}</div>${m.notes?`<details class="diet-notes"><summary>Orientações da refeição</summary><p>${esc(m.notes)}</p></details>`:""}</div></article>`).join("")}</div></div>`:`<div class="card"><div class="empty-state"><strong>Nenhum plano alimentar ativo</strong><span>Quando o Coach prescrever uma dieta, ela aparecerá aqui organizada por refeições.</span></div></div>`;
+ <div class="diet-meals">${prescribed.map((m,i)=>`<article class="diet-meal">${dietMealPicture(m)?`<img class="diet-meal-photo" src="${dietMealPicture(m)}" alt="Alimentos e opções da refeição ${esc(m.title)}" loading="lazy" onerror="this.style.display='none'">`:""}<div class="diet-meal-body"><div class="diet-meal-head"><span class="diet-number">${i+1}</span><div><small>${esc(m.time_label||"")}</small><strong>${esc(m.title)}</strong></div></div><div class="diet-food-content">${dietMealSections(m.description)}</div><div class="diet-meal-macros">${m.calories!=null?`<span>${esc(m.calories)} kcal</span>`:""}${m.protein!=null?`<span>P ${esc(m.protein)}g</span>`:""}${m.carbs!=null?`<span>C ${esc(m.carbs)}g</span>`:""}${m.fat!=null?`<span>G ${esc(m.fat)}g</span>`:""}</div>${m.notes?`<details class="diet-notes"><summary>Orientações da refeição</summary><p>${esc(m.notes)}</p></details>`:""}</div></article>`).join("")}</div></div>`:`<div class="card"><div class="empty-state"><strong>Nenhum plano alimentar ativo</strong><span>Quando o Coach prescrever uma dieta, ela aparecerá aqui organizada por refeições.</span></div></div>`;
  return `${pageBack()}${coachStudentBanner()}${dietStyle}<div class="section-head"><div><div class="eyebrow">Prescrição e acompanhamento</div><h1>Alimentação</h1></div></div>${loadErrors.diet_plans?`<div class="notice error-notice"><strong>Plano alimentar indisponível.</strong><br><span class="small">${esc(loadErrors.diet_plans)}</span></div>`:""}${planHtml}
  <details class="card food-diary"><summary><strong>Registro diário de alimentação</strong><span class="small">Opcional — abrir histórico e registrar refeição</span></summary><form id="mealForm" style="margin-top:16px"><div class="eyebrow">Nova refeição</div>${studentSelect()}<div class="field"><label>Data</label><input type="date" name="meal_date" value="${today()}" required></div><div class="field"><label>Refeição</label><select name="meal_type"><option>Café da manhã</option><option>Almoço</option><option>Lanche</option><option>Jantar</option><option>Ceia</option></select></div><div class="field"><label>Descrição</label><textarea name="description"></textarea></div>${pair("Calorias","calories","Proteína (g)","protein")}${pair("Carboidratos (g)","carbs","Gorduras (g)","fat")}<button class="btn btn-primary btn-full">Salvar refeição do dia</button></form><div style="margin-top:18px"><h3>Histórico</h3>${history(data.meals,"meals","meal_date","calories","kcal","meal_type")}</div></details>`
 }
