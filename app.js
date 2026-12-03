@@ -1594,19 +1594,14 @@ ${measurePair("Peso (kg)","weight","Cintura (cm)","waist",m)}${measurePair("Quad
 <div class="card"><div class="eyebrow">Histórico completo</div><h2>${data.measurements.length} avaliações registradas</h2>${history(data.measurements,"measurements","assessment_date","weight","kg")}</div>`}
 
 function dietMealPicture(meal){
- // Illustrate only foods explicitly present in the prescription, never infer from meal title.
- const desc=String(meal.description||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
- const foods=[
- [/\bpa(?:o|es)\b/,"🍞","Pão"],[/\bovos?\b/,"🥚","Ovos"],[/\bbanana\b/,"🍌","Banana"],[/\bcafe\b/,"☕","Café"],
- [/\barroz\b/,"🍚","Arroz"],[/\bbatata-doce\b/,"🍠","Batata-doce"],[/\bbatata inglesa\b/,"🥔","Batata"],[/\bmacarrao\b/,"🍝","Macarrão"],
- [/\bfrango\b/,"🍗","Frango"],[/\b(carne|patinho|alcatra)\b/,"🥩","Carne"],[/\b(peixe|tilapia)\b/,"🐟","Peixe"],[/\bfeijao\b/,"🫘","Feijão"],[/\b(salada|legumes)\b/,"🥗","Salada e legumes"]
- ];
- const found=foods.filter(([re])=>re.test(desc));
- if(!found.length)return "";
- const selected=found.slice(0,12), cols=Math.min(4,selected.length), rows=Math.ceil(selected.length/cols);
- const cells=selected.map(([,emoji,label],i)=>{const x=450/cols+(i%cols)*900/cols,y=34+Math.floor(i/cols)*90;return '<text x="'+x+'" y="'+(y+30)+'" font-size="32" text-anchor="middle">'+emoji+'</text><text x="'+x+'" y="'+(y+55)+'" font-size="17" fill="#eee" text-anchor="middle">'+label+'</text>';}).join("");
- const svg='<svg xmlns="http://www.w3.org/2000/svg" width="900" height="'+(rows*90+50)+'" viewBox="0 0 900 '+(rows*90+50)+'"><rect width="100%" height="100%" rx="18" fill="#181818"/><text x="450" y="23" font-size="16" fill="#bbb" text-anchor="middle">Alimentos e opções da refeição</text>'+cells+'</svg>';
- return "data:image/svg+xml,"+encodeURIComponent(svg).replace(/'/g,"%27");
+ const d=String(meal.description||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const has=re=>re.test(d);
+ const photo=id=>"https://images.pexels.com/photos/"+id+"/pexels-photo-"+id+".jpeg?auto=compress&cs=tinysrgb&w=900";
+ // Curated real photographs; match ingredients, not meal titles.
+ if(has(/\barroz\b/)&&has(/\bfrango\b/)&&has(/\b(salada|legumes)\b/))return photo(36627096);
+ if(has(/\barroz\b/)&&has(/\bfrango\b/))return photo(21822134);
+ if(has(/\bpa(?:o|es)\b/)&&has(/\bovos?\b/))return photo(16119654);
+ return "";
 }
 function dietMealSections(description){
  const raw=String(description||"Sem descrição.");
@@ -1627,7 +1622,7 @@ function food(){
  const dietStyle=`<style>
  .diet-meals{display:grid;gap:18px;margin-top:18px}
  .diet-meal{overflow:hidden;border:1px solid rgba(170,170,170,.23);border-radius:20px;background:rgba(255,255,255,.025)}
- .diet-meal-photo{display:block;width:100%;height:auto;max-height:320px;object-fit:contain;background:#222}
+ .diet-meal-photo{display:block;width:100%;height:220px;object-fit:cover;background:#222}
  .diet-meal-body{padding:18px}
  .diet-meal-head{display:flex;gap:12px;align-items:center;margin-bottom:15px}
  .diet-meal-head strong{display:block;font-size:1.18rem;line-height:1.3}
