@@ -36,6 +36,7 @@ let selectedStudentId=null,selectedStudentProfile=null;
 let studentDataLoading=false,studentSelectionRequest=0;
 let lastRenderedScreenKey="";
 let studentBillingPlans=new Map();
+let studentPaymentRows=new Map(), studentPaymentLoadError=false;
 let loadErrors={};
 let data={measurements:[],meals:[],workouts:[],hormone_logs:[],students:[],skinfolds:[],progress_photos:[],
   exercise_library:[],training_plans:[],training_days:[],training_day_exercises:[],training_sessions:[],training_set_logs:[],training_checkins:[],diet_plans:[],diet_plan_meals:[]};
@@ -186,11 +187,14 @@ async function hydrate(){
  if(accountInactive){selectedStudentId=null;selectedStudentProfile=null;return;}
 
  if(isCoach){
-   const [r,s,b]=await Promise.all([
+   const [r,s,b,pay]=await Promise.all([
     supabase.from("profiles").select("*").order("full_name"),
     supabase.from("student_access_controls").select("user_id,is_suspended,payment_notice_enabled"),
-    supabase.from("student_billing_settings").select("user_id,plan_type,plan_start_date,billing_day")
+    supabase.from("student_billing_settings").select("user_id,plan_type,plan_start_date,billing_day"),
+    supabase.from("student_payments").select("user_id,due_date,status").order("due_date",{ascending:false})
    ]);
+   studentPaymentLoadError=!!pay.error||!!b.error;
+   studentPaymentRows=new Map((pay.data||[]).map(x=>[x.user_id+':'+x.due_date,x.status]));
    if(b.error)loadErrors.student_billing_settings=b.error.message;
    else {delete loadErrors.student_billing_settings;studentBillingPlans=new Map((b.data||[]).map(x=>[x.user_id,x]));}
    if(r.error) loadErrors.students=r.error.message;
@@ -1455,10 +1459,41 @@ function coachPlanNextDate(uid){
  }
  return renewal;
 }
+function paymentCycle(uid){
+ const plan=coachStudentPlan(uid), student=data.students.find(s=>s.user_id===uid);
+ const start=plan.start||student?.created_at?.slice(0,10);
+ if(!start||!/^\d{4}-\d{2}-\d{2}$/.test(start))return null;
+ const now=attendanceDate(), period=plan.period||1;
+ const [y,m,d]=start.split("-").map(Number), [ny,nm]=now.split("-").map(Number);
+ let offset=Math.max(0,Math.floor(((ny-y)*12+nm-m)/period)*period);
+ const at=o=>{const i=y*12+m-1+o, yr=Math.floor(i/12),mo=i%12+1;return [yr,String(mo).padStart(2,"0"),String(Math.min(d,new Date(Date.UTC(yr,mo,0)).getUTCDate())).padStart(2,"0")].join("-");};
+ if(at(offset)>now&&offset>0)offset-=period;
+ return at(offset);
+}
+function paymentSwitch(uid){
+ const due=paymentCycle(uid), paid=studentPaymentRows.get(uid+":"+due)==="paid";
+ const unavailable=studentPaymentLoadError||!due;
+ const color=paid?"#22c55e":"#ef4444";
+ return `<button type="button" class="coach-paid-switch" data-payment-student="${esc(uid)}" role="switch" aria-checked="${paid}" ${unavailable?"disabled":""} style="display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;padding:6px 4px;color:${color};font-size:12px;font-weight:700;white-space:nowrap"><span aria-hidden="true" style="display:inline-block;position:relative;width:34px;height:20px;border-radius:12px;background:${color};flex:none"><span style="position:absolute;top:3px;left:${paid?17:3}px;width:14px;height:14px;border-radius:50%;background:white"></span></span><span>${unavailable?"Indisponível":paid?"✓ Pago":"✕ Não pago"}</span></button>`;
+}
+async function savePaymentSwitch(uid,button){
+ if(!isCoach||studentPaymentLoadError||!data.students.some(s=>s.user_id===uid))return;
+ const due=paymentCycle(uid);if(!due)return;
+ const key=uid+":"+due, paid=studentPaymentRows.get(key)!=="paid";
+ document.querySelectorAll(".coach-paid-switch").forEach(b=>{if(b.dataset.paymentStudent===uid)b.disabled=true;});
+ try{
+ const {data:row,error}=await supabase.from("student_payments").upsert({user_id:uid,due_date:due,status:paid?"paid":"pending",paid_at:paid?new Date().toISOString():null,updated_at:new Date().toISOString()},{onConflict:"user_id,due_date"}).select("user_id,due_date,status").single();
+ if(error||!row)throw Error(error?.message||"Pagamento não salvo");
+ studentPaymentRows.set(key,row.status);
+ }catch(e){alert("Não foi possível salvar o pagamento: "+e.message);}
+ document.querySelectorAll(".coach-paid-switch").forEach(b=>{if(b.dataset.paymentStudent===uid){b.outerHTML=paymentSwitch(uid);}});
+ bindPaymentSwitches();
+}
+function bindPaymentSwitches(){document.querySelectorAll(".coach-paid-switch").forEach(b=>b.onclick=e=>{e.stopPropagation();savePaymentSwitch(b.dataset.paymentStudent,b);});}
 function coachStudentPlanCard(uid){
  const x=coachStudentPlan(uid);
  return `<div class="card coach-plan-card">
- <div class="eyebrow">Plano do aluno</div><h2>Dados da consultoria</h2>
+ <div class="eyebrow">Plano do aluno</div><h2>Dados da consultoria</h2>${paymentSwitch(uid)}
  <div class="coach-plan-grid">
  <div><span>PLANO CONTRATADO</span><strong>${esc(x.type)}</strong></div>
  <div><span>DATA DE INÍCIO</span><strong>${x.start?fmt(x.start):"A definir"}</strong></div>
@@ -1572,6 +1607,7 @@ function studentList(){
      <span class="badge">${suspendedStudentIds.has(s.user_id)?"Suspenso":paymentNoticeStudentIds.has(s.user_id)?"Aviso ativo":s.user_id===selectedStudentId?"Selecionado":"Ativo"}</span>
    </button>
    <div class="student-row-controls">
+     ${paymentSwitch(s.user_id)}
      <button type="button" class="student-payment-toggle ${paymentNoticeStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-show="${paymentNoticeStudentIds.has(s.user_id)?"0":"1"}">${paymentNoticeStudentIds.has(s.user_id)?"Retirar aviso":"Avisar mensalidade"}</button>
      <button type="button" class="student-suspend ${suspendedStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-suspend="${suspendedStudentIds.has(s.user_id)?"0":"1"}">Permitir acesso: ${suspendedStudentIds.has(s.user_id)?"NÃO":"SIM"}</button>
      <button type="button" class="student-access-link" data-student="${s.user_id}" ${suspendedStudentIds.has(s.user_id)?"disabled":""}>Copiar acesso sem senha</button>
@@ -2028,6 +2064,7 @@ async function insert(table,form,fields){
  if(idx>=0)setTimeout(()=>openRecordDetail(table,idx),120);
 }
 function bindRoute(){
+ if(isCoach)bindPaymentSwitches();
  if(isCoach){loadDeviceRequests();const refresh=$("#device-requests-refresh");if(refresh)refresh.onclick=loadDeviceRequests;}
  $$("[data-go]").forEach(b=>b.onclick=()=>{route=b.dataset.go;render()});
  $$(".student-open").forEach(b=>b.onclick=()=>chooseStudent(b.dataset.student,b.dataset.next||"student"));
