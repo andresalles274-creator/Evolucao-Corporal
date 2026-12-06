@@ -12,11 +12,11 @@ assert.equal((html.match(/<video /g)||[]).length,1);assert.ok(html.includes(fema
 html=context.panel({...ex,female_video_url:null});assert.equal((html.match(/<video /g)||[]).length,1);assert.ok(html.includes(general));
 const uploaded='https://gfwdfskjoiyfrbqntkou.supabase.co/storage/v1/object/public/exercise-library-media/coach/stiff/new.mp4';
 html=context.panel({...ex,video_url:uploaded,female_video_url:'https://pub-585d42eb1aa64a67aedf483ec328d3fe.r2.dev/exercise-videos/female/stiff.mp4'});assert.ok(html.includes(uploaded));assert.equal((html.match(/<video /g)||[]).length,1);
-assert.match(context.editor(ex),/Remover vídeo/);assert.match(context.editor(ex),/Remover imagem/);
+assert.match(context.editor(ex),/Remover vídeo/);assert.match(context.editor(ex,'image'),/Remover imagem/);
 context.isCoach=false;assert.equal(context.editor(ex),'');context.isCoach=true;
 const card=src.slice(src.indexOf('function trainingExerciseCard('),src.indexOf('async function addExercise('));
 runInNewContext(card+';this.card=trainingExerciseCard;',Object.assign(context,{exById:()=>ex,exerciseGuide:()=>'',logsFor:()=>[]}));
-html=context.card({exercise_id:'stiff',sets:4},0,null);assert.equal((html.match(/<video /g)||[]).length,1);
+html=context.card({exercise_id:'stiff',sets:4},0,null);assert.equal((html.match(/<video /g)||[]).length,1);assert.ok(!html.includes('exercise-upload-form'));assert.ok(!html.includes('data-remove-exercise-media'));
 async function remove({kind='video',coach=true,confirm=true,error=false,missing=false}={}){
  const state={patch:null,renders:0};const current={...ex,instructions:'Keep cues'};const button={disabled:false};
  const db={from:()=>({update:patch=>{state.patch=patch;return {eq:()=>({select:()=>({maybeSingle:async()=>error?{error:{message:'offline'}}:{data:missing?null:{id:'stiff'}}})})}}})};

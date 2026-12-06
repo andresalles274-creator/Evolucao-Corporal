@@ -6,11 +6,12 @@ import { createClinicalPanel } from "./clinical-panel.js?v=1.1.0";
 import { createMediaLibrary } from "./media-library.js?v=1.0.0";
 import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
+import {createMediaHold} from "./media-hold.js?v=1.0.0";
 import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.19.9";
+const APP_VERSION="10.20.0";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -1776,7 +1777,7 @@ function videoEmbed(ex,compact=false){
  const url=String(ex?.video_url||"").trim();
  if(!url)return `<div class="training-video-empty"><span>▶</span><small>Sem vídeo demonstrativo</small></div>`;
  const yt=youtubeEmbed(url);
- if(yt)return `<div class="training-video ${compact?"compact":""}"><iframe data-exercise-youtube src="${esc(yt)}?enablejsapi=1&amp;playsinline=1&amp;origin=${encodeURIComponent(location.origin)}" title="Vídeo de ${esc(ex.name)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+ if(yt)return `<div class="training-video ${compact?"compact":""}"><iframe data-exercise-youtube src="${esc(yt)}?enablejsapi=1&amp;playsinline=1&amp;origin=${encodeURIComponent(location.origin)}" title="Vídeo de ${esc(ex.name)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>${isCoach?'<span class="exercise-iframe-hold coach-media-hold" data-exercise-hold="video" tabindex="0" aria-label="Segure a borda superior para trocar o vídeo"></span>':""}</div>`;
  if(/\.(mp4|webm|ogg)(\?|$)/i.test(url))return `<div class="training-video ${compact?"compact":""}"><video data-exercise-repeat controls preload="metadata" playsinline src="${esc(url)}"></video></div>`;
  return `<div class="training-video-link"><a class="btn btn-ghost btn-full" href="${esc(url)}" target="_blank" rel="noopener">▶ Abrir vídeo demonstrativo</a></div>`;
 }
@@ -1860,7 +1861,8 @@ function exerciseMotion(ex,gender){
  '<small>Ajuste a amplitude e a carga conforme a orientação do seu coach.</small></section>';
 }
 function exerciseMediaBlock(ex,gender){
- return exerciseMotion(ex,gender)+exerciseImage(ex,false,gender);
+ const hold=kind=>isCoach?' class="coach-media-hold" data-exercise-hold="'+kind+'" tabindex="0" aria-label="Segure para trocar '+(kind==="image"?"a imagem":"o vídeo")+' do exercício"':"";
+ return '<div'+hold("video")+'>'+exerciseMotion(ex,gender)+'</div><div'+hold("image")+'>'+exerciseImage(ex,false,gender)+'</div>';
 }
 
 function exerciseDemoPanel(ex){
@@ -1870,19 +1872,40 @@ function exerciseDemoPanel(ex){
 }
 
 
-function coachExerciseUploadEditor(ex){
- if(!isCoach||!ex?.id)return "";
- return `<details class="exercise-upload-editor"><summary>📷 Gerenciar imagem e vídeo</summary>
- <p class="sub">A troca vale para todos os alunos que usam este exercício e para os próximos treinos. Séries, repetições e orientações continuam iguais.</p>
+let exerciseMediaMenu=null;
+function closeExerciseMediaMenu(){exerciseMediaMenu?.remove();exerciseMediaMenu=null;}
+function coachExerciseUploadEditor(ex,kind="video",gender=selectedDemoGender(ex)){
+ if(!isCoach||!ex?.id||!["image","video"].includes(kind))return "";
+ const label=kind==="image"?"imagem":"vídeo";
+ const fields=kind==="video"?["video_url","male_video_url","female_video_url"]:["thumbnail_url","male_image_url","female_image_url"];
+ return `<p class="sub">A troca vale para os alunos que usam este exercício, na versão escolhida.</p>
  <form class="exercise-upload-form" data-exercise="${esc(ex.id)}">
- <label>O que deseja enviar?<select name="kind"><option value="video">Vídeo (MP4 ou WebM, até 50 MB)</option><option value="image">Imagem (JPG, PNG ou WebP, até 10 MB)</option></select></label>
- <label>Mostrar para<select name="audience"><option value="all">Todos — homens e mulheres</option><option value="male">Somente demonstração masculina</option><option value="female">Somente demonstração feminina</option></select></label>
- <label>Arquivo do celular ou computador<input name="media" type="file" accept="video/mp4,video/webm" required></label>
- <button type="submit" class="btn btn-primary">Substituir e publicar</button>
+ <input name="kind" type="hidden" value="${kind}">
+ <label>Mostrar para<select name="audience"><option value="male" ${gender==="male"?"selected":""}>Demonstração masculina</option><option value="female" ${gender==="female"?"selected":""}>Demonstração feminina</option><option value="all">Homens e mulheres</option></select></label>
+ <input name="media" type="file" accept="${kind==="image"?"image/jpeg,image/png,image/webp":"video/mp4,video/webm"}" hidden>
+ <button type="button" class="btn btn-primary btn-full" data-pick-exercise-media>Trocar ${label}</button>
+ <button type="submit" hidden>Salvar</button>
  <p class="exercise-upload-status" role="status" aria-live="polite"></p></form>
- <p class="sub">Remover retira todas as versões da mídia deste exercício para todos os alunos que o utilizam.</p>
- ${["video","image"].map(kind=>{const fields=kind==="video"?["video_url","male_video_url","female_video_url"]:["thumbnail_url","male_image_url","female_image_url"];return fields.some(k=>ex[k])?`<button type="button" class="btn btn-ghost" data-remove-exercise-media="${kind}" data-exercise="${esc(ex.id)}">${kind==="video"?"Remover vídeo":"Remover imagem"}</button>`:""}).join("")}
- </details>`;
+ ${fields.some(k=>ex[k])?`<button type="button" class="btn btn-ghost btn-full" data-remove-exercise-media="${kind}">Remover ${label} de todas as versões</button>`:""}`;
+}
+function openExerciseMediaMenu(target){
+ if(!isCoach||!user?.id||exerciseMediaMenu)return;
+ const ex=exById(target.closest(".exercise-demo")?.dataset.exercise),kind=target.dataset.exerciseHold;
+ if(!ex||!["image","video"].includes(kind))return;
+ target.querySelectorAll("video").forEach(v=>v.pause());
+ const menu=document.createElement("dialog");exerciseMediaMenu=menu;menu.className="exercise-media-menu";
+ menu.setAttribute("aria-labelledby","exercise-media-menu-title");
+ menu.innerHTML='<h2 id="exercise-media-menu-title">'+esc(ex.name)+'</h2>'+coachExerciseUploadEditor(ex,kind)+'<button type="button" class="btn btn-ghost btn-full" data-close-media>Cancelar</button>';
+ const form=menu.querySelector("form"),input=form.querySelector('[name="media"]');
+ form.onsubmit=e=>{e.preventDefault();uploadExerciseMedia(form);};
+ form.querySelector("[data-pick-exercise-media]").onclick=()=>{if(isCoach)input.click();};
+ input.onchange=async()=>{if(input.files?.[0]){await uploadExerciseMedia(form);input.value="";}};
+ const busy=()=>form.querySelector('button[type="submit"]').disabled;
+ menu.querySelector("[data-close-media]").onclick=()=>{if(!busy())closeExerciseMediaMenu();};
+ menu.addEventListener("cancel",e=>{e.preventDefault();if(!busy())closeExerciseMediaMenu();});
+ const remove=menu.querySelector("[data-remove-exercise-media]");
+ if(remove)remove.onclick=()=>{if(!busy())removeExerciseMedia(ex.id,kind,remove);};
+ document.body.append(menu);menu.showModal();
 }
 async function uploadExerciseMedia(form){
  if(!isCoach||!user?.id)return;
@@ -1899,7 +1922,7 @@ async function uploadExerciseMedia(form){
  }
  if(button.disabled)return;
  button.disabled=true;
- const inputs=[...form.querySelectorAll("input,select")];inputs.forEach(el=>el.disabled=true);
+ const inputs=[...form.querySelectorAll("input,select,button")];inputs.forEach(el=>el.disabled=true);
  status.textContent="Enviando arquivo… Aguarde sem fechar esta tela.";
  const path=user.id+"/"+ex.id+"/"+crypto.randomUUID()+"."+types[file.type];
  let uploaded=false;
@@ -2037,7 +2060,7 @@ function trainingDayView(){
 function trainingExerciseCard(it,idx,session){
  const ex=exById(it.exercise_id)||{name:"Exercício"};
  const logs=session?logsFor(session.id,it.exercise_id):[];
- return `<div class="card training-exercise-card"><div class="exercise-number">${idx+1}</div><h2>${esc(ex.name)}</h2><p class="sub">${esc(ex.muscle_group||"")}</p>${exerciseGuide(ex)}${exerciseDemoPanel(ex)}${coachExerciseUploadEditor(ex)}<div class="prescription-strip"><span><small>Séries</small><strong>${it.sets}</strong></span><span><small>Repetições</small><strong>${it.reps_min||"—"}${it.reps_max?`–${it.reps_max}`:""}</strong></span><span><small>Descanso</small><strong>${it.rest_seconds||0}s</strong></span></div>${it.notes?`<p class="training-note">${esc(it.notes)}</p>`:""}
+ return `<div class="card training-exercise-card"><div class="exercise-number">${idx+1}</div><h2>${esc(ex.name)}</h2><p class="sub">${esc(ex.muscle_group||"")}</p>${exerciseGuide(ex)}${exerciseDemoPanel(ex)}<div class="prescription-strip"><span><small>Séries</small><strong>${it.sets}</strong></span><span><small>Repetições</small><strong>${it.reps_min||"—"}${it.reps_max?`–${it.reps_max}`:""}</strong></span><span><small>Descanso</small><strong>${it.rest_seconds||0}s</strong></span></div>${it.notes?`<p class="training-note">${esc(it.notes)}</p>`:""}
  ${session&&!isCoach?`<div class="set-log-list">${Array.from({length:it.sets},(_,i)=>{const setNo=i+1;const log=logs.find(x=>Number(x.set_number)===setNo);return `<div class="set-log-row ${log?.completed?"done":""}" data-session="${session.id}" data-exercise="${it.exercise_id}" data-set="${setNo}"><span class="set-number">${setNo}</span><input class="set-weight" type="number" step="0.5" min="0" placeholder="kg" value="${log?.weight_kg??""}"><input class="set-reps" type="number" min="0" placeholder="reps" value="${log?.reps??""}"><button class="set-save ${log?.completed?"done":""}" type="button">${log?.completed?"✓":"Salvar"}</button></div>`}).join("")}</div>`:""}</div>`;
 }
 async function addExercise(form){
@@ -2150,7 +2173,10 @@ const mealImageEditor=createMealImageEditor({
   }
  },notify:toast
 });
+const exerciseMediaHold=createMediaHold({selector:"[data-exercise-hold]",authorized:()=>isCoach&&user?.id,onHold:openExerciseMediaMenu});
 function bindRoute(){
+ closeExerciseMediaMenu();
+ exerciseMediaHold.mount(document);
  mealImageEditor.mount(document);
  if(isCoach)bindPaymentSwitches();
  if(isCoach){loadDeviceRequests();const refresh=$("#device-requests-refresh");if(refresh)refresh.onclick=loadDeviceRequests;}
@@ -2186,14 +2212,6 @@ $$(".record-open").forEach(b=>b.onclick=()=>openRecordDetail(b.dataset.table,b.d
   if(slot){slot.innerHTML=exerciseMediaBlock(ex,gender);bindExerciseImageFallbacks(slot);bindExerciseVideos(slot);}
  });
 
- document.querySelectorAll("[data-remove-exercise-media]").forEach(button=>button.onclick=()=>removeExerciseMedia(button.dataset.exercise,button.dataset.removeExerciseMedia,button));
- document.querySelectorAll(".exercise-upload-form").forEach(form=>{
-  form.onsubmit=e=>{e.preventDefault();uploadExerciseMedia(form)};
-  form.querySelector('[name="kind"]').onchange=e=>{
-   const input=form.querySelector('[name="media"]');input.value="";
-   input.accept=e.target.value==="image"?"image/jpeg,image/png,image/webp":"video/mp4,video/webm";
-  };
- });
  document.querySelectorAll(".exercise-image-form").forEach(f=>f.onsubmit=e=>{e.preventDefault();editExerciseImage(f)});
  bindExerciseImageFallbacks();
  bindExerciseVideos();
