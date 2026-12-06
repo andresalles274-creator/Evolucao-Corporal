@@ -1630,7 +1630,7 @@ ${measurePair("Peso (kg)","weight","Cintura (cm)","waist",m)}${measurePair("Quad
 <div class="card"><div class="eyebrow">Histórico completo</div><h2>${data.measurements.length} avaliações registradas</h2>${history(data.measurements,"measurements","assessment_date","weight","kg")}</div>`}
 
 function dietMealBlocks(description){
- const raw=String(description||"").replace(/\r\n?/g,"\n");
+ const raw=String(description||"").replace(/\\r\\n|\\n|\\r/g,"\n").replace(/\r\n?/g,"\n");
  // Shift headings may include parenthesised instructions before the colon.
  const headings=[...raw.matchAll(/^(?:(?:AP[ÓO]S\s+O|NO)\s+)?(?:PLANT[ÃA]O|TURNO)\s+(?:DIURNO|NOTURNO)[^\n]*:[ \t]*$/gim)];
  if(!headings.length)return [{heading:"",description:raw}];
@@ -1643,12 +1643,13 @@ function dietMealPhoto(description){
  const text=String(description||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
  // Separate substitutions from the primary preparation. Find carbohydrate and
  // protein independently so their ordering in the prescription does not matter.
- const d=text.split(/\b(?:opcao\s+b|opcao pratica|alternativa|proteina alternativa|carboidrato alternativo|observacoes|orientacoes)\s*:/)[0].replace(/\b(?:sem|nao usar|evitar|nao incluir)\s+[^.;\n]*/g,"");
+ const d=text.replace(/^\s*opcao pratica\s*:/,"").split(/\b(?:opcao\s+b|opcao pratica|alternativa|proteina alternativa|carboidrato alternativo|observacoes|orientacoes)\s*:/)[0].replace(/\b(?:sem|nao usar|evitar|nao incluir)\s+[^.;\n]*/g,"");
  const first=rules=>rules.map(([key,re])=>({key,index:d.search(re)})).filter(x=>x.index>=0).sort((a,b)=>a.index-b.index)[0]?.key;
  const carb=first([
   ["pao",/\bpa(?:o|es)\b/],["aveia",/\b(?:aveia|mingau)\b/],
   ["massa",/\b(?:macarrao|espaguete|penne|massa)\b/],["arroz",/\barroz\b/],
-  ["batata",/\b(?:batata|mandioca|aipim)\b/],["bolo",/\bbolo\b/],["tapioca",/\b(?:tapioca|crepioca)\b/]
+  ["mandioquinha",/\b(?:mandioquinha|batata[ -]baroa)\b/],["batataDoce",/\bbatata[ -]doce\b/],
+  ["batata",/\bbatata(?![ -](?:doce|baroa))\b/],["mandioca",/\b(?:mandioca|aipim)\b/],["bolo",/\bbolo\b/],["tapioca",/\b(?:tapioca|crepioca)\b/]
  ]);
  const protein=first([
   ["ovos",/\bovos?\b/],["frango",/\bfrango\b/],
@@ -1662,9 +1663,17 @@ function dietMealPhoto(description){
   'arroz:carne':['arroz-carne','Arroz com carne'],
   'arroz:peixe':['arroz-peixe','Arroz com peixe'],
   'massa:frango':['macarrao-frango','Macarrão com frango'],
-  'massa:carne':['macarrao-carne','Macarrão com carne']
+  'massa:carne':['macarrao-carne','Macarrão com carne moída'],
+  'mandioquinha:peixe':['peixe-mandioquinha','Tilápia com purê de mandioquinha'],
+  'batata:peixe':['peixe-batata','Tilápia com batata inglesa']
  };
- const selected=carb==='aveia'&&/\bbanana\b/.test(d)?['aveia-banana','Aveia com banana']:photos[carb+':'+protein];
+ let selected=photos[carb+':'+protein];
+ if(carb==='aveia'&&/\bbanana\b/.test(d)){
+  selected=/\biogurte\b/.test(d)
+   ?[/\bwhey\b/.test(d)?'iogurte-banana-aveia-whey':'aveia-banana-whey-iogurte',/\bwhey\b/.test(d)?'Iogurte com banana, aveia e whey':'Iogurte com banana e aveia']
+   :['aveia-banana','Aveia com banana'];
+ }
+ if(carb==='pao'&&protein==='ovos'&&/\b(?:integral|forma)\b/.test(d)&&/\b(?:fruta|frutas|banana|mamao|maca)\b/.test(d))selected=['pao-ovos-frutas','Pão de forma com ovos e frutas'];
  if(!selected)return null;
  return {src:'./public/meal-images/'+selected[0]+'.jpg',label:selected[1]};
 }
