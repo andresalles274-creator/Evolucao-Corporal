@@ -6,9 +6,11 @@ import { createClinicalPanel } from "./clinical-panel.js?v=1.1.0";
 import { createMediaLibrary } from "./media-library.js?v=1.0.0";
 import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
+import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
+
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.19.7";
+const APP_VERSION="10.19.9";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -437,6 +439,15 @@ async function loadDietData(targetId){
  const meals=await supabase.from("diet_plan_meals").select("*").in("plan_id",ids).order("position");
  if(!isCurrentDataTarget(targetId))return;
  if(meals.error){loadErrors.diet_plan_meals=meals.error.message;data.diet_plan_meals=[];} else {delete loadErrors.diet_plan_meals;data.diet_plan_meals=meals.data||[];}
+ if(!meals.error&&data.diet_plan_meals.length){
+  const pictures=await supabase.from("diet_meal_images").select("meal_id,block_index,object_path").in("meal_id",data.diet_plan_meals.map(m=>m.id));
+  if(!isCurrentDataTarget(targetId))return;
+  if(pictures.error)loadErrors.diet_meal_images=pictures.error.message;
+  else{
+   delete loadErrors.diet_meal_images;
+   data.diet_plan_meals.forEach(m=>{m.image_overrides=Object.fromEntries((pictures.data||[]).filter(p=>p.meal_id===m.id).map(p=>[p.block_index,p.object_path]));});
+  }
+ }
 }
 
 async function loadPhotos(targetId){
@@ -1677,15 +1688,21 @@ function dietMealPhoto(description){
  if(!selected)return null;
  return {src:'./public/meal-images/'+selected[0]+'.jpg',label:selected[1]};
 }
+function dietMealCustomPhoto(meal,blockIndex){
+ const path=meal?.image_overrides?.[blockIndex];
+ if(typeof path!=="string"||! /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(path))return null;
+ return {src:SUPABASE_URL+"/storage/v1/object/public/diet-meal-images/"+path,label:"Imagem da refeição"};
+}
 function dietMealPicture(meal){
- return dietMealPhoto(dietMealBlocks(meal.description)[0].description)?.src||"";
+ return (dietMealCustomPhoto(meal,0)||dietMealPhoto(dietMealBlocks(meal.description)[0].description))?.src||"";
 }
-function dietMealIllustration(description){
- const photo=dietMealPhoto(description);
- return photo?'<figure class="diet-meal-illustration"><img class="diet-meal-photo" src="'+photo.src+'" alt="'+esc(photo.label)+'" loading="lazy" onerror="this.parentElement.hidden=true"><figcaption>'+esc(photo.label)+'</figcaption></figure>':"";
+function dietMealIllustration(description,meal=null,blockIndex=0){
+ const photo=dietMealCustomPhoto(meal,blockIndex)||dietMealPhoto(description);
+ const editable=meal?.id&&isCoach?' data-meal-image="'+esc(meal.id)+'" data-meal-block="'+blockIndex+'" tabindex="0" role="button" aria-label="Segure para trocar a imagem da refeição"':"";
+ return photo?'<figure class="diet-meal-illustration"><img class="diet-meal-photo" src="'+esc(photo.src)+'" alt="'+esc(photo.label)+'"'+editable+' loading="lazy" onerror="this.parentElement.hidden=true"><figcaption>'+esc(photo.label)+'</figcaption></figure>':"";
 }
-function dietMealSections(description){
- return dietMealBlocks(description).map(block=>'<section class="diet-preparation">'+(block.heading?'<div class="diet-shift-heading">'+esc(block.heading)+'</div>':"")+dietMealIllustration(block.description)+dietMealSectionText(block.description)+'</section>').join("");
+function dietMealSections(description,meal=null){
+ return dietMealBlocks(description).map((block,index)=>'<section class="diet-preparation">'+(block.heading?'<div class="diet-shift-heading">'+esc(block.heading)+'</div>':"")+dietMealIllustration(block.description,meal,index)+dietMealSectionText(block.description)+'</section>').join("");
 }
 function dietMealSectionText(description){
  const raw=String(description||"Sem descrição.");
@@ -1706,6 +1723,12 @@ function food(){
  const dietStyle=`<style>
  .diet-meals{display:grid;gap:18px;margin-top:18px}
  .diet-meal{overflow:hidden;border:1px solid rgba(170,170,170,.23);border-radius:20px;background:rgba(255,255,255,.025)}
+ .diet-meal-photo[data-meal-image]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-y;cursor:pointer}
+ .diet-meal-photo[data-meal-image]:focus-visible{outline:3px solid #d33;outline-offset:3px}
+ .meal-image-menu{width:min(340px,85vw);border:1px solid #ddd;border-radius:18px;padding:24px;background:#fff;color:#222}
+ .meal-image-menu::backdrop{background:rgba(0,0,0,.55)}
+ .meal-image-menu h2{font-size:1.2rem;margin:0 0 20px}
+ .meal-image-menu [role="status"]{font-size:.9rem;line-height:1.5}
  .diet-meal-photo{display:block;width:100%;height:220px;object-fit:cover;background:#222}
  .diet-meal-illustration{margin:12px 0 16px;overflow:hidden;border-radius:12px;background:#181818}
  .diet-meal-illustration[hidden]{display:none}
@@ -1727,7 +1750,7 @@ function food(){
  const planHtml=active?`<div class="card diet-plan-card"><div class="eyebrow">Plano prescrito pelo Coach</div><h2>${esc(active.title)}</h2>${active.objective?`<p class="sub">${esc(active.objective)}</p>`:""}
  <div class="diet-macros">${macro("CALORIAS",active.target_calories," kcal")}${macro("PROTEÍNA",active.target_protein)}${macro("CARBOIDRATOS",active.target_carbs)}${macro("GORDURAS",active.target_fat)}</div>
  ${active.notes?`<details class="notice"><summary><strong>Orientações gerais do plano</strong></summary><p>${esc(active.notes)}</p></details>`:""}
- <div class="diet-meals">${prescribed.map((m,i)=>`<article class="diet-meal"><div class="diet-meal-body"><div class="diet-meal-head"><span class="diet-number">${i+1}</span><div><small>${esc(m.time_label||"")}</small><strong>${esc(m.title)}</strong></div></div><div class="diet-food-content">${dietMealSections(m.description)}</div><div class="diet-meal-macros">${m.calories!=null?`<span>${esc(m.calories)} kcal</span>`:""}${m.protein!=null?`<span>P ${esc(m.protein)}g</span>`:""}${m.carbs!=null?`<span>C ${esc(m.carbs)}g</span>`:""}${m.fat!=null?`<span>G ${esc(m.fat)}g</span>`:""}</div>${m.notes?`<details class="diet-notes"><summary>Orientações da refeição</summary><p>${esc(m.notes)}</p></details>`:""}</div></article>`).join("")}</div></div>`:`<div class="card"><div class="empty-state"><strong>Nenhum plano alimentar ativo</strong><span>Quando o Coach prescrever uma dieta, ela aparecerá aqui organizada por refeições.</span></div></div>`;
+ <div class="diet-meals">${prescribed.map((m,i)=>`<article class="diet-meal"><div class="diet-meal-body"><div class="diet-meal-head"><span class="diet-number">${i+1}</span><div><small>${esc(m.time_label||"")}</small><strong>${esc(m.title)}</strong></div></div><div class="diet-food-content">${dietMealSections(m.description,m)}</div><div class="diet-meal-macros">${m.calories!=null?`<span>${esc(m.calories)} kcal</span>`:""}${m.protein!=null?`<span>P ${esc(m.protein)}g</span>`:""}${m.carbs!=null?`<span>C ${esc(m.carbs)}g</span>`:""}${m.fat!=null?`<span>G ${esc(m.fat)}g</span>`:""}</div>${m.notes?`<details class="diet-notes"><summary>Orientações da refeição</summary><p>${esc(m.notes)}</p></details>`:""}</div></article>`).join("")}</div></div>`:`<div class="card"><div class="empty-state"><strong>Nenhum plano alimentar ativo</strong><span>Quando o Coach prescrever uma dieta, ela aparecerá aqui organizada por refeições.</span></div></div>`;
  return `${pageBack()}${coachStudentBanner()}${dietStyle}<div class="section-head"><div><div class="eyebrow">Prescrição e acompanhamento</div><h1>Alimentação</h1></div></div>${loadErrors.diet_plans?`<div class="notice error-notice"><strong>Plano alimentar indisponível.</strong><br><span class="small">${esc(loadErrors.diet_plans)}</span></div>`:""}${planHtml}
  <details class="card food-diary"><summary><strong>Registro diário de alimentação</strong><span class="small">Opcional — abrir histórico e registrar refeição</span></summary><form id="mealForm" style="margin-top:16px"><div class="eyebrow">Nova refeição</div>${studentSelect()}<div class="field"><label>Data</label><input type="date" name="meal_date" value="${today()}" required></div><div class="field"><label>Refeição</label><select name="meal_type"><option>Café da manhã</option><option>Almoço</option><option>Lanche</option><option>Jantar</option><option>Ceia</option></select></div><div class="field"><label>Descrição</label><textarea name="description"></textarea></div>${pair("Calorias","calories","Proteína (g)","protein")}${pair("Carboidratos (g)","carbs","Gorduras (g)","fat")}<button class="btn btn-primary btn-full">Salvar refeição do dia</button></form><div style="margin-top:18px"><h3>Histórico</h3>${history(data.meals,"meals","meal_date","calories","kcal","meal_type")}</div></details>`
 }
@@ -2116,7 +2139,19 @@ async function insert(table,form,fields){
  const idx=data[table].findIndex(x=>x.id&&r.data?.id&&x.id===r.data.id);
  if(idx>=0)setTimeout(()=>openRecordDetail(table,idx),120);
 }
+const mealImageEditor=createMealImageEditor({
+ db:supabase,authorized:()=>isCoach?user?.id:null,
+ getMeal:id=>data.diet_plan_meals.find(m=>String(m.id)===String(id)),
+ onSaved:picture=>{
+  const meal=data.diet_plan_meals.find(m=>m.id===picture.meal_id);
+  if(meal){meal.image_overrides={...meal.image_overrides,[picture.block_index]:picture.object_path};}
+  if(meal&&route==="food"){
+   const y=window.scrollY;render();requestAnimationFrame(()=>window.scrollTo(0,y));
+  }
+ },notify:toast
+});
 function bindRoute(){
+ mealImageEditor.mount(document);
  if(isCoach)bindPaymentSwitches();
  if(isCoach){loadDeviceRequests();const refresh=$("#device-requests-refresh");if(refresh)refresh.onclick=loadDeviceRequests;}
  $$("[data-go]").forEach(b=>b.onclick=()=>{route=b.dataset.go;render()});
