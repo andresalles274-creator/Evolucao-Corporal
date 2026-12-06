@@ -6,12 +6,13 @@ import { createClinicalPanel } from "./clinical-panel.js?v=1.1.0";
 import { createMediaLibrary } from "./media-library.js?v=1.0.0";
 import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
+import {createAppNavigation} from "./app-navigation.js?v=1.0.0";
 import {createMediaHold} from "./media-hold.js?v=1.0.0";
 import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.20.0";
+const APP_VERSION="10.20.1";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -947,7 +948,7 @@ function resetNavigationScroll(){
 function isCurrentDataTarget(targetId){
  return !!user&&targetId===(isCoach?(selectedStudentId||user.id):user.id);
 }
-async function chooseStudent(id,nextRoute=null){
+async function chooseStudent(id,nextRoute=null,nextDayId=null){
  if(!isCoach||!id)return;
  const request=++studentSelectionRequest;
  if(selectedStudentId!==id){
@@ -955,7 +956,7 @@ async function chooseStudent(id,nextRoute=null){
   for(const key of ["measurements","meals","workouts","hormone_logs","skinfolds","progress_photos","training_plans","training_days","training_day_exercises","training_sessions","training_set_logs","diet_plans","diet_plan_meals"]){data[key]=[];delete loadErrors[key];}
  }
  selectedStudentId=id;
- selectedTrainingDayId=null;
+ selectedTrainingDayId=nextDayId;
  selectedStudentProfile=data.students.find(s=>s.user_id===id)||null;
  sessionStorage.setItem("evolucao_selected_student",id);
  if(nextRoute)route=nextRoute;
@@ -975,13 +976,14 @@ function coachLoadWarning(){
  return errs.length?`<div class="notice error-notice"><strong>Não foi possível carregar alguns dados do aluno.</strong><br><span class="small">O acesso do Coach ao banco precisa ser liberado no Supabase. Arquivo incluído nesta versão: LIBERAR_ACESSO_COACH.sql</span></div>`:"";
 }
 function backTarget(){
- if(route==="mediaLibrary"||route==="student"||route==="coach") return "home";
+ if(["mediaLibrary","presential","clinical","student","coach"].includes(route)) return "home";
  if(route==="trainingDay") return "training";
  if(["measures","food","workouts","hormones","photos","training"].includes(route)) return isCoach&&selectedStudentId?"student":"home";
  if(route==="profile") return "home";
  return null;
 }
 function goBack(){
+ if(appNavigation.back())return;
  const t=backTarget();
  if(t){route=t;render();}
 }
@@ -1152,6 +1154,7 @@ function studentExitView(){
  return `<section class="auth"><div class="authbox"><img src="./coach-a-neon.svg" class="auth-logo" alt="Evolução Corporal"><h1>Até breve, ${esc((profile?.full_name||"aluno").split(" ")[0])}!</h1><p class="sub">Pode fechar o aplicativo. Seu acesso continua salvo neste aparelho e você poderá voltar sem informar código novamente.</p><p class="small">A permissão de acesso continua sendo controlada pelo seu Coach.</p><button type="button" class="btn btn-primary btn-full" id="resumeStudentApp">Entrar no aplicativo</button><details style="margin-top:20px"><summary>Trocar de conta ou desconectar</summary><p class="small">Use apenas se quiser remover a conta deste aparelho. Será necessária uma nova liberação para entrar.</p><button type="button" class="btn btn-ghost btn-full" id="forgetStudentDevice">Desconectar este aparelho</button></details></div></section>`;
 }
 function render(){
+ appNavigation.sync();
  const root=$("#app");
  document.body.classList.toggle("clinical-mode",!!user&&isCoach&&route==="clinical");
  document.body.classList.toggle("presential-mode",!!user&&isCoach&&route==="presential");
@@ -1311,9 +1314,9 @@ function shell(){
  <nav class="bottomnav">${nav("home","⌂","Visão geral")}${nav("measures","▥","Medidas")}${nav("food","◉","Alimentação")}${nav("training","✦","Meu treino")}${nav("hormones","⌁","Uso hormonal")}${nav(isCoach?"coach":"profile","♟",isCoach?"Alunos":"Meu perfil")}</nav></div>`;
 }
 function nav(r,i,l){return `<button class="navbtn ${route===r?"active":""}" data-route="${r}"><span class="ico">${i}</span>${l}</button>`}
-const mediaLibrary=createMediaLibrary({db:supabase,authorized:()=>isCoach&&route==="mediaLibrary"?user?.id:null,esc,notify:toast,exit:()=>{route="home";render();},onSaved:updated=>{data.exercise_library=data.exercise_library.map(e=>updated.find(u=>u.id===e.id)||e);}});
-const presentialPanel=createPresentialIntake({db:supabase,authorized:()=>isCoach&&route==="presential"?user?.id:null,notify:toast,exit:async()=>{route="home";await hydrate();render();}});
-const clinicalPanel=createClinicalPanel({db:supabase,esc,fmt,today,authorized:()=>isCoach&&route==="clinical"?user?.id:null,notify:toast,exit:async()=>{route="home";await hydrate();render();},openStudent:async id=>{await hydrate();await chooseStudent(id,"student");}});
+const mediaLibrary=createMediaLibrary({db:supabase,authorized:()=>isCoach&&route==="mediaLibrary"?user?.id:null,esc,notify:toast,exit:goBack,onSaved:updated=>{data.exercise_library=data.exercise_library.map(e=>updated.find(u=>u.id===e.id)||e);}});
+const presentialPanel=createPresentialIntake({db:supabase,authorized:()=>isCoach&&route==="presential"?user?.id:null,notify:toast,exit:async()=>{await hydrate();goBack();}});
+const clinicalPanel=createClinicalPanel({db:supabase,esc,fmt,today,authorized:()=>isCoach&&route==="clinical"?user?.id:null,notify:toast,exit:async()=>{await hydrate();goBack();},openStudent:async id=>{await hydrate();await chooseStudent(id,"student");}});
 function bindShell(){
  $("#logout").onclick=()=>isCoach?supabase.auth.signOut():leaveStudentApp();
  if($("#dismissPaymentNotice"))$("#dismissPaymentNotice").onclick=()=>{paymentNoticeDismissed=true;$(".student-payment-notice")?.remove();};
@@ -2162,6 +2165,31 @@ async function insert(table,form,fields){
  const idx=data[table].findIndex(x=>x.id&&r.data?.id&&x.id===r.data.id);
  if(idx>=0)setTimeout(()=>openRecordDetail(table,idx),120);
 }
+const STUDENT_ROUTES=new Set(["student","training","trainingDay","food","measures","photos","workouts","hormones"]);
+function navigationSnapshot(){
+ if(!user||accountInactive||(!isCoach&&(accessStatusUnknown||studentSessionPaused)))return null;
+ return {owner:user.id+":"+(isCoach?"coach":"student"),screen:{
+  route,studentId:isCoach&&STUDENT_ROUTES.has(route)?selectedStudentId:null,
+  dayId:route==="trainingDay"?selectedTrainingDayId:null
+ }};
+}
+async function restoreNavigationScreen(screen){
+ if(!navigationSnapshot())return;
+ const allowed=isCoach?["home","coach","student","training","trainingDay","food","measures","photos","workouts","hormones","profile","mediaLibrary","presential","clinical"]:["home","training","trainingDay","food","measures","photos","workouts","hormones","profile"];
+ const next=allowed.includes(screen?.route)?screen.route:"home";
+ document.querySelectorAll("dialog[open]").forEach(d=>d.dispatchEvent(new Event("cancel",{cancelable:true})));
+ document.querySelectorAll(".record-overlay,.photo-viewer-overlay").forEach(el=>el.remove());
+ document.body.classList.remove("photo-viewer-open");
+ document.querySelectorAll("video,audio").forEach(v=>v.pause());
+ if(isCoach&&STUDENT_ROUTES.has(next)&&screen.studentId&&selectedStudentId!==screen.studentId){
+  if(!data.students.some(s=>s.user_id===screen.studentId)){route="home";selectedTrainingDayId=null;appNavigation.replace({route:"home",studentId:null,dayId:null});render();return;}
+  await chooseStudent(screen.studentId,next,next==="trainingDay"?screen.dayId:null);
+  return;
+ }
+ route=next;selectedTrainingDayId=next==="trainingDay"?screen.dayId:null;
+ render();
+}
+const appNavigation=createAppNavigation({window,read:navigationSnapshot,restore:restoreNavigationScreen});
 const mealImageEditor=createMealImageEditor({
  db:supabase,authorized:()=>isCoach?user?.id:null,
  getMeal:id=>data.diet_plan_meals.find(m=>String(m.id)===String(id)),
