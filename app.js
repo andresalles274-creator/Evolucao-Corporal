@@ -8,7 +8,7 @@ import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.19.2";
+const APP_VERSION="10.19.6";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -1630,13 +1630,23 @@ ${measurePair("Peso (kg)","weight","Cintura (cm)","waist",m)}${measurePair("Quad
 <div class="card"><div class="eyebrow">Histórico completo</div><h2>${data.measurements.length} avaliações registradas</h2>${history(data.measurements,"measurements","assessment_date","weight","kg")}</div>`}
 
 function dietMealPicture(meal){
- const d=String(meal.description||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const normalized=String(meal.description||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ // A card may describe different shifts/preparations. Only illustrate the first
+ // preparation; ingredients from later alternatives must not change its picture.
+ const d=normalized.split(/\b(?:plantao\s+noturno|turno\s+noturno|no\s+plantao\s+noturno|opcao\s+b)\s*:/)[0]
+  .split(/\b(?:observacoes|orientacoes|substituicoes)\s*:/)[0];
  const has=re=>re.test(d);
  const photo=id=>"https://images.pexels.com/photos/"+id+"/pexels-photo-"+id+".jpeg?auto=compress&cs=tinysrgb&w=900";
- // Curated real photographs; match ingredients, not meal titles.
+ // Bread is a different preparation from a rice plate. One allowed bread/egg
+ // option can illustrate a snack even when chicken is another protein choice.
+ if(has(/\bpa(?:o|es)\b/)){
+  if(has(/\bovos?\b/) && !has(/\b(?:sem|nao usar|evitar)\s+ovos?\b/))return photo(16119654);
+  return "";
+ }
+ // Never use a rice plate for another snack or an unrecognised preparation.
+ if(has(/\b(?:lanche|sanduiche|mingau|vitamina|iogurte)\b/))return "";
  if(has(/\barroz\b/)&&has(/\bfrango\b/)&&has(/\b(salada|legumes)\b/))return photo(36627096);
  if(has(/\barroz\b/)&&has(/\bfrango\b/))return photo(21822134);
- if(has(/\bpa(?:o|es)\b/)&&has(/\bovos?\b/))return photo(16119654);
  return "";
 }
 function dietMealSections(description){
