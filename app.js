@@ -6,13 +6,14 @@ import { createClinicalPanel } from "./clinical-panel.js?v=1.1.0";
 import { createMediaLibrary } from "./media-library.js?v=1.0.0";
 import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
+import {dashboardTabs,createDashboardSwipe} from "./dashboard-pages.js?v=1.0.0";
 import {createAppNavigation} from "./app-navigation.js?v=1.0.0";
 import {createMediaHold} from "./media-hold.js?v=1.0.0";
 import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.20.1";
+const APP_VERSION="10.21.0";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -35,6 +36,7 @@ let session=null,user=null,profile=null,isCoach=false,route="home",accountInacti
 let suspendedStudentIds=new Set(),paymentNoticeStudentIds=new Set();
 let paymentNoticeEnabled=false,paymentNoticeDismissed=false;
 let selectedTrainingDayId=null;
+let dashboardTransition="";
 const demoGenderOverrides=new Map();
 let selectedStudentId=null,selectedStudentProfile=null;
 let studentDataLoading=false,studentSelectionRequest=0;
@@ -976,7 +978,7 @@ function coachLoadWarning(){
  return errs.length?`<div class="notice error-notice"><strong>Não foi possível carregar alguns dados do aluno.</strong><br><span class="small">O acesso do Coach ao banco precisa ser liberado no Supabase. Arquivo incluído nesta versão: LIBERAR_ACESSO_COACH.sql</span></div>`:"";
 }
 function backTarget(){
- if(["mediaLibrary","presential","clinical","student","coach"].includes(route)) return "home";
+ if(["mediaLibrary","presential","clinical","student","coach","extras"].includes(route)) return "home";
  if(route==="trainingDay") return "training";
  if(["measures","food","workouts","hormones","photos","training"].includes(route)) return isCoach&&selectedStudentId?"student":"home";
  if(route==="profile") return "home";
@@ -1155,7 +1157,10 @@ function studentExitView(){
 }
 function render(){
  appNavigation.sync();
+ if(route!=="extras")document.querySelectorAll("#featured-exercise video").forEach(v=>v.pause());
+ document.body.classList.toggle("extras-mode",!!user&&route==="extras");
  const root=$("#app");
+ if(user&&["home","extras"].includes(route))root.dataset.dashboardPage=route;else delete root.dataset.dashboardPage;
  document.body.classList.toggle("clinical-mode",!!user&&isCoach&&route==="clinical");
  document.body.classList.toggle("presential-mode",!!user&&isCoach&&route==="presential");
  document.body.classList.toggle("student-session-paused",!!user&&!isCoach&&studentSessionPaused);
@@ -1179,7 +1184,7 @@ function render(){
   };
   return;
  }
- root.innerHTML=shell();bindShell();drawRoute();resetNavigationScroll();
+ root.innerHTML=shell();bindShell();drawRoute();resetNavigationScroll();dashboardTransition="";
 }
 
 const CANONICAL_APP_URL="https://andresalles274-creator.github.io/Evolucao-Corporal/";
@@ -1310,14 +1315,24 @@ function shell(){
    <img src="./payment-notice.svg" alt="Mensalidade pendente. Entre em contato com seu coach para regularizar. Você pode continuar usando o aplicativo." draggable="false">
    <p>Você pode continuar usando seus treinos e sua dieta normalmente.</p>
   </section>`:""}
- <main id="content"></main>
+ ${dashboardTabs(route)}
+ <main id="content"${["home","extras"].includes(route)?' data-dashboard-page="'+route+'" role="tabpanel" aria-labelledby="dashboard-tab-'+route+'"':""} class="${dashboardTransition}"></main>
  <nav class="bottomnav">${nav("home","⌂","Visão geral")}${nav("measures","▥","Medidas")}${nav("food","◉","Alimentação")}${nav("training","✦","Meu treino")}${nav("hormones","⌁","Uso hormonal")}${nav(isCoach?"coach":"profile","♟",isCoach?"Alunos":"Meu perfil")}</nav></div>`;
 }
-function nav(r,i,l){return `<button class="navbtn ${route===r?"active":""}" data-route="${r}"><span class="ico">${i}</span>${l}</button>`}
+function nav(r,i,l){return `<button class="navbtn ${(route===r||(r==="home"&&route==="extras"))?"active":""}" data-route="${r}"><span class="ico">${i}</span>${l}</button>`}
 const mediaLibrary=createMediaLibrary({db:supabase,authorized:()=>isCoach&&route==="mediaLibrary"?user?.id:null,esc,notify:toast,exit:goBack,onSaved:updated=>{data.exercise_library=data.exercise_library.map(e=>updated.find(u=>u.id===e.id)||e);}});
 const presentialPanel=createPresentialIntake({db:supabase,authorized:()=>isCoach&&route==="presential"?user?.id:null,notify:toast,exit:async()=>{await hydrate();goBack();}});
 const clinicalPanel=createClinicalPanel({db:supabase,esc,fmt,today,authorized:()=>isCoach&&route==="clinical"?user?.id:null,notify:toast,exit:async()=>{await hydrate();goBack();},openStudent:async id=>{await hydrate();await chooseStudent(id,"student");}});
+function openDashboardPage(next){
+ if(!["home","extras"].includes(next)||route===next)return;
+ dashboardTransition=next==="extras"?"dashboard-slide-left":"dashboard-slide-right";
+ if(next==="home"&&route==="extras"&&appNavigation.back())return;
+ route=next;render();
+}
+const dashboardSwipe=createDashboardSwipe({window,read:()=>navigationSnapshot()&&["home","extras"].includes(route)?route:null,onNavigate:openDashboardPage});
 function bindShell(){
+ dashboardSwipe.mount(document);
+ $$("[data-dashboard-tab]").forEach(b=>b.onclick=()=>openDashboardPage(b.dataset.dashboardTab));
  $("#logout").onclick=()=>isCoach?supabase.auth.signOut():leaveStudentApp();
  if($("#dismissPaymentNotice"))$("#dismissPaymentNotice").onclick=()=>{paymentNoticeDismissed=true;$(".student-payment-notice")?.remove();};
  $$(".navbtn").forEach(b=>b.onclick=()=>{route=b.dataset.route;render()});
@@ -1333,7 +1348,7 @@ function drawRoute(){
  mediaLibrary.dispose();
  if(route==="presential"&&isCoach){presentialPanel.mount(c);return;}
  if(route==="clinical"&&isCoach){clinicalPanel.mount(c);return;}
- c.innerHTML=route==="home"?(isCoach?coachHome():home()):route==="student"&&isCoach?studentDashboard():route==="photos"?photos():route==="measures"?measures():route==="food"?food():route==="training"?trainingView():route==="trainingDay"?trainingDayView():route==="workouts"?workouts():route==="hormones"?hormones():route==="coach"&&isCoach?coach():profileView();
+ c.innerHTML=route==="extras"?'<section id="featured-exercise-host" aria-label="Exercícios extras"><p role="status">Carregando exercícios extras…</p></section>':route==="home"?(isCoach?coachHome():home()):route==="student"&&isCoach?studentDashboard():route==="photos"?photos():route==="measures"?measures():route==="food"?food():route==="training"?trainingView():route==="trainingDay"?trainingDayView():route==="workouts"?workouts():route==="hormones"?hormones():route==="coach"&&isCoach?coach():profileView();
  bindRoute();drawChart();
 }
 
@@ -2175,8 +2190,9 @@ function navigationSnapshot(){
 }
 async function restoreNavigationScreen(screen){
  if(!navigationSnapshot())return;
- const allowed=isCoach?["home","coach","student","training","trainingDay","food","measures","photos","workouts","hormones","profile","mediaLibrary","presential","clinical"]:["home","training","trainingDay","food","measures","photos","workouts","hormones","profile"];
+ const allowed=isCoach?["home","extras","coach","student","training","trainingDay","food","measures","photos","workouts","hormones","profile","mediaLibrary","presential","clinical"]:["home","extras","training","trainingDay","food","measures","photos","workouts","hormones","profile"];
  const next=allowed.includes(screen?.route)?screen.route:"home";
+ if(["home","extras"].includes(route)&&["home","extras"].includes(next)&&route!==next)dashboardTransition=next==="extras"?"dashboard-slide-left":"dashboard-slide-right";
  document.querySelectorAll("dialog[open]").forEach(d=>d.dispatchEvent(new Event("cancel",{cancelable:true})));
  document.querySelectorAll(".record-overlay,.photo-viewer-overlay").forEach(el=>el.remove());
  document.body.classList.remove("photo-viewer-open");

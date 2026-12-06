@@ -1,0 +1,12 @@
+.dashboard-tabs{display:flex;gap:6px;margin:12px 16px 0;padding:4px;border:1px solid #8884;border-radius:13px;background:#8881}
+.dashboard-tabs button{flex:1;min-height:44px;padding:10px 8px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:.92rem;cursor:pointer}
+.dashboard-tabs button[aria-selected="true"]{background:#303033;color:#fff;font-weight:700}
+.dashboard-tabs button:focus-visible{outline:3px solid #d33;outline-offset:2px}
+.dashboard-swipe-hint{margin:6px 20px 0;font-size:.75rem;opacity:.65;text-align:right}
+body.extras-mode #daily-checkin-panel{display:none!important}
+body.extras-mode #featured-exercise{margin:0 auto 18px;box-sizing:border-box;width:100%}
+.dashboard-slide-left{animation:dashboard-from-right .2s ease-out}
+.dashboard-slide-right{animation:dashboard-from-left .2s ease-out}
+@keyframes dashboard-from-right{from{transform:translateX(32px);opacity:.5}to{transform:translateX(0);opacity:1}}
+@keyframes dashboard-from-left{from{transform:translateX(-32px);opacity:.5}to{transform:translateX(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.dashboard-slide-left,.dashboard-slide-right{animation:none}}

@@ -1,8 +1,8 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('featured-exercise.js','utf8');
 async function render({coach=true,rows=[]}={}){
- const element={innerHTML:'',querySelector:()=>null};
- const c={coach,uid:'coach-id',loading:false,latestRows:[],gender:'masculino',sexes:[['masculino','Masculino'],['feminino','Feminino']],esc:String,db:{from:()=>({select:async()=>({data:rows})})},document:{getElementById:()=>element}};
+ const element={isConnected:true,innerHTML:'',querySelector:()=>null};
+ const c={coach,uid:'coach-id',loading:false,loadRevision:0,latestRows:[],gender:'masculino',sexes:[['masculino','Masculino'],['feminino','Feminino']],esc:String,db:{from:()=>({select:async()=>({data:rows})})},document:{getElementById:()=>element}};
  vm.runInNewContext(source.slice(source.indexOf('async function load('),source.indexOf('function openFeaturedMenu(')),c);
  await c.load();return element.innerHTML;
 }

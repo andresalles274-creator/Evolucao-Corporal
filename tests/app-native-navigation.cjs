@@ -34,5 +34,7 @@ function setup(){
  vm.runInNewContext(app.slice(app.indexOf('async function restoreNavigationScreen('),app.indexOf('const appNavigation=')),c);
  await c.restoreNavigationScreen(screen('trainingDay','A','day-1'));assert.deepEqual(chosen[0],['A','trainingDay','day-1']);
  c.isCoach=false;await c.restoreNavigationScreen(screen('clinical','A'));assert.equal(c.route,'home','students cannot restore coach-only sections');
+ await c.restoreNavigationScreen(screen('extras'));assert.equal(c.route,'extras');
+ await c.restoreNavigationScreen(home());assert.equal(c.route,'home');assert.equal(c.dashboardTransition,'dashboard-slide-right');
  console.log('Passed: native back/forward, shared app-back stack, no history on saves, student/day restoration, forward-branch replacement, account isolation and normal exit at home.');
 })().catch(e=>{console.error(e);process.exitCode=1});
