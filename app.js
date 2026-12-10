@@ -99,7 +99,7 @@ const recordSchemas={
 
 if("serviceWorker" in navigator){
  navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{
-   document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{});});
+   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!(user&&isCoach&&route==="mediaLibrary"))reg.update().catch(()=>{});});
  }).catch(()=>{});
 }
 
@@ -1156,6 +1156,7 @@ function studentExitView(){
  return `<section class="auth"><div class="authbox"><img src="./coach-a-neon.svg" class="auth-logo" alt="Evolução Corporal"><h1>Até breve, ${esc((profile?.full_name||"aluno").split(" ")[0])}!</h1><p class="sub">Pode fechar o aplicativo. Seu acesso continua salvo neste aparelho e você poderá voltar sem informar código novamente.</p><p class="small">A permissão de acesso continua sendo controlada pelo seu Coach.</p><button type="button" class="btn btn-primary btn-full" id="resumeStudentApp">Entrar no aplicativo</button><details style="margin-top:20px"><summary>Trocar de conta ou desconectar</summary><p class="small">Use apenas se quiser remover a conta deste aparelho. Será necessária uma nova liberação para entrar.</p><button type="button" class="btn btn-ghost btn-full" id="forgetStudentDevice">Desconectar este aparelho</button></details></div></section>`;
 }
 function render(){
+ if(user&&isCoach&&route==="mediaLibrary"&&document.querySelector("#content [data-import-panel] [data-zip]"))return;
  appNavigation.sync();
  if(route!=="extras")document.querySelectorAll("#featured-exercise video").forEach(v=>v.pause());
  document.body.classList.toggle("extras-mode",!!user&&route==="extras");
