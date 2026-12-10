@@ -456,3 +456,8 @@ html body #featured-exercise video{display:block!important;width:100%!important;
 html body .auth:not(:has(#loginForm)){background:linear-gradient(#0004,#080808 85%),url('./coach-gym-neon.svg') center/cover no-repeat!important}
 html body .auth:not(:has(#loginForm)) .authbox{background:#111!important;border:0!important;border-right:5px solid #ffb300!important;border-radius:16px 30px 16px 16px!important;color:white!important}
 html body .auth:not(:has(#loginForm)) .authbox h2{color:#ffb300!important}
+
+/* Compact coach-wide attendance feed; individual student history unchanged. */
+.attendance-coach:has(.attendance-total) .attendance-feed{max-height: min(320px, 48dvh);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#b88625 #171717;overscroll-behavior-y:contain;touch-action:pan-y;padding-right:5px;align-content:start;}
+.attendance-coach:has(.attendance-total) .attendance-feed>.attendance-feed-row{flex-shrink:0;min-height:68px;height:auto;}
+.attendance-coach:has(.attendance-total) .attendance-feed::-webkit-scrollbar{width:5px}.attendance-coach:has(.attendance-total) .attendance-feed::-webkit-scrollbar-thumb{background:#b88625;border-radius:4px}
