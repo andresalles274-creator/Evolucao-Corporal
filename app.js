@@ -1631,18 +1631,20 @@ function studentList(){
    <div class="student-search-wrap"><span>⌕</span><input id="studentSearch" type="search" placeholder="Buscar aluno pelo nome..." autocomplete="off"></div>
  </div>
  <div class="list student-list" id="studentList">${data.students.map(s=>`<div class="item student-row ${s.user_id===selectedStudentId?"selected":""} ${suspendedStudentIds.has(s.user_id)?"student-is-suspended":""}" data-student-name="${esc((s.full_name||"Aluno").toLowerCase())}">
+   <button type="button" class="student-avatar-trigger" aria-label="Opções de ${esc(s.full_name||"Aluno")}"><span class="student-avatar-sm">${studentInitials(s.full_name||"Aluno")}</span></button>
    <button type="button" class="student-main student-open" data-student="${s.user_id}" data-next="student">
-     <span class="student-avatar-sm">${studentInitials(s.full_name||"Aluno")}</span>
      <span class="student-list-copy"><strong>${esc(s.full_name||"Aluno")}</strong><small>${esc(s.goal||"Objetivo não informado")}</small><small class="coach-plan-inline">${esc(coachStudentPlan(s.user_id).type)} · Início: ${coachStudentPlan(s.user_id).start?fmt(coachStudentPlan(s.user_id).start):"A definir"}</small>${studentCheckinIndicator(s.user_id)}</span>
-     <span class="badge">${suspendedStudentIds.has(s.user_id)?"Suspenso":paymentNoticeStudentIds.has(s.user_id)?"Aviso ativo":s.user_id===selectedStudentId?"Selecionado":"Ativo"}</span>
+     <span class="student-card-arrow" aria-hidden="true">➜</span>
    </button>
    <div class="student-row-controls">
-     ${paymentSwitch(s.user_id)}
+     ${paymentSwitch(s.user_id)}<span class="student-access-status">${suspendedStudentIds.has(s.user_id)?"Acesso bloqueado":"Acesso permitido"}</span>
+   </div>
+   <dialog class="student-admin-dialog"><div class="student-admin-heading"><strong>${esc(s.full_name||"Aluno")}</strong><button type="button" class="student-admin-close" aria-label="Fechar">×</button></div><div class="student-admin-actions">
      <button type="button" class="student-payment-toggle ${paymentNoticeStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-show="${paymentNoticeStudentIds.has(s.user_id)?"0":"1"}">${paymentNoticeStudentIds.has(s.user_id)?"Retirar aviso":"Avisar mensalidade"}</button>
      <button type="button" class="student-suspend ${suspendedStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-suspend="${suspendedStudentIds.has(s.user_id)?"0":"1"}">Permitir acesso: ${suspendedStudentIds.has(s.user_id)?"NÃO":"SIM"}</button>
      <button type="button" class="student-access-link" data-student="${s.user_id}" ${suspendedStudentIds.has(s.user_id)?"disabled":""}>Copiar acesso sem senha</button>
      <button type="button" class="student-delete mini-danger" data-student="${s.user_id}" title="Excluir aluno">Excluir</button>
-   </div>
+   </div></dialog>
  </div>`).join("")||`<div class="empty-state"><strong>Nenhum aluno cadastrado</strong><span>Os alunos aparecerão aqui depois do cadastro.</span></div>`}</div>`;
 }
 function studentSelect(){return isCoach?`<div class="field"><label>Aluno</label><select name="user_id" class="student-select" required>${data.students.map(s=>`<option value="${s.user_id}" ${s.user_id===selectedStudentId?"selected":""}>${esc(s.full_name||"Aluno")}</option>`).join("")}</select></div>`:""}
@@ -2219,6 +2221,9 @@ const mealImageEditor=createMealImageEditor({
 });
 const exerciseMediaHold=createMediaHold({selector:"[data-exercise-hold]",authorized:()=>isCoach&&user?.id,onHold:openExerciseMediaMenu});
 function bindRoute(){
+ $(".student-avatar-trigger").forEach(b=>b.onclick=()=>b.closest(".student-row").querySelector(".student-admin-dialog").showModal());
+ $(".student-admin-close").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+ $(".student-admin-dialog").forEach(d=>d.onclick=e=>{if(e.target===d)d.close();});
  closeExerciseMediaMenu();
  exerciseMediaHold.mount(document);
  mealImageEditor.mount(document);
