@@ -390,3 +390,14 @@ html body #daily-checkin-panel button{background:#ffb300!important;color:#18120a
 html body #daily-checkin-panel button:disabled{opacity:.5!important}
 html body .topbar img.brand-mark{filter:grayscale(1) sepia(1) saturate(5)!important}
 html body .bottomnav .navbtn.active::after{background:#ffb300!important}
+
+/* Final palette consistency for coach controls; retain semantic status colors. */
+html body .app .topbar .brand-mark,html body .app .topbar .brand-mark img,html body .app .topbar .brand-mark svg{filter:grayscale(1) sepia(1) saturate(7)!important;border-color:#ffb300!important;box-shadow:0 0 12px #ffb30035!important}
+html body .app #content .coach-welcome,html body .app #content .coach-total{border-color:#8a682c!important;background:linear-gradient(145deg,#24221d,#141414)!important}
+html body .app #content .coach-welcome .eyebrow,html body .app #content .coach-total span{color:#ffb300!important}
+html body .app #content .coach-welcome>.coach-site-button:last-child::before{background:linear-gradient(135deg,#ffe16a,#ffab00 65%,#d38300)!important}
+html body .app #content .student-access-link,html body .app #content button.access-suspend,html body .app #content button.access-reactivate{background:linear-gradient(145deg,#30291b,#1b1915)!important;border:1px solid #a37b32!important;border-radius:12px!important;color:#ffe2a0!important;padding:10px 12px!important;font-weight:600!important;white-space:normal!important;min-height:44px!important}
+html body .app #content .student-access-link:disabled{opacity:.5!important}
+html body .app .bottomnav .navbtn.active{border-bottom-color:#ffb300!important}
+html body .app .bottomnav .navbtn.active::before,html body .app .bottomnav .navbtn.active::after{background-color:#ffb300!important}
+html body .app #content .coach-welcome>.coach-site-button{min-height:72px!important;padding-top:10px!important;padding-bottom:10px!important}
