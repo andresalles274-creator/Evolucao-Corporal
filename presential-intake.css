@@ -21,3 +21,14 @@ body.presential-mode .pi-panel button{background:#fff!important;color:#2b4052!im
 body.presential-mode .pi-panel #pi-save,body.presential-mode .pi-panel #pi-new,body.presential-mode .pi-panel #pi-upload button{background:#d91e38!important;color:#fff!important;border-color:#d91e38!important}
 body.presential-mode .pi-panel .pi-list .pi-current{background:#fceaf0!important;border-color:#d91e38!important}
 @media(max-width:800px){body.presential-mode #content{padding:8px 8px 50px!important}body.presential-mode .pi-panel .pi-head{padding:16px}body.presential-mode .pi-panel .pi-main{padding:16px}body.presential-mode .pi-panel .pi-brand h1{font-size:19px!important}}
+
+body.presential-mode,body.presential-mode .app,body.presential-mode #app,body.presential-mode #content,body.presential-mode .pi-panel{background:#090909!important;color:#eee!important;color-scheme:dark!important}
+body.presential-mode .pi-panel .pi-head{background:linear-gradient(90deg,#0009,#0005),url('./coach-gym-neon.svg') center/cover!important;border-color:#444!important}
+body.presential-mode .pi-panel .pi-brand h1,body.presential-mode .pi-panel .pi-intro h2{color:#ffb300!important}
+body.presential-mode .pi-panel .pi-brand p,body.presential-mode .pi-panel p,body.presential-mode .pi-panel .pi-field,body.presential-mode .pi-panel .pi-check,body.presential-mode .pi-panel .pi-list small{color:#ddd!important}
+body.presential-mode .pi-panel .pi-aside,body.presential-mode .pi-panel .pi-main,body.presential-mode .pi-panel .pi-sections details{background:#171717!important;border-color:#444!important}
+body.presential-mode .pi-panel .pi-sections summary{background:#282828!important;color:#ffb300!important}
+body.presential-mode .pi-panel .pi-field input,body.presential-mode .pi-panel .pi-field textarea,body.presential-mode .pi-panel .pi-field select,body.presential-mode .pi-panel .pi-uploads input{background:#101010!important;color:#eee!important;border-color:#555!important;color-scheme:dark!important}
+body.presential-mode .pi-panel button{background:#252525!important;color:#eee!important;border-color:#555!important}
+body.presential-mode .pi-panel #pi-save,body.presential-mode .pi-panel #pi-new,body.presential-mode .pi-panel #pi-upload button{background:#ffb300!important;color:#111!important;border-color:#ffb300!important}
+body.presential-mode .pi-panel .pi-list .pi-current{background:#302819!important;border-color:#ffb300!important}
