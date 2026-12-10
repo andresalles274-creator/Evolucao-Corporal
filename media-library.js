@@ -1,3 +1,23 @@
+
+async function zipVideos(file){
+ if(file.size>250*1024*1024)throw Error('ZIP acima de 250 MB.');
+ const b=await file.arrayBuffer(),v=new DataView(b);let end=b.byteLength-22;
+ while(end>=Math.max(0,b.byteLength-65557)&&v.getUint32(end,true)!==0x06054b50)end--;
+ if(end<0||v.getUint32(end,true)!==0x06054b50)throw Error('ZIP inválido.');
+ let p=v.getUint32(end+16,true),n=v.getUint16(end+10,true),out=[];
+ if(n>1000)throw Error('ZIP com muitos arquivos.');
+ for(let i=0;i<n;i++){
+ if(v.getUint32(p,true)!==0x02014b50)throw Error('Diretório ZIP inválido.');
+ const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),raw=v.getUint32(p+24,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true);
+ const name=new TextDecoder().decode(new Uint8Array(b,p+46,nl));p+=46+nl+xl+cl;
+ if(!/\.mp4$/i.test(name)||name.startsWith('__MACOSX/'))continue;
+ if(raw>50*1024*1024||![0,8].includes(method))continue;
+ if(v.getUint32(off,true)!==0x04034b50)throw Error('Entrada ZIP inválida.');
+ const start=off+30+v.getUint16(off+26,true)+v.getUint16(off+28,true);
+ out.push({name,async load(){const blob=new Blob([b.slice(start,start+size)]);const data=method===0?blob:await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();if(data.size!==raw)throw Error('Tamanho inválido');return new File([data],name.split('/').pop(),{type:'video/mp4'});}});
+ }
+ return out;
+}
 const SLOTS={male_image_url:'Imagem masculina',female_image_url:'Imagem feminina',male_video_url:'Vídeo masculino',female_video_url:'Vídeo feminino'};
 const TYPES={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
 export const normalizeName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -55,12 +75,34 @@ export function createMediaLibrary({db,authorized,esc,notify,onSaved,exit}){
   }catch(e){if(stamp!==generation||!authorized()||!root.isConnected)return;root.innerHTML=`<div class="card"><h1>Biblioteca de Mídias</h1><p role="alert">${esc(e.message||'Falha na conexão.')}</p><button class="btn btn-primary" data-retry>Tentar novamente</button><button class="btn btn-ghost" data-exit>Voltar ao painel</button></div>`;root.querySelector('[data-retry]').onclick=()=>mount(container);root.querySelector('[data-exit]').onclick=exit;}
  }
  function draw(){
-  root.innerHTML=`<section class="media-library"><button class="btn btn-ghost" data-exit>Voltar ao painel</button><button class="btn btn-ghost" data-refresh>Atualizar biblioteca</button><div class="section-head"><div><div class="eyebrow">Painel do Coach</div><h1>Biblioteca de Mídias</h1></div></div><p class="sub">Escolha um exercício, confira as mídias e selecione as substituições. A atualização vale para todos os alunos que usam o mesmo exercício. Os demais arquivos e as fichas continuam preservados.</p><div class="card"><div class="media-filters"><label>Pesquisar exercício<input type="search" data-search placeholder="Ex.: leg press" value="${esc(query)}"></label><label>Grupo muscular<select data-group><option value="">Todos os grupos</option>${[...new Set(rows.map(e=>e.muscle_group).filter(Boolean))].sort().map(g=>`<option ${g===group?'selected':''} value="${esc(g)}">${esc(g)}</option>`).join('')}</select></label></div><p data-count class="sub" aria-live="polite"></p><div class="media-results" data-results></div></div><div data-editor></div><p data-status role="status" aria-live="polite"></p></section>`;
+  root.innerHTML=`<section class="media-library"><button class="btn btn-ghost" data-exit>Voltar ao painel</button><button class="btn btn-ghost" data-refresh>Atualizar biblioteca</button><button class="btn btn-primary" data-import>Importar vídeos ZIP</button><div data-import-panel></div><div class="section-head"><div><div class="eyebrow">Painel do Coach</div><h1>Biblioteca de Mídias</h1></div></div><p class="sub">Escolha um exercício, confira as mídias e selecione as substituições. A atualização vale para todos os alunos que usam o mesmo exercício. Os demais arquivos e as fichas continuam preservados.</p><div class="card"><div class="media-filters"><label>Pesquisar exercício<input type="search" data-search placeholder="Ex.: leg press" value="${esc(query)}"></label><label>Grupo muscular<select data-group><option value="">Todos os grupos</option>${[...new Set(rows.map(e=>e.muscle_group).filter(Boolean))].sort().map(g=>`<option ${g===group?'selected':''} value="${esc(g)}">${esc(g)}</option>`).join('')}</select></label></div><p data-count class="sub" aria-live="polite"></p><div class="media-results" data-results></div></div><div data-editor></div><p data-status role="status" aria-live="polite"></p></section>`;
   root.querySelector('[data-exit]').onclick=()=>{if(!busy){clearDrafts();exit();}};
   root.querySelector('[data-refresh]').onclick=()=>{if(!busy&&(!Object.keys(drafts).length||confirm('Descartar as prévias ainda não salvas e atualizar a biblioteca?')))mount(root);};
   root.querySelector('[data-search]').oninput=e=>{query=e.target.value;drawList();};
   root.querySelector('[data-group]').onchange=e=>{group=e.target.value;drawList();};
+  root.querySelector('[data-import]').onclick=()=>openImport();
   drawList();drawEditor();
+ }
+
+ function openImport(){
+  if(!authorized()||busy)return;
+  const panel=root.querySelector('[data-import-panel]');
+  panel.innerHTML='<div class="card"><h2>Importar vídeos ZIP</h2><p>Escolha o ZIP, confira cada vídeo e associe ao exercício correto. O arquivo original será enviado sem recorte nesta versão.</p><input type="file" accept=".zip,application/zip" data-zip><p data-info role="status"></p><div data-entries></div></div>';
+  const info=panel.querySelector('[data-info]'),list=panel.querySelector('[data-entries]');
+  panel.querySelector('[data-zip]').onchange=async ev=>{
+   if(busy||!authorized())return;const file=ev.target.files[0];if(!file)return;
+   try{info.textContent='Lendo ZIP…';const entries=await zipVideos(file);list.replaceChildren();info.textContent=entries.length+' vídeos encontrados.';
+    for(const entry of entries){
+     const row=document.createElement('section');row.className='card';
+     row.innerHTML='<strong></strong><button type="button" class="btn btn-ghost">Visualizar</button><div></div><select aria-label="Exercício"><option value="">Selecione o exercício</option>'+rows.filter(e=>e.is_active!==false).map(e=>'<option value="'+esc(e.id)+'">'+esc(e.name)+'</option>').join('')+'</select><select aria-label="Público"><option value="both">Masculino e feminino</option><option value="male">Masculino</option><option value="female">Feminino</option></select><button type="button" class="btn btn-primary">Enviar e substituir</button><p role="status"></p>';
+     row.querySelector('strong').textContent=entry.name;const [view,save]=row.querySelectorAll('button'),[target,gender]=row.querySelectorAll('select'),msg=row.querySelector('p'),preview=row.querySelector('div');
+     let url;view.onclick=async()=>{try{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(await entry.load());preview.innerHTML='<video controls playsinline preload="metadata"></video>';preview.firstChild.src=url;}catch(e){msg.textContent=e.message;}};
+     save.onclick=async()=>{if(busy||!authorized())return;const ex=rows.find(e=>e.id===target.value);if(!ex){msg.textContent='Selecione o exercício.';return;}if(!confirm('Substituir vídeo de '+ex.name+' para '+gender.options[gender.selectedIndex].text+'?'))return;busy=true;save.disabled=true;msg.textContent='Enviando…';
+      try{const f=await entry.load(),files={};if(gender.value!=='female')files.male_video_url=f;if(gender.value!=='male')files.female_video_url=f;const updated=await publishMedia({db,userId:authorized(),targets:[ex],files});rows=rows.map(e=>updated.find(u=>u.id===e.id)||e);onSaved(updated);msg.textContent='Publicado.';}catch(e){msg.textContent=e.message;}finally{busy=false;save.disabled=false;}
+     };list.append(row);
+    }
+   }catch(e){info.textContent=e.message;}
+  };
  }
  function drawList(){
   const filtered=rows.filter(e=>(!group||e.muscle_group===group)&&normalizeName(e.name+' '+(e.alternate_name||'')).includes(normalizeName(query)));
