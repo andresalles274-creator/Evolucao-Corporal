@@ -401,3 +401,28 @@ html body .app #content .student-access-link:disabled{opacity:.5!important}
 html body .app .bottomnav .navbtn.active{border-bottom-color:#ffb300!important}
 html body .app .bottomnav .navbtn.active::before,html body .app .bottomnav .navbtn.active::after{background-color:#ffb300!important}
 html body .app #content .coach-welcome>.coach-site-button{min-height:72px!important;padding-top:10px!important;padding-bottom:10px!important}
+
+/* Industrial signboard layout, independent of application logic. */
+html body,html body .app{background:#050505!important}
+html body .app #content .card,html body .app #content .student-row,html body .app #content .coach-welcome,html body .app #content .metric{background:#101010!important;border-color:#292929!important;box-shadow:0 5px 14px #0008!important}
+html body .app #content .student-row.selected{background:#151515!important;border-color:#555!important}
+html body .app #content .quick-actions,html body .app #content .quick-actions.secondary-actions{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+html body .app #content .quick-actions>.quick-action,html body .app #content .coach-welcome>.coach-site-button{position:relative!important;display:grid!important;grid-template-columns:32px minmax(0,1fr) 14px!important;grid-template-rows:auto auto!important;column-gap:10px!important;min-height:84px!important;height:auto!important;padding:12px 12px 12px 65px!important;margin:0!important;border:0!important;border-radius:0 12px 12px 0!important;background:linear-gradient(175deg,#303030,#202020 40%,#141414)!important;box-shadow:0 5px 0 #070707,0 9px 13px #000b,inset 0 1px #ffffff25!important;overflow:visible!important;text-align:left!important}
+html body .app #content .quick-actions>.quick-action::before,html body .app #content .coach-welcome>.coach-site-button::before{content:""!important;position:absolute!important;left:-2px!important;top:-8px!important;bottom:-8px!important;width:62px!important;clip-path:polygon(65% 0,100% 0,35% 50%,100% 100%,65% 100%,0 50%)!important;background:linear-gradient(125deg,#606060 0%,#333 30%,#151515 65%,#333 100%)!important;filter:drop-shadow(3px 4px 2px #000)!important;pointer-events:none!important}
+html body .app #content .quick-actions>.quick-action:nth-child(even)::before,html body .app #content .coach-welcome>button.coach-site-button:nth-of-type(even)::before,html body .app #content .coach-welcome>a.coach-site-button:last-child::before{background:linear-gradient(125deg,#ffe075,#ffb300 35%,#ed9500 70%,#b66b00)!important}
+html body .app #content .quick-actions>.quick-action strong,html body .app #content .coach-site-copy strong{font-family:Arial,sans-serif!important;font-weight:800!important;font-size:clamp(13px,3.6vw,17px)!important;text-transform:uppercase!important;line-height:1.2!important;color:#fff!important;word-break:normal!important;overflow-wrap:break-word!important}
+html body .app #content .quick-actions>.quick-action small,html body .app #content .coach-site-copy small{font-size:12px!important;line-height:1.35!important;color:#c9c9c9!important}
+html body .app #content .coach-welcome{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:16px!important;padding:14px!important}
+html body .app #content .coach-welcome>.coach-site-button{grid-column:1/-1!important}
+html body .app #content .diet-meals{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+html body .app #content .diet-meal{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;min-width:0!important}
+html body .app #content .diet-meal-body{width:100%!important;min-width:0!important;flex:none!important;order:1!important}
+html body .app #content .diet-meal-illustration{order:0!important;display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;flex:none!important}
+html body .app #content .diet-meal-illustration[hidden]{display:none!important}
+html body .app #content .diet-meal-photo{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:340px!important;object-fit:contain!important;border-radius:12px!important}
+html body .app #content .training-exercise-card{display:block!important;min-width:0!important}
+html body .app #content .exercise-media-slot{display:block!important;width:100%!important;min-width:0!important;max-width:none!important}
+html body .app #content .exercise-pose-gallery{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+html body .app #content .exercise-pose{width:100%!important;max-width:none!important;margin:0!important}
+html body .app #content .exercise-media-slot img,html body .app #content .exercise-media-slot video{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:420px!important;object-fit:contain!important}
+@media(max-width:360px){html body .app #content .quick-actions>.quick-action,html body .app #content .coach-welcome>.coach-site-button{padding-left:48px!important;grid-template-columns:24px minmax(0,1fr) 12px!important;column-gap:6px!important}html body .app #content .quick-actions>.quick-action::before,html body .app #content .coach-welcome>.coach-site-button::before{width:46px!important}}
