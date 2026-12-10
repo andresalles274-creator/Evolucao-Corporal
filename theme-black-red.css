@@ -10,17 +10,17 @@
   --surface2:#1b171a!important;
   --text:#f7f5f5!important;
   --muted:#b8b3b5!important;
-  --line:#44252c!important;
-  --gold:#ff3347!important;
+  --line:#44391d!important;
+  --gold:#ffb42e!important;
   --gold2:#ffe1e3!important;
-  --coral:#ff2439!important;
-  --green:#fb4757!important;
-  --lime:#ff253b!important;
-  --lime2:#c81026!important;
-  --accent:#ff283d!important;
-  --primary:#ff283d!important;
+  --coral:#ffae25!important;
+  --green:#fbb839!important;
+  --lime:#ffae26!important;
+  --lime2:#c88419!important;
+  --accent:#ffaf28!important;
+  --primary:#ffaf28!important;
   --shadow:0 18px 40px rgba(0,0,0,.42)!important;
-  accent-color:#f2162c;
+  accent-color:#f2a11d;
 }
 html,body {
   background:#070708!important;
@@ -28,33 +28,33 @@ html,body {
 }
 body {
   background-image:
-   radial-gradient(circle at 12% 9%,rgba(183,0,27,.09),transparent 32%),
-   radial-gradient(circle at 97% 65%,rgba(220,0,27,.065),transparent 28%)!important;
+   radial-gradient(circle at 12% 9%,rgba(183,115,18,.09),transparent 32%),
+   radial-gradient(circle at 97% 65%,rgba(220,139,18,.065),transparent 28%)!important;
 }
 body .app{
   background:linear-gradient(180deg,#090909 0%,#070708 78%,#0c090a 100%)!important;
   color:#f7f5f5!important;
 }
 body .topbar{
-  border-bottom:1px solid rgba(255,36,56,.28)!important;
+  border-bottom:1px solid rgba(255,174,36,.28)!important;
   background:rgba(8,8,9,.96)!important;
 }
 body .topbar .brand,body .topbar .brand-wrap .brand{color:#fff!important}
 body .topbar .brand-mark,body .topbar .avatar{
-  border:1px solid #f52b40!important;
+  border:1px solid #f5aa2a!important;
   background:#110b0e!important;
-  box-shadow:0 0 0 2px rgba(255,37,58,.07),0 0 12px rgba(255,37,58,.20)!important;
+  box-shadow:0 0 0 2px rgba(255,174,38,.07),0 0 12px rgba(255,174,38,.20)!important;
 }
 body .version-badge{
-  border:1px solid rgba(255,40,58,.58)!important;
-  background:#1d0e12!important;
-  color:#ff4454!important;
+  border:1px solid rgba(255,175,38,.58)!important;
+  background:#1d170c!important;
+  color:#ffba37!important;
 }
 body .topbar .user-chip,body .active-student-chip{
   background:#121012!important;
   border-color:rgba(255,255,255,.14)!important;
 }
-body .eyebrow{color:#ff3e4e!important}
+body .eyebrow{color:#ffb833!important}
 body .sub,body .small,body .card small{color:#bab4b7!important}
 body .card,body .metric,body .item,body .active-student-card,
 body .billing-v11,body .record-field,body .record-modal,
@@ -63,22 +63,22 @@ body .training-exercise-card,body .diet-meal,
 body .diet-plan-card,body .student-main-actions{
   background:linear-gradient(150deg,#191618 0%,#100f11 75%)!important;
   color:#f7f5f5!important;
-  border:1px solid rgba(214,52,72,.31)!important;
+  border:1px solid rgba(214,154,47,.31)!important;
   box-shadow:0 12px 28px rgba(0,0,0,.43),inset 0 1px 0 rgba(255,255,255,.035)!important;
 }
 body .card h1,body .card h2,body .card h3,
 body .card strong,body .metric strong,body .item strong,
 body .student-main strong{color:#fff!important}
-body .card:hover{border-color:rgba(255,48,69,.46)!important}
+body .card:hover{border-color:rgba(255,178,45,.46)!important}
 body .btn-primary,body .bottomnav .neon-add .plus{
-  background:linear-gradient(125deg,#ff243b,#ee071f 52%,#bd061b)!important;
-  border:1px solid #ff3349!important;
+  background:linear-gradient(125deg,#ffae26,#ee9914 52%,#bd7912)!important;
+  border:1px solid #ffb42f!important;
   color:#fff!important;
-  box-shadow:0 9px 24px rgba(213,0,27,.24),inset 0 1px 0 rgba(255,255,255,.21)!important;
+  box-shadow:0 9px 24px rgba(213,134,18,.24),inset 0 1px 0 rgba(255,255,255,.21)!important;
 }
 body .btn-ghost,body .page-back,body .top-back{
   color:#fff!important;
-  border-color:rgba(255,63,83,.32)!important;
+  border-color:rgba(255,184,54,.32)!important;
   background:linear-gradient(145deg,#1b171a,#100e10)!important;
 }
 body .btn-ghost:active,body .btn-primary:active,body button:active{filter:brightness(.94)}
@@ -88,164 +88,164 @@ body input:not([type="checkbox"]),body select,body textarea,
 body .training-mini-grid input,body .set-log-row input{
   background:#131115!important;
   color:#fff!important;
-  border:1px solid #482c31!important;
+  border:1px solid #483e20!important;
   color-scheme:dark;
 }
 body input:focus-visible,body select:focus-visible,body textarea:focus-visible,
 body button:focus-visible,body a:focus-visible{
-  outline:2px solid #ff4357!important;
+  outline:2px solid #ffb939!important;
   outline-offset:2px;
 }
 body .notice{
-  background:linear-gradient(135deg,#221519,#140f12)!important;
-  border:1px solid rgba(255,48,69,.4)!important;
-  border-left:4px solid #ff233a!important;
+  background:linear-gradient(135deg,#221d10,#140f12)!important;
+  border:1px solid rgba(255,178,45,.4)!important;
+  border-left:4px solid #ffae26!important;
   color:#eee8ea!important;
 }
 body .student-banner,body .student-profile-hero{
-  background:linear-gradient(135deg,#221417,#110f11)!important;
-  border-color:rgba(255,36,56,.4)!important;
+  background:linear-gradient(135deg,#221d0f,#110f11)!important;
+  border-color:rgba(255,174,36,.4)!important;
 }
 body .student-avatar-lg,body .student-avatar-xl,
 body .student-avatar-sm,body .date-pill{
-  border-color:rgba(255,54,73,.6)!important;
-  background:#201316!important;
+  border-color:rgba(255,181,47,.6)!important;
+  background:#201b0e!important;
   color:#fff!important;
 }
 body .coach-total{
-  border:1px solid rgba(255,39,58,.55)!important;
+  border:1px solid rgba(255,175,38,.55)!important;
   background:#141014!important;
 }
-body .coach-total span{color:#ff283e!important}
+body .coach-total span{color:#ffaf28!important}
 body .quick-action{
   background:linear-gradient(135deg,#221719,#110e11)!important;
-  border:1px solid rgba(255,52,70,.33)!important;
+  border:1px solid rgba(255,180,46,.33)!important;
   color:#f7f5f6!important;
 }
 body .quick-action:hover,body .student-row.selected{
-  border-color:rgba(255,52,70,.7)!important;
-  background:linear-gradient(135deg,#2a161a,#131014)!important;
+  border-color:rgba(255,180,46,.7)!important;
+  background:linear-gradient(135deg,#2a2311,#131014)!important;
 }
 body .metric .metric-icon,body .quick-action>span,
-body .count-pill,body .training-day-icon{color:#ff374b!important}
-body .metric .trend{color:#ff848f!important}
-body .ring{background:conic-gradient(#f32138 var(--pct,0%),#33262b 0)!important}
+body .count-pill,body .training-day-icon{color:#ffb531!important}
+body .metric .trend{color:#ffd15d!important}
+body .ring{background:conic-gradient(#f3a524 var(--pct,0%),#332e1c 0)!important}
 body .ring:before{background:#151114!important}
 body .photo-picker,body .photo-preview,body .photo-frame,
 body .photo-source-btn,body .set-log-row,.exercise-instructions{
-  border-color:#452b30!important;
+  border-color:#453b1f!important;
   background:#141315!important;
 }
 body .attendance-intro,body .attendance-coach{
-  border-color:rgba(255,47,66,.4)!important;
+  border-color:rgba(255,178,43,.4)!important;
 }
 body .attendance-toggle.finished{
-  border-color:#ff364c!important;
-  background:rgba(255,36,56,.12)!important;
+  border-color:#ffb531!important;
+  background:rgba(255,174,36,.12)!important;
 }
 body .attendance-toggle.finished .attendance-square,
 body .attendance-feed-icon{
-  background:#f72138!important;
-  border-color:#ff3e54!important;
+  background:#f7a824!important;
+  border-color:#ffb837!important;
   color:#fff!important;
 }
-body .attendance-total{border-color:rgba(255,36,56,.38)!important;background:rgba(255,36,56,.08)!important}
-body .attendance-total strong,body .attendance-list-label.completed{color:#ff4256!important}
+body .attendance-total{border-color:rgba(255,174,36,.38)!important;background:rgba(255,174,36,.08)!important}
+body .attendance-total strong,body .attendance-list-label.completed{color:#ffb938!important}
 body .student-main .badge,body .count-pill{
-  background:rgba(255,31,52,.1)!important;
-  border:1px solid rgba(255,45,66,.38)!important;
-  color:#ff697a!important;
+  background:rgba(255,172,34,.1)!important;
+  border:1px solid rgba(255,177,43,.38)!important;
+  color:#ffc84f!important;
 }
 body .bottomnav{
   background:linear-gradient(180deg,rgba(16,13,15,.98),#09090b)!important;
   border:1px solid rgba(255,255,255,.1)!important;
-  border-top-color:rgba(255,46,65,.38)!important;
+  border-top-color:rgba(255,178,42,.38)!important;
   box-shadow:0 -8px 35px rgba(0,0,0,.6)!important;
 }
 body .bottomnav .navbtn{color:#b9b5b8!important}
 body .bottomnav .navbtn .ico{color:#c9c4c6!important}
 body .bottomnav .navbtn.active,
 body .bottomnav .navbtn.active .ico{
-  color:#ff334a!important;
+  color:#ffb430!important;
 }
 body .bottomnav .navbtn.active{
-  background:rgba(255,35,53,.12)!important;
+  background:rgba(255,174,34,.12)!important;
 }
 body .bottomnav .neon-add .plus{
-  border:2px solid #ff495b!important;
+  border:2px solid #ffbc3b!important;
   color:#fff!important;
-  box-shadow:0 0 24px rgba(240,0,32,.45)!important;
+  box-shadow:0 0 24px rgba(240,151,21,.45)!important;
 }
 body .auth{
   background:linear-gradient(160deg,rgba(0,0,0,.60),rgba(0,0,0,.90)),url("./brand-background.jpg") center/cover fixed!important;
 }
 body .authbox{
   background:rgba(16,14,16,.96)!important;
-  border-color:rgba(255,49,69,.42)!important;
+  border-color:rgba(255,179,45,.42)!important;
   box-shadow:0 20px 55px rgba(0,0,0,.6)!important;
 }
 body .authbox h1{color:#fff!important}
-body .auth-logo{border-color:#f12a3e!important}
-body .tabs{background:#131113!important;border-color:#352227!important}
-body .tabs button.active{color:#fff!important;background:#3a171e!important;box-shadow:inset 0 0 0 1px rgba(255,55,75,.48)!important}
+body .auth-logo{border-color:#f1a728!important}
+body .tabs{background:#131113!important;border-color:#352e19!important}
+body .tabs button.active{color:#fff!important;background:#3a2d14!important;box-shadow:inset 0 0 0 1px rgba(255,181,49,.48)!important}
 body .premium-brand{
-  border-color:rgba(255,38,58,.72)!important;
-  box-shadow:0 19px 43px rgba(0,0,0,.65),0 0 22px rgba(192,0,25,.12)!important;
+  border-color:rgba(255,175,38,.72)!important;
+  box-shadow:0 19px 43px rgba(0,0,0,.65),0 0 22px rgba(192,121,16,.12)!important;
 }
 body:has(.poster-coach-welcome) .ref-hero.ref-hero-approved,
 body.student-neon .student-hero-neon.premium-brand,
 body .app.student-app .student-hero-neon.premium-brand{
   background-color:#100a0d!important;
   background-image:
-   linear-gradient(180deg,rgba(9,0,0,.19) 0%,rgba(16,0,3,.33) 45%,rgba(0,0,0,.72) 100%),
+   linear-gradient(180deg,rgba(9,0,0,.19) 0%,rgba(16,10,2,.33) 45%,rgba(0,0,0,.72) 100%),
    url("https://myfitnesstrainer.in/assets/hero-functional-Cb5Kcdiz.jpg"),
    url("./coach-gym-neon.svg")!important;
   background-position:center!important;
   background-size:cover!important;
   background-repeat:no-repeat!important;
-  border-color:rgba(255,41,61,.74)!important;
+  border-color:rgba(255,176,40,.74)!important;
 }
 body:has(.poster-coach-welcome) .ref-hero.ref-hero-approved::before{
-  background:radial-gradient(circle at 50% 10%,rgba(244,18,44,.17),transparent 60%)!important;
+  background:radial-gradient(circle at 50% 10%,rgba(244,160,29,.17),transparent 60%)!important;
 }
 body:has(.poster-coach-welcome) .ref-hero.ref-hero-approved .names,
 body .app.student-app .student-hero-neon .names{color:#fff!important}
 body:has(.poster-coach-welcome) .ref-hero.ref-hero-approved .tagline,
-body .app.student-app .student-hero-neon .tagline{color:#ff99a4!important}
+body .app.student-app .student-hero-neon .tagline{color:#ffd96b!important}
 body:has(.poster-coach-welcome) .ref-featured{
-  border:1px solid rgba(255,39,60,.48)!important;
+  border:1px solid rgba(255,175,39,.48)!important;
 }
 body:has(.poster-coach-welcome) .poster-a-mark{
-  border-color:#e11a31!important;
-  box-shadow:0 0 0 1px rgba(255,50,70,.3),0 0 22px rgba(248,0,42,.16)!important;
+  border-color:#e19720!important;
+  box-shadow:0 0 0 1px rgba(255,179,46,.3),0 0 22px rgba(248,156,27,.16)!important;
 }
 body:has(.poster-coach-welcome) .coach-welcome>.coach-site-button{
-  background:linear-gradient(110deg,#281319,#130d10)!important;
-  border:1px solid rgba(255,42,62,.63)!important;
+  background:linear-gradient(110deg,#282010,#130d10)!important;
+  border:1px solid rgba(255,176,40,.63)!important;
   color:#fff!important;
 }
 body:has(.poster-coach-welcome) .coach-site-button .coach-site-icon{
-  background:#ec1e33!important;color:#fff!important;
+  background:#eca021!important;color:#fff!important;
 }
-body:has(.poster-coach-welcome) .coach-site-button .coach-site-arrow{color:#ff4c5e!important}
-body:has(.poster-coach-welcome) .ref-featured .eyebrow{color:#ff3e51!important}
+body:has(.poster-coach-welcome) .coach-site-button .coach-site-arrow{color:#ffbd3d!important}
+body:has(.poster-coach-welcome) .ref-featured .eyebrow{color:#ffb835!important}
 body .ref-lower-grid .ref-promo{
-  background:linear-gradient(135deg,#390e16,#130c0f)!important;
-  border:1px solid rgba(255,44,63,.49)!important;
+  background:linear-gradient(135deg,#39290e,#130c0f)!important;
+  border:1px solid rgba(255,177,41,.49)!important;
   color:#fff!important;
 }
 body .attendance-coach .attendance-feed-row{
-  background:#161215!important;border-color:#3e282e!important;color:#fff!important;
+  background:#161215!important;border-color:#3e361e!important;color:#fff!important;
 }
-body.student-neon{--accent:#ff283d!important;--primary:#ff283d!important;--gold:#ff283d!important}
+body.student-neon{--accent:#ffaf28!important;--primary:#ffaf28!important;--gold:#ffaf28!important}
 body.student-neon .topbar,body.student-neon .bottomnav{
   background:#0b0a0c!important;
-  border-color:rgba(255,44,65,.37)!important;
+  border-color:rgba(255,177,42,.37)!important;
 }
 body.student-neon .student-main-actions,body.student-neon .metric,
-body.student-neon .card{border-color:rgba(255,40,60,.36)!important}
+body.student-neon .card{border-color:rgba(255,175,39,.36)!important}
 body.student-neon .metric{background:linear-gradient(145deg,#1b151a,#101012)!important}
-body.student-neon .metric .metric-icon{color:#ff4458!important}
+body.student-neon .metric .metric-icon{color:#ffba39!important}
 body .record-modal{background:linear-gradient(150deg,#211a1c,#0f0e11)!important}
 body .record-overlay{background:rgba(0,0,0,.78)!important}
 @media(max-width:620px){
@@ -296,61 +296,86 @@ body .app.student-app .student-hero-neon .premium-brand-content{
 body .premium-brand #coach-chat-launch{z-index:12!important}
 
 /* Demonstrações masculino/feminino: corrigir as áreas que mantinham o verde. */
-body .exercise-demo-options{border-color:rgba(255,56,73,.45)!important;background:#130e11!important}
+body .exercise-demo-options{border-color:rgba(255,181,47,.45)!important;background:#130e11!important}
 body .exercise-demo-switch{color:#f0e3e5!important;background:transparent!important}
-body .exercise-demo-switch.active{background:#f1233b!important;color:#fff!important;box-shadow:0 3px 15px rgba(227,12,39,.25)!important}
-body .exercise-guide{background:linear-gradient(150deg,#26191d,#141114)!important;border-color:rgba(255,49,70,.5)!important;color:#f7f2f3!important}
-body .exercise-guide h3{color:#ff6b7c!important}
-body .guide-step-number{background:#ee213a!important;color:white!important}
+body .exercise-demo-switch.active{background:#f1a526!important;color:#fff!important;box-shadow:0 3px 15px rgba(227,147,25,.25)!important}
+body .exercise-guide{background:linear-gradient(150deg,#262113,#141114)!important;border-color:rgba(255,179,46,.5)!important;color:#f7f2f3!important}
+body .exercise-guide h3{color:#ffc851!important}
+body .guide-step-number{background:#eea226!important;color:white!important}
 body .exercise-guide-steps strong{color:#fff!important}
 body .exercise-guide-steps p{color:#ddd0d3!important}
-body .guide-tip{background:#29191e!important;border-left:3px solid #ff2e46!important;color:#f4e2e5!important}
+body .guide-tip{background:#292314!important;border-left:3px solid #ffb22e!important;color:#f4e2e5!important}
 body .guide-tip strong,body .guide-error strong{color:#fff!important}
 body .guide-error{background:#2a191a!important;border-left:3px solid #ff5b6d!important}
-body .guide-coach{background:#1d181c!important;border-left:3px solid #ed697d!important}
-body .exercise-motion{background:#24151a!important;border-color:rgba(255,49,67,.48)!important}
+body .guide-coach{background:#1d181c!important;border-left:3px solid #edbc51!important}
+body .exercise-motion{background:#241e11!important;border-color:rgba(255,179,44,.48)!important}
 body .exercise-motion summary{color:#fff!important}
 body .exercise-motion summary:after{color:#c7b3b7!important}
-body .exercise-guide-editor,.exercise-image-form{background:#191418!important;border-color:#502a33!important}
-body .exercise-guide-editor summary,.exercise-image-label{color:#ff6375!important}
-body .exercise-pose figcaption{color:#ff6375!important}
+body .exercise-guide-editor,.exercise-image-form{background:#191418!important;border-color:#504221!important}
+body .exercise-guide-editor summary,.exercise-image-label{color:#ffc54c!important}
+body .exercise-pose figcaption{color:#ffc54c!important}
 
 /* Chat carregado por um script próprio (o CSS anterior não alcançava todos
    os estados e o script recriava as cores verdes). */
 #coach-chat-launch{
- background:linear-gradient(130deg,#ff293e,#d90a27)!important;
- border:1px solid #ff3f55!important;color:white!important;
- box-shadow:0 9px 24px rgba(205,5,32,.25)!important;
+ background:linear-gradient(130deg,#ffb028,#d98c19)!important;
+ border:1px solid #ffb837!important;color:white!important;
+ box-shadow:0 9px 24px rgba(205,131,21,.25)!important;
 }
-#coach-chat-panel{background:#111013!important;border-color:#b93042!important;color:#fff!important}
-.chat-head{background:#1b1519!important;border-bottom-color:#4a2730!important}
-.chat-head strong{color:#ff6376!important}
-.chat-head button,.chat-students button{background:#24191e!important;border-color:#4a2a33!important;color:#fff!important}
-.chat-students button.active{border-color:#ff3e53!important;color:#ff5b70!important}
+#coach-chat-panel{background:#111013!important;border-color:#b9862b!important;color:#fff!important}
+.chat-head{background:#1b1519!important;border-bottom-color:#4a3d1f!important}
+.chat-head strong{color:#ffc54d!important}
+.chat-head button,.chat-students button{background:#24191e!important;border-color:#4a3e21!important;color:#fff!important}
+.chat-students button.active{border-color:#ffb836!important;color:#ffc249!important}
 .chat-messages .chat-bubble{background:#292025!important;color:#fff!important}
-.chat-messages .chat-bubble.mine{background:#541b2a!important;color:#fff!important}
-.chat-compose{border-top-color:#4a2730!important}
-.chat-compose input{background:#191216!important;border-color:#4a2730!important;color:#fff!important}
-.chat-compose button{background:#ed1832!important;color:white!important}
-#chat-notice{background:#22151b!important;border-color:#ff3b51!important;color:#fff!important}
+.chat-messages .chat-bubble.mine{background:#543f1b!important;color:#fff!important}
+.chat-compose{border-top-color:#4a3d1f!important}
+.chat-compose input{background:#191216!important;border-color:#4a3d1f!important;color:#fff!important}
+.chat-compose button{background:#ed9e21!important;color:white!important}
+#chat-notice{background:#221d12!important;border-color:#ffb635!important;color:#fff!important}
 #coach-chat-launch .chat-count,.chat-nav-count{background:#910c20!important;color:white!important}
 
 /* Padrão de navegação e campos, incluindo as telas de alunos. */
 body .training-video-details,body .exercise-media-unavailable,
-body .coach-demo-thumb,body .exercise-pose{border-color:rgba(255,52,70,.30)!important;background:#171316!important}
-body .training-checkin-day{border-color:#41212a!important}
-body .attendance-toggle:not(.finished){border-color:#513039!important;background:#1e181c!important}
-body .attendance-toggle .attendance-square{border-color:#bd7480!important}
-body .exercise-number,body .diet-number{background:#e51b34!important;color:#fff!important}
-body .metric .trend,body .activity-arrow,body .student-status-line strong{color:#ff7181!important}
+body .coach-demo-thumb,body .exercise-pose{border-color:rgba(255,180,46,.30)!important;background:#171316!important}
+body .training-checkin-day{border-color:#41351b!important}
+body .attendance-toggle:not(.finished){border-color:#514525!important;background:#1e181c!important}
+body .attendance-toggle .attendance-square{border-color:#bda253!important}
+body .exercise-number,body .diet-number{background:#e59a22!important;color:#fff!important}
+body .metric .trend,body .activity-arrow,body .student-status-line strong{color:#ffca54!important}
 
 
 /* Plano individual do aluno — painel do coach */
-.coach-plan-card{margin:12px 0 16px!important;border:1px solid rgba(245,63,79,.46)!important}
+.coach-plan-card{margin:12px 0 16px!important;border:1px solid rgba(245,178,51,.46)!important}
 .coach-plan-card h2{margin-bottom:14px!important}
 .coach-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.coach-plan-grid>div{background:#161316;border:1px solid rgba(230,62,82,.23);border-radius:13px;padding:12px 10px;min-width:0}
+.coach-plan-grid>div{background:#161316;border:1px solid rgba(230,168,53,.23);border-radius:13px;padding:12px 10px;min-width:0}
 .coach-plan-grid>div:last-child{grid-column:1/-1}
 .coach-plan-grid span{display:block;font-size:10px;letter-spacing:.055em;font-weight:700;color:#c4a7ae;margin-bottom:6px}
 .coach-plan-grid strong{display:block;font-size:17px;color:#fff;overflow-wrap:anywhere}
-.student-list-copy .coach-plan-inline{display:block;margin-top:5px;color:#ff9aa4!important;font-weight:700;font-size:12px}
+.student-list-copy .coach-plan-inline{display:block;margin-top:5px;color:#ffda6b!important;font-weight:700;font-size:12px}
+
+/* Gold Industrial — visual only; existing controls and routes remain intact. */
+:root,body.student-neon{--accent:#ffb300!important;--primary:#ffb300!important;--gold:#ffb300!important;--lime:#ffb300!important;--lime2:#d88b00!important;accent-color:#ffb300}
+body .app{background:repeating-linear-gradient(125deg,#ffffff02 0 1px,transparent 1px 5px),linear-gradient(145deg,#242321,#111110 65%)!important}
+body .btn-primary,body .bottomnav .neon-add .plus{background:linear-gradient(135deg,#ffd34b,#ffab00 65%,#d88a00)!important;color:#17120a!important;border-color:#ffca39!important}
+body .premium-brand{position:relative!important;isolation:isolate!important;border-color:#c88b26!important}
+body:has(.poster-coach-welcome) .ref-hero.ref-hero-approved::before,body.student-neon .student-hero-neon.premium-brand::before,body .app.student-app .student-hero-neon.premium-brand::before{filter:hue-rotate(-65deg) saturate(.85) brightness(.78)!important}
+body:has(.poster-coach-welcome) .ref-hero.ref-hero-approved h1 .poster-brand-name,body.student-neon .premium-brand h1 span{color:#ffbd16!important;font-weight:950!important;font-style:italic;text-shadow:0 2px #a76500,0 4px #714200,0 7px 12px #000!important}
+body .premium-brand h1 small{color:#fff!important;letter-spacing:.19em!important}
+body .poster-a-mark img,body .student-a-mark img{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(350deg)!important}
+body .quick-actions,body.student-neon .student-main-actions .quick-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:13px!important}
+body .quick-actions>.quick-action,body:has(.poster-coach-welcome) .coach-welcome>.coach-site-button{position:relative!important;isolation:isolate;display:grid!important;grid-template-columns:44px minmax(0,1fr) 18px!important;grid-template-rows:auto auto;align-items:center!important;column-gap:10px!important;min-height:76px!important;width:100%!important;text-align:left!important;padding:12px 12px 12px 46px!important;border-radius:5px 16px 16px 5px!important;border:1px solid #5c5750!important;background:linear-gradient(165deg,#333230,#191919 58%,#111)!important;box-shadow:0 6px 0 #080808,0 10px 18px #0008,inset 0 1px #ffffff20!important;color:#fff!important;overflow:visible!important}
+body .quick-actions>.quick-action::before,body:has(.poster-coach-welcome) .coach-welcome>.coach-site-button::before{content:"";position:absolute;left:-1px;top:-5px;bottom:-5px;width:43px;background:linear-gradient(135deg,#555,#151515 70%);clip-path:polygon(72% 0,100% 0,34% 50%,100% 100%,72% 100%,0 50%);pointer-events:none;filter:drop-shadow(2px 3px 2px #000)}
+body .quick-actions>.quick-action:nth-child(even)::before,body:has(.poster-coach-welcome) .coach-welcome>.coach-site-button:nth-of-type(even)::before{background:linear-gradient(135deg,#ffe16a,#ffab00 65%,#d38300)}
+body .quick-actions>.quick-action::after,body:has(.poster-coach-welcome) .coach-welcome>.coach-site-button::after{content:"›";grid-column:3;grid-row:1/3;color:#ffb300;font-size:28px;line-height:1;pointer-events:none}
+body .quick-actions>.quick-action>span{grid-column:1;grid-row:1/3;color:#ffb300!important;font-size:25px!important}
+body .quick-actions>.quick-action>strong{grid-column:2;grid-row:1;font-size:16px!important;overflow-wrap:anywhere}
+body .quick-actions>.quick-action>small{grid-column:2;grid-row:2;color:#ddd!important;overflow-wrap:anywhere}
+body .coach-welcome>.coach-site-button .coach-site-icon{grid-column:1;grid-row:1/3;background:transparent!important;color:#ffb300!important}
+body .coach-welcome>.coach-site-button .coach-site-copy{grid-column:2;grid-row:1/3;min-width:0;overflow-wrap:anywhere}
+body .coach-welcome>.coach-site-button .coach-site-arrow{display:none!important}
+body .authbox{border-color:#b68128!important}
+body.student-neon .bottomnav .navbtn.active,body.student-neon .bottomnav .navbtn.active .ico,body .bottomnav .navbtn.active,body .bottomnav .navbtn.active .ico{color:#ffb300!important;background:#ffb30012!important}
+body.student-neon .student-main-actions .quick-action>span,body.student-neon .eyebrow,body.student-neon .metric .metric-icon{color:#ffb300!important}
+body .quick-action:focus-visible,body .coach-site-button:focus-visible{outline:3px solid #ffcf4a!important;outline-offset:4px}
