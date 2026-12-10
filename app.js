@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 import {createDeviceAccess} from "./device-access.js?v=1.0.0";
 import { createClinicalPanel } from "./clinical-panel.js?v=1.1.0";
-import { createMediaLibrary } from "./media-library.js?v=1.0.0";
+import { createMediaLibrary } from "./media-library.js?v=1.1.0";
 import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
 import {dashboardTabs,createDashboardSwipe} from "./dashboard-pages.js?v=1.0.0";
