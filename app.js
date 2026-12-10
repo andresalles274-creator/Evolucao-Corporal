@@ -1351,6 +1351,7 @@ function drawRoute(){
  if(route==="clinical"&&isCoach){clinicalPanel.mount(c);return;}
  c.innerHTML=route==="extras"?'<section id="featured-exercise-host" aria-label="Exercícios extras"><p role="status">Carregando exercícios extras…</p></section>':route==="home"?(isCoach?coachHome():home()):route==="student"&&isCoach?studentDashboard():route==="photos"?photos():route==="measures"?measures():route==="food"?food():route==="training"?trainingView():route==="trainingDay"?trainingDayView():route==="workouts"?workouts():route==="hormones"?hormones():route==="coach"&&isCoach?coach():profileView();
  bindRoute();drawChart();
+ void refreshExerciseMedia();
 }
 
 function last(a){return a?.[0]}
@@ -2369,12 +2370,10 @@ setInterval(refreshStudentAccess,5000);
 setInterval(()=>{if(!document.hidden){pollDeviceAccess();if(isCoach)loadDeviceRequests();}},10000);
 window.addEventListener("offline",()=>{if(user&&!isCoach){accessStatusUnknown=true;render();}});
 window.addEventListener("online",()=>{refreshStudentAccess();pollDeviceAccess();});
-init();
-
 // Refresh only demonstrations, preserving the student's workout inputs and running videos.
 let exerciseMediaRefreshBusy=false;
 async function refreshExerciseMedia(){
- if(exerciseMediaRefreshBusy||!user||accountInactive||document.hidden||!["training","trainingDay"].includes(route))return;
+ if(exerciseMediaRefreshBusy||!user||accountInactive||document.hidden)return;
  const accountId=user.id;
  const visibleIds=[...new Set([...document.querySelectorAll(".exercise-demo")].map(el=>el.dataset.exercise))];
  if(!visibleIds.length)return;
@@ -2393,6 +2392,8 @@ async function refreshExerciseMedia(){
   }
  }catch(_){}finally{exerciseMediaRefreshBusy=false;}
 }
-setInterval(refreshExerciseMedia,60000);
+setInterval(refreshExerciseMedia,15000);
 window.addEventListener("focus",refreshExerciseMedia);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshExerciseMedia();});
+
+init();
