@@ -446,3 +446,13 @@ html body .auth #studentDeviceForm,html body .auth #loginForm{position:relative!
 html body .auth input{background:#151515!important;border:1px solid #777!important;color:#fff!important;border-radius:10px!important;min-height:48px!important}
 html body .auth .btn-primary{background:linear-gradient(110deg,#ffca36,#ffab00)!important;color:#111!important;border:0!important;clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%)!important;min-height:48px!important;font-weight:800!important}
 html body .auth details{margin-top:18px!important;color:#ffcc55!important}
+ 
+html body #featured-exercise{background:#141414!important;border:1px solid #383838!important;color:#fff!important;border-radius:14px!important}
+html body #featured-exercise .fe-card{background:#202020!important;border-color:#444!important}
+html body #featured-exercise h2{color:#ffb300!important}
+html body #featured-exercise button{background:linear-gradient(120deg,#ffd044,#ffab00)!important;color:#111!important}
+html body #featured-exercise input,html body #featured-exercise select{background:#111!important;border-color:#555!important;color:white!important}
+html body #featured-exercise video{display:block!important;width:100%!important;object-fit:contain!important}
+html body .auth:not(:has(#loginForm)){background:linear-gradient(#0004,#080808 85%),url('./coach-gym-neon.svg') center/cover no-repeat!important}
+html body .auth:not(:has(#loginForm)) .authbox{background:#111!important;border:0!important;border-right:5px solid #ffb300!important;border-radius:16px 30px 16px 16px!important;color:white!important}
+html body .auth:not(:has(#loginForm)) .authbox h2{color:#ffb300!important}
