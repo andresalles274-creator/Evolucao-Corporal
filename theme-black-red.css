@@ -503,3 +503,5 @@ html body .app #content #studentList .student-card-arrow{display:grid;place-item
 .student-card-arrow svg{width:32px;height:32px}
 html body .app #content #studentList .student-row-controls{padding:1px 24px 6px 10px!important;gap:4px 8px!important}
 html body .app #content #studentList .coach-paid-switch{font-size:11px!important;min-height:24px!important;padding:0!important}
+
+#studentList .student-row-controls{flex-wrap:wrap!important} #studentList .student-protocol-toggle{display:flex!important;align-items:center;gap:7px;flex-basis:100%;width:100%;border:0!important;background:transparent!important;color:#ddd!important;font-size:12px!important;padding:4px 0!important;text-align:left;min-height:30px} #studentList .student-protocol-toggle::before{content:"";display:inline-block;width:32px;height:18px;flex-shrink:0;border-radius:12px;background:radial-gradient(circle at 9px 9px,#fff 0 6px,transparent 7px),#555} #studentList .student-protocol-toggle[aria-checked="true"]::before{background:radial-gradient(circle at 23px 9px,#171717 0 6px,transparent 7px),#ffc400} #studentList .student-protocol-toggle[aria-checked="true"]{color:#ffc400!important}
