@@ -34,6 +34,7 @@ const n=v=>Number(v||0);
 
 let session=null,user=null,profile=null,isCoach=false,route="home",accountInactive=false,accountSuspended=false;
 let suspendedStudentIds=new Set(),paymentNoticeStudentIds=new Set();
+let protocolNoticeEnabled=false,protocolPhone='',protocolNoticeIds=new Set();
 let paymentNoticeEnabled=false,paymentNoticeDismissed=false;
 let selectedTrainingDayId=null;
 let dashboardTransition="";
@@ -176,7 +177,7 @@ async function hydrate(){
  const [p,c,access,coachVerification]=await Promise.all([
   supabase.from("profiles").select("*").eq("user_id",currentUserId).maybeSingle(),
   supabase.from("coach_users").select("user_id").eq("user_id",currentUserId).maybeSingle(),
-  supabase.from("student_access_controls").select("is_suspended,payment_notice_enabled").eq("user_id",currentUserId).maybeSingle(),
+  supabase.from("student_access_controls").select("is_suspended,payment_notice_enabled,protocol_notice_enabled,protocol_contact_phone").eq("user_id",currentUserId).maybeSingle(),
   supabase.rpc("is_coach")
  ]);
  if(user?.id!==currentUserId)return;
@@ -186,6 +187,7 @@ async function hydrate(){
  profile=p.data||{user_id:currentUserId,full_name:user.user_metadata?.full_name||user.email.split("@")[0],goal:user.user_metadata?.goal||"",age:"",height_cm:""};
  isCoach=(c.data?.user_id===currentUserId)||(coachVerification.error?false:coachVerification.data===true);
  accountSuspended=!isCoach && access.data?.is_suspended===true;
+ protocolNoticeEnabled=!isCoach&&access.data?.protocol_notice_enabled===true;protocolPhone=access.data?.protocol_contact_phone||'';
  paymentNoticeEnabled=!isCoach && access.data?.payment_notice_enabled===true;
  if(access.error && !isCoach)throw Error("Não foi possível verificar sua liberação. Confira a conexão e tente novamente.");
  accessStatusUnknown=false;
@@ -195,7 +197,7 @@ async function hydrate(){
  if(isCoach){
    const [r,s,b,pay]=await Promise.all([
     supabase.from("profiles").select("*").order("full_name"),
-    supabase.from("student_access_controls").select("user_id,is_suspended,payment_notice_enabled"),
+    supabase.from("student_access_controls").select("user_id,is_suspended,payment_notice_enabled,protocol_notice_enabled"),
     supabase.from("student_billing_settings").select("user_id,plan_type,plan_start_date,billing_day"),
     supabase.from("student_payments").select("user_id,due_date,status").order("due_date",{ascending:false})
    ]);
@@ -206,6 +208,7 @@ async function hydrate(){
    if(r.error) loadErrors.students=r.error.message;
    if(s.error) loadErrors.student_access_controls=s.error.message;
    suspendedStudentIds=new Set((s.data||[]).filter(x=>x.is_suspended).map(x=>x.user_id));
+   protocolNoticeIds=new Set((s.data||[]).filter(x=>x.protocol_notice_enabled).map(x=>x.user_id));
    paymentNoticeStudentIds=new Set((s.data||[]).filter(x=>x.payment_notice_enabled).map(x=>x.user_id));
    data.students=(r.data||[]).filter(x=>x.user_id!==user.id && x.is_active!==false);
 
@@ -1316,6 +1319,7 @@ function shell(){
    <img src="./payment-notice.svg" alt="Mensalidade pendente. Entre em contato com seu coach para regularizar. Você pode continuar usando o aplicativo." draggable="false">
    <p>Você pode continuar usando seus treinos e sua dieta normalmente.</p>
   </section>`:""}
+ ${!isCoach&&protocolNoticeEnabled&&/^[1-9][0-9]{9,14}$/.test(protocolPhone)?`<section style="margin:12px;padding:16px;border:1px solid #ffc400;border-radius:12px;background:#181818;color:#fff"><strong style="color:#ffc400">Atenção, aluno!</strong><p>Seu coach solicita que você entre em contato para conversar sobre seu protocolo.</p><a class="btn btn-primary" style="display:block;text-align:center;background:#ffc400;color:#111" href="https://wa.me/${protocolPhone}?text=${encodeURIComponent("Olá! Gostaria de conversar sobre meu protocolo.")}" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp</a></section>`:""}
  ${dashboardTabs(route)}
  <main id="content"${["home","extras"].includes(route)?' data-dashboard-page="'+route+'" role="tabpanel" aria-labelledby="dashboard-tab-'+route+'"':""} class="${dashboardTransition}"></main>
  <nav class="bottomnav">${nav("home","⌂","Visão geral")}${nav("measures","▥","Medidas")}${nav("food","◉","Alimentação")}${nav("training","✦","Meu treino")}${nav("hormones","⌁","Uso hormonal")}${nav(isCoach?"coach":"profile","♟",isCoach?"Alunos":"Meu perfil")}</nav></div>`;
@@ -1641,7 +1645,7 @@ function studentList(){
    <div class="student-row-controls">
      ${paymentSwitch(s.user_id)}<span class="student-access-status">${suspendedStudentIds.has(s.user_id)?"Acesso bloqueado":"Acesso permitido"}</span>
    </div>
-   <dialog class="student-admin-dialog"><div class="student-admin-heading"><strong>${esc(s.full_name||"Aluno")}</strong><button type="button" class="student-admin-close" aria-label="Fechar">×</button></div><div class="student-admin-actions">
+   <dialog class="student-admin-dialog"><div class="student-admin-heading"><strong>${esc(s.full_name||"Aluno")}</strong><button type="button" class="student-admin-close" aria-label="Fechar">×</button></div><div class="student-admin-actions"><button type="button" role="switch" aria-checked="${protocolNoticeIds.has(s.user_id)}" class="student-protocol-toggle" data-student="${s.user_id}">${protocolNoticeIds.has(s.user_id)?"🟡 Protocolo: aviso ativo":"⚪ Protocolo: solicitar contato"}</button>
      <button type="button" class="student-payment-toggle ${paymentNoticeStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-show="${paymentNoticeStudentIds.has(s.user_id)?"0":"1"}">${paymentNoticeStudentIds.has(s.user_id)?"Retirar aviso":"Avisar mensalidade"}</button>
      <button type="button" class="student-suspend ${suspendedStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-suspend="${suspendedStudentIds.has(s.user_id)?"0":"1"}">Permitir acesso: ${suspendedStudentIds.has(s.user_id)?"NÃO":"SIM"}</button>
      <button type="button" class="student-access-link" data-student="${s.user_id}" ${suspendedStudentIds.has(s.user_id)?"disabled":""}>Copiar acesso sem senha</button>
@@ -2238,6 +2242,7 @@ function bindRoute(){
  $$(".student-delete").forEach(b=>b.onclick=e=>{e.stopPropagation();deleteStudent(b.dataset.student)});
  document.querySelectorAll(".student-access-link").forEach(b=>b.onclick=e=>{e.stopPropagation();copyStudentAccessLink(b.dataset.student,b)});
  document.querySelectorAll(".student-suspend").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleStudentSuspension(b.dataset.student,b.dataset.suspend==="1")});
+ document.querySelectorAll(".student-protocol-toggle").forEach(b=>b.onclick=async()=>{const id=b.dataset.student,enabled=!protocolNoticeIds.has(id);let phone="";if(enabled){const input=prompt("WhatsApp do coach com DDI e DDD:",localStorage.getItem("protocolCoachPhone")||"55");if(input===null)return;phone=input.replace(/\D/g,"");if(!/^[1-9][0-9]{9,14}$/.test(phone))return toast("Número inválido.",true);}b.disabled=true;try{const result=await supabase.rpc("set_student_protocol_contact",{target_user_id:id,show_notice:enabled,contact_phone:phone||null});if(result.error)throw result.error;if(enabled){protocolNoticeIds.add(id);localStorage.setItem("protocolCoachPhone",phone);}else protocolNoticeIds.delete(id);b.setAttribute("aria-checked",String(enabled));b.textContent=enabled?"🟡 Protocolo: aviso ativo":"⚪ Protocolo: solicitar contato";toast(enabled?"Aviso de protocolo ativado.":"Aviso de protocolo retirado.");}catch(e){toast("Não foi possível alterar: "+e.message,true);}finally{b.disabled=false;}});
  document.querySelectorAll(".student-payment-toggle").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleStudentPaymentNotice(b.dataset.student,b.dataset.show==="1")});
 $$(".record-open").forEach(b=>b.onclick=()=>openRecordDetail(b.dataset.table,b.dataset.index));
  $$(".photo-delete").forEach(b=>b.onclick=()=>deleteProgressPhoto(b.dataset.photoId,b.dataset.photoPath));
@@ -2340,15 +2345,17 @@ async function refreshStudentAccess(){
  try{
   const [p,a]=await Promise.all([
    supabase.from("profiles").select("is_active").eq("user_id",user.id).maybeSingle(),
-   supabase.from("student_access_controls").select("is_suspended,payment_notice_enabled").eq("user_id",user.id).maybeSingle()
+   supabase.from("student_access_controls").select("is_suspended,payment_notice_enabled,protocol_notice_enabled,protocol_contact_phone").eq("user_id",user.id).maybeSingle()
   ]);
   if(user?.id!==accessUserId)return;
   if(p.error||a.error)throw Error("Não foi possível verificar o acesso.");
   const wasUnknown=accessStatusUnknown;accessStatusUnknown=false;
   const nextSuspended=a.data?.is_suspended===true;
   const nextPaymentNotice=a.data?.payment_notice_enabled===true;
+ const nextProtocol=a.data?.protocol_notice_enabled===true,nextPhone=a.data?.protocol_contact_phone||"";
   const nextInactive=!p.data||p.data.is_active!==true||nextSuspended;
-  if(wasUnknown || nextInactive!==accountInactive || nextSuspended!==accountSuspended || nextPaymentNotice!==paymentNoticeEnabled){
+  if(wasUnknown || nextInactive!==accountInactive || nextSuspended!==accountSuspended || nextPaymentNotice!==paymentNoticeEnabled || nextProtocol!==protocolNoticeEnabled || nextPhone!==protocolPhone){
+ protocolNoticeEnabled=nextProtocol;protocolPhone=nextPhone;
    const wasInactive=accountInactive;
    if(nextPaymentNotice!==paymentNoticeEnabled)paymentNoticeDismissed=false;
    accountSuspended=nextSuspended;
