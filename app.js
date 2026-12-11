@@ -1644,9 +1644,9 @@ function studentList(){
    </button>
    <div class="student-row-controls">
      ${paymentSwitch(s.user_id)}<span class="student-access-status">${suspendedStudentIds.has(s.user_id)?"Acesso bloqueado":"Acesso permitido"}</span>
-<button type="button" role="switch" aria-checked="${protocolNoticeIds.has(s.user_id)}" class="student-protocol-toggle" data-student="${s.user_id}">${protocolNoticeIds.has(s.user_id)?"🟡 Protocolo: aviso ativo":"⚪ Protocolo: solicitar contato"}</button>
+
    </div>
-   <dialog class="student-admin-dialog"><div class="student-admin-heading"><strong>${esc(s.full_name||"Aluno")}</strong><button type="button" class="student-admin-close" aria-label="Fechar">×</button></div><div class="student-admin-actions">
+   <dialog class="student-admin-dialog"><div class="student-admin-heading"><strong>${esc(s.full_name||"Aluno")}</strong><button type="button" class="student-admin-close" aria-label="Fechar">×</button></div><div class="student-admin-actions"><button type="button" role="switch" aria-checked="${protocolNoticeIds.has(s.user_id)}" class="student-protocol-toggle" data-student="${s.user_id}">${protocolNoticeIds.has(s.user_id)?"🟡 Protocolo: aviso ativo":"⚪ Protocolo: solicitar contato"}</button>
      <button type="button" class="student-payment-toggle ${paymentNoticeStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-show="${paymentNoticeStudentIds.has(s.user_id)?"0":"1"}">${paymentNoticeStudentIds.has(s.user_id)?"Retirar aviso":"Avisar mensalidade"}</button>
      <button type="button" class="student-suspend ${suspendedStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-suspend="${suspendedStudentIds.has(s.user_id)?"0":"1"}">Permitir acesso: ${suspendedStudentIds.has(s.user_id)?"NÃO":"SIM"}</button>
      <button type="button" class="student-access-link" data-student="${s.user_id}" ${suspendedStudentIds.has(s.user_id)?"disabled":""}>Copiar acesso sem senha</button>
