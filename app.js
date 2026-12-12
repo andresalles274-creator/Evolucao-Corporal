@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 import {createDeviceAccess} from "./device-access.js?v=1.0.0";
 import { createClinicalPanel } from "./clinical-panel.js?v=1.1.0";
-import { createMediaLibrary } from "./media-library.js?v=1.2.0";
+import { createMediaLibrary, videoSource, vimeoEmbed } from "./media-library.js?v=1.3.0";
 import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
 
 import {dashboardTabs,createDashboardSwipe} from "./dashboard-pages.js?v=1.0.0";
@@ -1791,18 +1791,11 @@ function trainingSetupWarning(){
 function exById(id){return data.exercise_library.find(x=>String(x.id)===String(id))||null}
 function dayExercises(dayId){return data.training_day_exercises.filter(x=>String(x.training_day_id)===String(dayId)).sort((a,b)=>(a.position||0)-(b.position||0))}
 function planDays(planId){return data.training_days.filter(x=>String(x.plan_id)===String(planId)).sort((a,b)=>(a.position||0)-(b.position||0))}
-function youtubeEmbed(url=""){
- try{
-  const u=new URL(String(url).trim());if(u.protocol!=="https:")return "";
-  const h=u.hostname.toLowerCase(),parts=u.pathname.split("/").filter(Boolean);
-  const id=h==="youtu.be"?parts[0]:["youtube.com","www.youtube.com","m.youtube.com","www.youtube-nocookie.com"].includes(h)?(u.pathname==="/watch"?u.searchParams.get("v"):["shorts","embed","live"].includes(parts[0])?parts[1]:""):"";
-  return /^[A-Za-z0-9_-]{11}$/.test(id||"")?"https://www.youtube.com/embed/"+id:"";
- }catch(_){return ""}
-}
 function videoEmbed(ex,compact=false){
- const yt=youtubeEmbed(ex?.video_url);
- if(!yt)return '<div class="exercise-video-pending" role="status"><small>Demonstração do YouTube ainda não cadastrada.</small></div>';
- return '<div class="training-video '+(compact?"compact":"")+'"><iframe data-exercise-youtube src="'+esc(yt)+'?enablejsapi=1&amp;playsinline=1&amp;rel=0&amp;origin='+encodeURIComponent(location.origin)+'" title="Vídeo de '+esc(ex.name)+'" style="width:100%;min-height:200px;aspect-ratio:16/9;border:0" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
+ const v=videoSource(ex?.video_url);
+ if(!v)return '<div class="exercise-video-pending" role="status"><small>Demonstração ainda não cadastrada.</small></div>';
+ const src=v.url+(v.url.includes("?")?"&":"?")+(v.provider==="Vimeo"?"autoplay=0":"enablejsapi=1&playsinline=1&rel=0&origin="+encodeURIComponent(location.origin));
+ return '<div class="training-video '+(compact?"compact":"")+'"><iframe '+(v.provider==="YouTube"?"data-exercise-youtube ":"")+'src="'+esc(src)+'" title="Vídeo de '+esc(ex.name)+'" style="width:100%;min-height:200px;aspect-ratio:16/9;border:0" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div><small class="sub">'+(v.provider==="Vimeo"?"Vimeo · sem anúncios da plataforma":"YouTube · pode exibir anúncios")+'</small>';
 }
 
 function selectedDemoGender(ex){
@@ -1869,17 +1862,20 @@ function exerciseGuide(ex){
 }
 function exerciseMotion(ex,gender){
  const specific=gender==="female"?ex?.female_video_url:ex?.male_video_url;
- const url=[specific,ex?.video_url,gender==="female"?ex?.male_video_url:ex?.female_video_url].find(v=>youtubeEmbed(v));
- return videoEmbed({...ex,video_url:url},true);
+ const candidates=[specific,ex?.vimeo_url,ex?.video_url,gender==="female"?ex?.male_video_url:ex?.female_video_url].filter(v=>videoSource(v));
+ const preferred=candidates.find(v=>vimeoEmbed(v))||candidates[0];
+ const backup=candidates.find(v=>videoSource(v)?.provider==="YouTube");
+ const alternative=vimeoEmbed(preferred)&&backup?'<details class="exercise-video-alternative"><summary>Vídeo alternativo (YouTube, pode ter anúncios)</summary><div class="exercise-alternative-slot"></div></details>':"";
+ return videoEmbed({...ex,video_url:preferred},true)+alternative;
 }
 function exerciseMediaBlock(ex,gender){
- return exerciseMotion(ex,gender)+(isCoach?'<button type="button" class="btn btn-ghost btn-full" data-exercise-hold="video">Alterar link do YouTube (toque e segure)</button>':"");
+ return exerciseMotion(ex,gender)+(isCoach?'<button type="button" class="btn btn-ghost btn-full" data-exercise-hold="video">Alterar link de vídeo (toque e segure)</button>':"");
 }
 
 function exerciseDemoPanel(ex){
  const gender=selectedDemoGender(ex),id=String(ex?.id||"");
  const option=(value,label)=>'<button type="button" class="exercise-demo-switch '+(gender===value?"active":"")+'" data-gender="'+value+'" aria-pressed="'+String(gender===value)+'">'+label+'</button>';
- return '<section class="exercise-demo" data-exercise="'+esc(id)+'"><div class="exercise-demo-head"><strong>Ver execução</strong>'+(youtubeEmbed(ex.male_video_url)&&youtubeEmbed(ex.female_video_url)?'<div class="exercise-demo-options" role="group" aria-label="Modelo da demonstração">'+option("male","Homem")+option("female","Mulher")+'</div>':"")+'</div><div class="exercise-media-slot">'+exerciseMediaBlock(ex,gender)+'</div></section>';
+ return '<section class="exercise-demo" data-exercise="'+esc(id)+'"><div class="exercise-demo-head"><strong>Ver execução</strong>'+(videoSource(ex.male_video_url)&&videoSource(ex.female_video_url)?'<div class="exercise-demo-options" role="group" aria-label="Modelo da demonstração">'+option("male","Homem")+option("female","Mulher")+'</div>':"")+'</div><div class="exercise-media-slot">'+exerciseMediaBlock(ex,gender)+'</div></section>';
 }
 
 
@@ -1892,10 +1888,10 @@ async function openExerciseMediaMenu(target){
 }
 
 function coachExerciseImageEditor(){
- return '<details class="card exercise-images-editor"><summary><strong>Vídeos do YouTube e orientações</strong><small>Gerencie links e instruções sem anexar arquivos</small></summary>'+
+ return '<details class="card exercise-images-editor"><summary><strong>Vídeos do Vimeo / YouTube e orientações</strong><small>Gerencie links e instruções sem anexar arquivos</small></summary>'+
  '<div class="exercise-image-editor-list">'+data.exercise_library.map(ex=>
  '<form class="exercise-image-form" data-exercise="'+esc(ex.id)+'"><div class="exercise-image-editor-head"><strong>'+esc(ex.name)+'</strong><small>'+esc(ex.muscle_group||"")+'</small></div>'+
- [["video_url","Vídeo geral"],["male_video_url","Vídeo masculino (opcional)"],["female_video_url","Vídeo feminino (opcional)"]].map(([k,label])=>'<label>'+label+'</label><input type="url" name="'+k+'" placeholder="https://www.youtube.com/watch?v=..." value="'+esc(youtubeEmbed(ex[k])?ex[k]:"")+'">').join("")+
+ [["vimeo_url","Vimeo preferencial"],["video_url","Vídeo geral / alternativa"],["male_video_url","Vídeo masculino (opcional)"],["female_video_url","Vídeo feminino (opcional)"]].map(([k,label])=>'<label>'+label+'</label><input type="url" name="'+k+'" placeholder="https://vimeo.com/... ou YouTube" value="'+esc(videoSource(ex[k])?ex[k]:"")+'">').join("")+
  '<details class="exercise-guide-editor"><summary>Editar explicação deste exercício</summary>'+
  [["alternate_name","Também conhecido como"],["setup_cue","Posição inicial"],["movement_cue","Execução"],["return_cue","Retorno"],["quick_tip","Dica rápida"],["common_mistake","Erro comum"]].map(([k,l])=>'<label>'+l+'</label><textarea name="'+k+'" rows="2">'+esc(ex[k]||"")+'</textarea>').join("")+'</details>'+
  '<button type="submit" class="btn btn-ghost">Salvar links e orientações</button></form>').join("")+'</div></details>';
@@ -1903,9 +1899,9 @@ function coachExerciseImageEditor(){
 async function editExerciseImage(form){
  if(!isCoach)return;
  const id=form.dataset.exercise,f=new FormData(form),values={thumbnail_url:null,male_image_url:null,female_image_url:null};
- for(const key of ["video_url","male_video_url","female_video_url"]){
+ for(const key of ["vimeo_url","video_url","male_video_url","female_video_url"]){
   const url=String(f.get(key)||"").trim();
-  if(url&&!youtubeEmbed(url))return toast("Use um link válido de um vídeo do YouTube.",true);
+  if(url&&!(key==="vimeo_url"?vimeoEmbed(url):videoSource(url)))return toast("Use um link válido do Vimeo ou YouTube.",true);
   values[key]=url||null;
  }
  for(const key of ["alternate_name","setup_cue","movement_cue","return_cue","quick_tip","common_mistake"])values[key]=String(f.get(key)||"").trim()||null;
@@ -1990,9 +1986,9 @@ async function addExercise(form){
 async function editExerciseVideo(id){
  if(!isCoach||!user?.id)return;
  const ex=exById(id);if(!ex)return;
- const url=prompt("Cole o link do YouTube para todos os alunos:",youtubeEmbed(ex.video_url)?ex.video_url:"");if(url===null)return;
- if(!youtubeEmbed(url))return toast("Cole um link válido de vídeo do YouTube.",true);
- const r=await supabase.from("exercise_library").update({video_url:url.trim(),male_video_url:null,female_video_url:null,thumbnail_url:null,male_image_url:null,female_image_url:null,updated_at:new Date().toISOString()}).eq("id",id).select("id").maybeSingle();
+ const url=prompt("Cole o link do Vimeo (preferencial) ou YouTube:",ex.vimeo_url||ex.video_url||"");if(url===null)return;
+ if(!videoSource(url))return toast("Cole um link válido do Vimeo ou YouTube.",true);
+ const r=await supabase.from("exercise_library").update({...((vimeoEmbed(url))?{vimeo_url:url.trim()}:{video_url:url.trim(),vimeo_url:null}),thumbnail_url:null,male_image_url:null,female_image_url:null,updated_at:new Date().toISOString()}).eq("id",id).select("id").maybeSingle();
  if(r.error||!r.data)return toast("Não foi possível atualizar o vídeo.",true);
  toast("Link atualizado para todos os alunos.");await loadTrainingData(selectedStudentId||user.id);render();
 }
@@ -2002,7 +1998,7 @@ async function removeExerciseMedia(id,kind,button){
  const ex=exById(id);if(!ex)return;
  const label=kind==="video"?"vídeo":"imagem";
  if(!confirm(`Remover ${label} de todas as versões deste exercício para todos os alunos que o utilizam? O exercício, as orientações e os treinos serão mantidos.`))return;
- const fields=kind==="video"?["video_url","male_video_url","female_video_url"]:["thumbnail_url","male_image_url","female_image_url"];
+ const fields=kind==="video"?["vimeo_url","video_url","male_video_url","female_video_url"]:["thumbnail_url","male_image_url","female_image_url"];
  const patch=Object.fromEntries(fields.map(key=>[key,null]));patch.updated_at=new Date().toISOString();
  if(button)button.disabled=true;
  try{
@@ -2289,7 +2285,7 @@ async function refreshExerciseMedia(){
   if(result.error||user?.id!==accountId)return;
   for(const updated of result.data||[]){
    const old=exById(updated.id);if(!old)continue;
-   const changed=["thumbnail_url","video_url","male_image_url","female_image_url","male_video_url","female_video_url"].some(k=>old[k]!==updated[k]);
+   const changed=["vimeo_url","thumbnail_url","video_url","male_image_url","female_image_url","male_video_url","female_video_url"].some(k=>old[k]!==updated[k]);
    if(!changed)continue;
    const panels=[...document.querySelectorAll(".exercise-demo")].filter(el=>el.dataset.exercise===updated.id);
    if(panels.some(panel=>[...panel.querySelectorAll("video")].some(video=>!video.paused)))continue;
@@ -2302,4 +2298,16 @@ setInterval(refreshExerciseMedia,15000);
 window.addEventListener("focus",refreshExerciseMedia);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshExerciseMedia();});
 
+document.addEventListener("toggle",event=>{
+ const el=event.target;
+ if(!el.matches?.("details.exercise-video-alternative"))return;
+ const slot=el.querySelector(".exercise-alternative-slot");
+ if(!slot)return;
+ if(!el.open){slot.replaceChildren();return;}
+ const ex=exById(el.closest(".exercise-demo")?.dataset.exercise);
+ if(!ex)return;
+ const gender=selectedDemoGender(ex);
+ const url=[gender==="female"?ex.female_video_url:ex.male_video_url,ex.video_url,gender==="female"?ex.male_video_url:ex.female_video_url].find(v=>videoSource(v)?.provider==="YouTube");
+ if(url){slot.innerHTML=videoEmbed({...ex,video_url:url},true);bindExerciseVideos(slot);}
+},true);
 init();
