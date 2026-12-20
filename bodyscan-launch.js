@@ -1,6 +1,6 @@
 // BodyScan 360 is deliberately isolated from the student record and backend.
 // Only the authorized coach's presential view mounts this launcher.
-const demoURL = new URL("./bodyscan-360.html?v=1.0.0", import.meta.url);
+const demoURL = new URL("./bodyscan-360.html?v=1.0.1", import.meta.url);
 const imagePaths=["./bodyscan-assets/reference-hologram-idle.png","./bodyscan-assets/reference-hologram-active.png"];
 async function imageData(path,signal){
   const response=await fetch(new URL(path,import.meta.url),{signal});
@@ -37,7 +37,20 @@ export function mountBodyScanLauncher(section, {active}) {
     const status = dialog.querySelector(".pi-bodyscan-load");
     const frame = dialog.querySelector("iframe");
     const controller = new AbortController();
+    // A mensagem controla somente a aparência da apresentação. Nunca recebe
+    // informações de aluno nem comandos de persistência.
+    window.addEventListener("message",event=>{
+      if(!dialog.isConnected || !active() || event.source!==frame.contentWindow) return;
+      if(event.data?.type==="ec-bodyscan-immersive" && typeof event.data.reading==="boolean"){
+        dialog.classList.toggle("pi-bodyscan-immersive",event.data.reading);
+      }
+    },{signal:controller.signal});
+    let cleaned=false;
+    const observer=new MutationObserver(()=>{if(!dialog.isConnected)cleanup();});
     const cleanup = () => {
+      if(cleaned)return;
+      cleaned=true;
+      observer.disconnect();
       controller.abort();
       dialog.remove();
       if (launch.isConnected && active()) launch.focus({preventScroll:true});
@@ -51,6 +64,7 @@ export function mountBodyScanLauncher(section, {active}) {
     dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
     dialog.addEventListener("close",cleanup,{once:true});
     section.append(dialog);
+    observer.observe(document.body,{childList:true,subtree:true});
     if(typeof dialog.showModal==="function") dialog.showModal();
     else dialog.setAttribute("open","");
     back.focus();

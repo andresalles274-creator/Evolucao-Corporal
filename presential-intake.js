@@ -1,6 +1,6 @@
 import {intakeSections} from './intake-fields.js?v=1.0.0';
 import {mountAdipometry} from './adipometry.js?v=1.0.0';
-import {mountBodyScanLauncher} from './bodyscan-launch.js?v=1.0.0';
+import {mountBodyScanLauncher} from './bodyscan-launch.js?v=1.0.1';
 export function createPresentialIntake({db,students=()=>[],authorized,exit,notify}){
  let host=null,coach=null,selected=null,rows=[],attachments=[],data={},notes='',consent=false,linkedStudent=null,openRequest=0;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

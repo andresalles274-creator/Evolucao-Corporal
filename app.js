@@ -4,7 +4,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 import {createDeviceAccess} from "./device-access.js?v=1.0.0";
 import { createClinicalPanel } from "./clinical-panel.js?v=1.1.0";
 import { createMediaLibrary, videoSource, vimeoEmbed } from "./media-library.js?v=1.3.0";
-import { createPresentialIntake } from "./presential-intake.js?v=1.2.0";
+import { createPresentialIntake } from "./presential-intake.js?v=1.2.1";
 import { mountAdipometry } from "./adipometry.js?v=1.0.0";
 
 import {dashboardTabs,createDashboardSwipe} from "./dashboard-pages.js?v=1.0.0";
@@ -14,7 +14,7 @@ import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.25.0";
+const APP_VERSION="10.25.1";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});

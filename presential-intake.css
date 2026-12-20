@@ -46,3 +46,6 @@ body.presential-mode .pi-panel .pi-bodyscan-back{background:#13202a!important;bo
 @media(max-width:550px){.pi-bodyscan-open{width:100%}.pi-bodyscan-toolbar span{font-size:10px}}
 
 body:has(.pi-bodyscan-dialog[open]){overflow:hidden}
+
+/* Ocultar a barra externa durante a leitura holográfica imersiva. */
+.pi-bodyscan-dialog.pi-bodyscan-immersive .pi-bodyscan-toolbar{display:none!important}
