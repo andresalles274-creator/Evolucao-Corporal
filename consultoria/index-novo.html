@@ -88,19 +88,26 @@ nav a{font:500 1.2rem Cinzel;padding:13px 0;border-bottom:1px solid var(--line);
 .rl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.rl-category{color:var(--g1);font:600 .73rem Barlow;letter-spacing:.08em;text-transform:uppercase}
 .demo-tag{display:inline-flex;align-items:center;font:600 .72rem Barlow;background:#c9a24a12;border:1px solid #c9a24a45;border-radius:20px;padding:4px 9px;color:#e9cd89}
 .rl p{font:500 1.05rem/1.6 Barlow;color:var(--tx)}.rl p::before{content:"“";color:var(--g2);font-family:'Playfair Display',serif;font-size:1.55em;line-height:0;vertical-align:-.13em;margin-right:3px}.rl p::after{content:"”";color:var(--g2)}
-.chat-card{min-width:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid #594a2f;border-radius:18px;background:linear-gradient(155deg,#201b13 0%,#111 35%,#0b0b0b 100%);box-shadow:0 10px 30px #0004}
-.chat-head{display:flex;align-items:center;gap:10px;padding:15px;border-bottom:1px solid #dcb95925;background:#1b1710}
-.chat-avatar{width:40px;height:40px;flex:none;border:1px solid #b999543f;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#4e3a21,#1a130c);color:var(--g1);font:700 .88rem Cinzel}
-.chat-head strong{display:block;line-height:1.25;font-size:.94rem;color:#f7efd9}.chat-head small{display:block;color:#d5c4a1;font-size:.72rem;margin-top:4px}
-.chat-body{padding:16px 13px;display:flex;flex-direction:column;align-items:flex-start;gap:9px;flex:1}
-.chat-bubble{max-width:89%;padding:10px 13px;border-radius:14px 14px 14px 4px;font-size:.94rem;line-height:1.42;color:#eee6db;background:#27231e;border:1px solid #ffffff0c;overflow-wrap:anywhere}
-.chat-bubble.out{align-self:flex-end;border-radius:14px 14px 4px 14px;color:#1a150a;background:linear-gradient(130deg,#e6ca7d,#c5a04a);border:none}
-.chat-foot{padding:9px 14px 12px;font-size:.72rem;color:#b9ab90;border-top:1px solid #ffffff09}
+/* Cards inspirados em mensagens diretas, sem reproduzir a interface proprietária. */
+.chat-card{min-width:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid #353038;border-radius:21px;background:#101014;box-shadow:0 12px 30px #0008}
+.chat-meta{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 13px;background:#18161a;border-bottom:1px solid #2d2931}
+.chat-topic{font:600 .8rem Barlow;color:#e9d49b}.chat-sim{font:600 .7rem Barlow;color:#d8cfee;border:1px solid #8e72bf75;border-radius:20px;padding:4px 8px;white-space:nowrap}
+.chat-head{display:flex;align-items:center;gap:11px;padding:15px 14px;border-bottom:1px solid #2c2b30;background:#131318}
+.chat-avatar{width:42px;height:42px;flex:none;border:2px solid #b777e3;border-radius:50%;display:grid;place-items:center;background:#30283a;color:#eadcf9;font:600 1.02rem Barlow}
+.chat-head strong{display:block;line-height:1.25;font-size:1rem;color:#f6f3f8}.chat-head small{display:block;color:#bdb7c6;font-size:.78rem;margin-top:3px}.chat-mark{margin-left:auto;color:#cdb5ef;font:600 .73rem Barlow;white-space:nowrap}
+.chat-body{padding:20px 13px 17px;display:flex;flex-direction:column;align-items:flex-start;gap:9px;flex:1;min-height:205px;background:radial-gradient(ellipse at top right,#c4a2eb0b,transparent 62%),#0e0e12}
+.chat-context{align-self:center;text-align:center;color:#a9a2b1;font-size:.74rem;margin-bottom:6px}
+.chat-line{display:flex;gap:7px;align-items:flex-end;max-width:96%}.chat-line.out{align-self:flex-end;justify-content:flex-end}
+.chat-mini{display:grid;place-items:center;width:23px;height:23px;background:#30283a;border:1px solid #65507a;border-radius:50%;color:#dfceee;font:600 .68rem Barlow;flex:none}
+.chat-bubble{max-width:100%;padding:10px 13px;border-radius:19px 19px 19px 5px;font-size:1rem;line-height:1.42;color:#f4f1f6;background:#25252c;border:1px solid #ffffff0b;overflow-wrap:anywhere}
+.chat-bubble.out{border-radius:19px 19px 5px 19px;color:#fff;background:linear-gradient(125deg,#684bcd,#8348c2 75%);border:none}
+.chat-composer{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#101014;border-top:1px solid #25232b}.chat-composer span{flex:1;border:1px solid #36323d;border-radius:22px;color:#aaa2b1;padding:8px 13px;font-size:.8rem}
+.chat-foot{text-align:center;padding:8px 10px 10px;color:#b7a6d6;background:#16131c;font-size:.72rem;border-top:1px solid #27212e}
 #lbx{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.96);display:none;place-items:center;padding:48px 16px 20px}
 #lbx.on{display:grid}#lbx img{max-width:100%;max-height:calc(100dvh - 80px);width:auto;height:auto;object-fit:contain}
 .lb-close{position:absolute;right:18px;top:12px;width:44px;height:44px;border:1px solid var(--g2);border-radius:50%;background:#15120c;color:var(--g1);font-size:27px;cursor:pointer}
 @media(max-width:620px){.reports-grid,.chat-grid{grid-template-columns:1fr}.evo-photo{border-radius:10px}.rl{padding:17px}.evo-caption{font-size:.72rem}.evo-zoom{bottom:5px;right:5px}.cm-nav{gap:6px}.dot{width:19px}}
-@media(min-width:760px){.evo-pair{gap:16px}.evo-photo img{aspect-ratio:4/5}.chat-card{min-height:245px}}
+@media(min-width:760px){.evo-pair{gap:16px}.evo-photo img{aspect-ratio:4/5}.chat-card{min-height:330px}}
 .ig{display:flex;gap:16px;align-items:center;border:1px solid var(--line);background:var(--card);padding:18px;margin-top:14px}.ig .mono{width:52px;height:52px;border-radius:50%;flex:none}.ig b{display:block}.ig span{font-size:.85rem;color:var(--mut)}
 details{border-bottom:1px solid var(--line);padding:18px 0}summary{list-style:none;cursor:pointer;font-weight:600;display:flex;justify-content:space-between;gap:16px}summary:after{content:"+";color:var(--g2);font-size:1.4rem;line-height:1}details[open] summary:after{content:"–"}details p{color:var(--mut);margin-top:10px}
 .ct{border-bottom:1px solid var(--line);padding:20px 0}.ct small{display:block;color:var(--g2);font:600 .72rem Barlow;letter-spacing:.22em;text-transform:uppercase;margin-bottom:6px}.ct a{display:block;border-bottom:1px solid rgba(235,230,218,.3);width:max-content;margin:4px 0}
@@ -196,12 +203,12 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
   <h2>Uma conversa pode mudar <em>o seu começo.</em></h2>
   <p class="mut">Conheça situações de acompanhamento, apoio e dúvidas sobre a consultoria.</p>
   <div class="tbs" id="tbs" role="tablist" aria-label="Exemplos de atendimento">
-    <button type="button" id="tab-r" data-t="r" role="tab" aria-controls="rl" aria-selected="true" class="on">Relatos</button>
-    <button type="button" id="tab-c" data-t="c" role="tab" aria-controls="cv" aria-selected="false" tabindex="-1">Conversas no Instagram</button>
+    <button type="button" id="tab-r" data-t="r" role="tab" aria-controls="rl" aria-selected="false" tabindex="-1">Relatos</button>
+    <button type="button" id="tab-c" data-t="c" role="tab" aria-controls="cv" aria-selected="true" class="on">Conversas no Instagram</button>
   </div>
-  <p class="illustrative-note">Exemplos fictícios e ilustrativos. Não são depoimentos nem mensagens reais de alunos.</p>
-  <div id="rl" class="reports-grid" role="tabpanel" aria-labelledby="tab-r"></div>
-  <div id="cv" class="chat-grid hid" role="tabpanel" aria-labelledby="tab-c"></div>
+  <p class="illustrative-note">Exemplos fictícios e ilustrativos. As conversas abaixo são simulações de Direct, não capturas de mensagens reais.</p>
+  <div id="rl" class="reports-grid hid" role="tabpanel" aria-labelledby="tab-r"></div>
+  <div id="cv" class="chat-grid" role="tabpanel" aria-labelledby="tab-c"></div>
   <a class="btn" href="https://www.instagram.com/andre22bodybuilder/">Converse com André no Instagram</a>
 </section>
 
@@ -284,7 +291,7 @@ function openPhoto(btn){const img=btn.querySelector("img");returnFocus=btn;lb.qu
 function closePhoto(){lb.classList.remove("on");lb.hidden=true;document.body.style.overflow="";returnFocus?.focus();returnFocus=null}
 track.addEventListener("click",e=>{const btn=e.target.closest(".evo-photo");if(btn)openPhoto(btn)});lb.querySelector("button").onclick=closePhoto;lb.addEventListener("click",e=>{if(e.target===lb)closePhoto()});addEventListener("keydown",e=>{if(!lb.hidden&&(e.key==="Escape"||e.key==="Tab")){e.preventDefault();if(e.key==="Escape")closePhoto();else lb.querySelector("button").focus()}});
 $("#rl").innerHTML=RELATOS.map(r=>`<article class="rl"><div class="rl-top"><span class="rl-category">${r.tema}</span><span class="demo-tag">Relato ilustrativo</span></div><p>${r.texto}</p></article>`).join("");
-$("#cv").innerHTML=CONVERSAS.map(c=>`<article class="chat-card"><div class="chat-head"><span class="chat-avatar" aria-hidden="true">EC</span><div><strong>${c.tema}</strong><small>Instagram · Simulação de conversa</small></div></div><div class="chat-body">${c.mensagens.map(([lado,msg])=>`<p class="chat-bubble ${lado==="out"?"out":""}">${msg}</p>`).join("")}</div><div class="chat-foot">Exemplo fictício de atendimento</div></article>`).join("");
+$("#cv").innerHTML=CONVERSAS.map(c=>`<article class="chat-card" aria-label="Simulação de Direct: ${c.tema}"><div class="chat-meta"><span class="chat-topic">${c.tema}</span><span class="chat-sim">SIMULAÇÃO</span></div><div class="chat-head"><span class="chat-avatar" aria-hidden="true">C</span><div><strong>Contato ilustrativo</strong><small>Conversa de exemplo</small></div><span class="chat-mark">Instagram Direct</span></div><div class="chat-body"><span class="chat-context">Exemplo de troca de mensagens</span>${c.mensagens.map(([lado,msg])=>`<div class="chat-line ${lado==="out"?"out":""}">${lado==="in"?'<span class="chat-mini" aria-hidden="true">C</span>':""}<p class="chat-bubble ${lado==="out"?"out":""}">${msg}</p></div>`).join("")}</div><div class="chat-composer" aria-hidden="true"><span>Mensagem…</span></div><div class="chat-foot">Exemplo fictício de atendimento · Não é print real</div></article>`).join("");
 function show(t,focus=false){$("#rl").classList.toggle("hid",t!=="r");$("#cv").classList.toggle("hid",t!=="c");document.querySelectorAll("#tbs button").forEach(b=>{const active=b.dataset.t===t;b.classList.toggle("on",active);b.setAttribute("aria-selected",String(active));b.tabIndex=active?0:-1;if(active&&focus)b.focus()})}
 $("#tbs").addEventListener("click",e=>{const tab=e.target.closest("[data-t]");if(tab)show(tab.dataset.t)});
 $("#tbs").addEventListener("keydown",e=>{const tab=e.target.closest("[data-t]");if(tab&&["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();show(e.key==="Home"?"r":e.key==="End"?"c":tab.dataset.t==="r"?"c":"r",true)}});
