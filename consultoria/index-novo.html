@@ -67,7 +67,7 @@ nav a{font:500 1.2rem Cinzel;padding:13px 0;border-bottom:1px solid var(--line);
 .evo-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .evo-photo{position:relative;min-width:0;display:block;width:100%;padding:0;background:#0a0908;border:1px solid rgba(201,162,74,.28);border-radius:14px;overflow:hidden;cursor:zoom-in;text-align:left;color:var(--tx)}
 .evo-photo img{width:100%;height:100%;aspect-ratio:3/4;object-fit:contain;display:block;background:#080807}
-.evo-photo:focus-visible,.cm-nav button:focus-visible,.tbs button:focus-visible,.dot:focus-visible,.lb-close:focus-visible{outline:2px solid var(--g1);outline-offset:3px}
+.evo-photo:focus-visible,.cm-nav button:focus-visible,.dot:focus-visible,.lb-close:focus-visible{outline:2px solid var(--g1);outline-offset:3px}
 .evo-label{display:block;background:#1b1710;padding:8px;text-align:center;font:600 .72rem Barlow;letter-spacing:.12em;text-transform:uppercase;color:#ded6c6}
 .evo-photo.after .evo-label{background:linear-gradient(120deg,#ae8c40,#f3d98b);color:#211b0c}
 .evo-zoom{position:absolute;right:7px;bottom:7px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid #e4c47777;background:#0c0a08d9;color:var(--g1);font-size:18px;line-height:1}
@@ -78,54 +78,23 @@ nav a{font:500 1.2rem Cinzel;padding:13px 0;border-bottom:1px solid var(--line);
 .cm-progress{display:grid;gap:4px;justify-items:center}.cm-cap{font-size:.8rem;color:var(--mut)}
 .dots{display:flex;gap:2px;justify-content:center;flex-wrap:wrap}
 .dot{width:21px;height:26px;display:grid;place-items:center;border:0;background:none;cursor:pointer;padding:0}.dot::after{content:"";width:7px;height:7px;border-radius:50%;background:#665737}.dot[aria-current=true]::after{width:15px;border-radius:8px;background:var(--g1)}
-/* Exemplos ilustrativos: sem perfis, prints ou alegações reais inventadas. */
+/* Galeria exclusiva de prints autorizados. */
 #relatos{padding-top:52px}
-.tbs{display:flex;gap:4px;padding:4px;background:#15110a;border:1px solid var(--line);border-radius:14px;margin:22px 0}
-.tbs button{flex:1;min-width:0;background:transparent;border:0;border-radius:10px;color:#d1c6ae;font:600 .92rem/1.25 Barlow;padding:13px 7px;cursor:pointer}.tbs button.on{background:var(--gold);color:#17110a;box-shadow:0 4px 20px #b9923b30}
-.illustrative-note{font-size:.86rem;color:#e0d1ac;line-height:1.5;margin:0 0 20px;padding:13px 15px;background:#c9a24a10;border-left:2px solid var(--g2);border-radius:0 10px 10px 0}
-.reports-grid,.chat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.rl{min-width:0;border:1px solid rgba(201,162,74,.28);border-radius:17px;background:linear-gradient(145deg,#211a10,#12100d 56%,#0b0b0b);padding:22px;display:flex;flex-direction:column;gap:12px}
-.rl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.rl-category{color:var(--g1);font:600 .73rem Barlow;letter-spacing:.08em;text-transform:uppercase}
-.demo-tag{display:inline-flex;align-items:center;font:600 .72rem Barlow;background:#c9a24a12;border:1px solid #c9a24a45;border-radius:20px;padding:4px 9px;color:#e9cd89}
-.rl p{font:500 1.05rem/1.6 Barlow;color:var(--tx)}.rl p::before{content:"“";color:var(--g2);font-family:'Playfair Display',serif;font-size:1.55em;line-height:0;vertical-align:-.13em;margin-right:3px}.rl p::after{content:"”";color:var(--g2)}
-/* Conversas ilustrativas em formato de tela de celular, identidade gráfica própria. */
-.chat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
-.chat-card{min-width:0;max-width:390px;width:100%;margin:auto;overflow:hidden;display:flex;flex-direction:column;border:1px solid #49434e;border-radius:25px;background:#08090b;box-shadow:0 15px 36px #000a;align-self:stretch}
-.chat-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:10px 13px;background:#16131b;border-bottom:1px solid #2f2835}
-.chat-topic{font:600 .8rem Barlow;color:#ead49b}.chat-sim{font:600 .68rem Barlow;color:#dcd1ed;border:1px solid #8e72bf90;border-radius:20px;padding:4px 8px;white-space:nowrap}
-.chat-head{display:flex;align-items:center;gap:11px;padding:15px 13px;border-bottom:1px solid #2c2930;background:#101013}
-.person-avatar{--skin:#dc9f73;--hair:#3e261f;--shirt:#7f5fb3;--back:#3c254c;position:relative;display:block;width:44px;height:44px;flex:none;border:2px solid #a989ce;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 25% 20%,#ffffff20,transparent 65%),var(--back)}
-.person-avatar::before{content:"";position:absolute;width:45%;height:53%;left:27.5%;top:18%;background:var(--skin);border-radius:40% 40% 46% 46%;box-shadow:0 -3px 0 2px var(--hair),-2px -1px 0 1px var(--hair);z-index:2}
-.person-avatar::after{content:"";position:absolute;width:80%;height:42%;bottom:-8%;left:10%;border-radius:48% 48% 0 0;background:var(--shirt);z-index:1}
-.person-avatar .eyes{position:absolute;left:39%;top:39%;width:5%;height:5%;z-index:3;border-radius:50%;background:#382923;box-shadow:8px 0 #382923}
-.person-avatar .smile{position:absolute;left:46%;top:53%;width:12%;height:5%;border-bottom:1px solid #925b46;border-radius:50%;z-index:3}
-.person-avatar.p1{--skin:#bd825a;--hair:#3c231b;--shirt:#3a8692;--back:#203b49}.person-avatar.p2{--skin:#e7b38c;--hair:#6b3c26;--shirt:#a55b85;--back:#4c3046}.person-avatar.p3{--skin:#a96140;--hair:#2e211d;--shirt:#718956;--back:#3b4724}.person-avatar.p4{--skin:#e1ae8a;--hair:#241b18;--shirt:#b89a59;--back:#483d26}.person-avatar.p5{--skin:#8d553d;--hair:#1b1618;--shirt:#7761a7;--back:#2c274b}.person-avatar.p6{--skin:#edbd94;--hair:#794b2f;--shirt:#2c8981;--back:#1e3e3a}.person-avatar.p7{--skin:#c78c65;--hair:#47362b;--shirt:#983a59;--back:#442734}
-.person-avatar.mini{width:26px;height:26px;border-width:1px}.person-avatar.mini .eyes{box-shadow:4px 0 #382923}
-.chat-head strong{display:block;line-height:1.25;font-size:1rem;color:#f7f4f9}.chat-head small{display:block;color:#bcb4c4;font-size:.76rem;margin-top:3px}.chat-mark{margin-left:auto;color:#d0b5ef;font:600 .7rem Barlow;white-space:nowrap}
-.chat-body{padding:20px 12px 19px;display:flex;flex-direction:column;align-items:flex-start;gap:9px;justify-content:flex-start;flex:1;min-height:340px;background:#08090b}
-.chat-context{align-self:center;text-align:center;color:#a29da9;font-size:.76rem;margin-bottom:9px}
-.chat-line{display:flex;gap:7px;align-items:flex-end;max-width:95%;min-width:0}.chat-line.out{align-self:flex-end;justify-content:flex-end;max-width:88%}.chat-line.in:not(.last-in){padding-left:33px}
-.chat-bubble{max-width:100%;padding:11px 14px;border-radius:20px 20px 20px 6px;font-size:1rem;line-height:1.4;color:#f3f1f6;background:#25252a;border:1px solid #ffffff0b;overflow-wrap:anywhere}
-.chat-bubble.out{border-radius:20px 20px 6px 20px;color:#fff;background:linear-gradient(145deg,#a125d5,#7244e2 75%);border:none}
-.chat-composer{display:flex;align-items:center;gap:9px;padding:9px 12px;background:#101013;border-top:1px solid #25232b}.chat-composer span{flex:1;border:1px solid #34323c;border-radius:24px;color:#aaa2b1;padding:8px 13px;font-size:.86rem}.chat-composer small{color:#a88bca;font-size:.76rem;white-space:nowrap}
-.chat-foot{text-align:center;padding:8px 10px 11px;color:#cab8e1;background:#17121d;font-size:.73rem;border-top:1px solid #27212e}
-.chat-swipe{display:none;color:var(--mut);font-size:.8rem;margin:0 0 9px}
-.print-gallery{border-top:1px solid var(--line);padding-top:25px;margin-top:30px}
+.print-gallery{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#19150e,#0e0d0b 65%);padding:clamp(15px,3vw,26px);margin-top:24px}
 .print-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .print-title h3{font-size:1.15rem}.print-title p{color:var(--mut);font-size:.88rem;margin:5px 0 0}
 .print-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
 .print-controls a,.print-controls button{color:var(--g1);background:#16120c;border:1px solid var(--g2);border-radius:10px;padding:10px 13px;font:600 .83rem Barlow;cursor:pointer}.print-controls a{background:var(--gold);color:#20190c}.print-controls a:focus-visible,.print-controls button:focus-visible{outline:2px solid var(--g1);outline-offset:3px}
-.print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.print-grid:empty{display:none}
 .print-card{background:#111;border:1px solid var(--line);border-radius:12px;padding:0;overflow:hidden;cursor:zoom-in;color:var(--tx);text-align:left}
 .print-card img{width:100%;aspect-ratio:9/16;object-fit:contain;background:#080808}.print-card span{display:block;padding:8px;text-align:center;font-size:.8rem;color:var(--g1)}
-.print-state{color:var(--mut);font-size:.88rem;margin-top:12px;line-height:1.5}
+.print-state{color:var(--mut);font-size:.91rem;margin-top:16px;line-height:1.5}.print-state.empty{border:1px dashed #c9a24a55;border-radius:12px;padding:24px 12px;text-align:center;color:#d8c9a8}
 .print-owner-note{font-size:.8rem;color:#dfceaa;line-height:1.5;margin-top:11px;padding:10px 12px;border-left:2px solid var(--g2);background:#c9a24a0e;border-radius:0 10px 10px 0}
-@media(max-width:620px){.chat-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;gap:12px;padding:2px 0 12px;scrollbar-width:thin;scrollbar-color:#997447 #1b160e}.chat-grid .chat-card{flex:0 0 min(92%,350px);margin:0;scroll-snap-align:start}.chat-swipe{display:block}.chat-mark{font-size:.65rem}.reports-grid{grid-template-columns:1fr}}
 #lbx{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.96);display:none;place-items:center;padding:48px 16px 20px}
 #lbx.on{display:grid}#lbx img{max-width:100%;max-height:calc(100dvh - 80px);width:auto;height:auto;object-fit:contain}
 .lb-close{position:absolute;right:18px;top:12px;width:44px;height:44px;border:1px solid var(--g2);border-radius:50%;background:#15120c;color:var(--g1);font-size:27px;cursor:pointer}
-@media(max-width:620px){.reports-grid{grid-template-columns:1fr}.evo-photo{border-radius:10px}.rl{padding:17px}.evo-caption{font-size:.72rem}.evo-zoom{bottom:5px;right:5px}.cm-nav{gap:6px}.dot{width:19px}}
-@media(min-width:760px){.evo-pair{gap:16px}.evo-photo img{aspect-ratio:4/5}.chat-card{min-height:510px}}
+@media(max-width:620px){.evo-photo{border-radius:10px}.evo-caption{font-size:.72rem}.evo-zoom{bottom:5px;right:5px}.cm-nav{gap:6px}.dot{width:19px}}
+@media(min-width:760px){.evo-pair{gap:16px}.evo-photo img{aspect-ratio:4/5}}
 .ig{display:flex;gap:16px;align-items:center;border:1px solid var(--line);background:var(--card);padding:18px;margin-top:14px}.ig .mono{width:52px;height:52px;border-radius:50%;flex:none}.ig b{display:block}.ig span{font-size:.85rem;color:var(--mut)}
 details{border-bottom:1px solid var(--line);padding:18px 0}summary{list-style:none;cursor:pointer;font-weight:600;display:flex;justify-content:space-between;gap:16px}summary:after{content:"+";color:var(--g2);font-size:1.4rem;line-height:1}details[open] summary:after{content:"–"}details p{color:var(--mut);margin-top:10px}
 .ct{border-bottom:1px solid var(--line);padding:20px 0}.ct small{display:block;color:var(--g2);font:600 .72rem Barlow;letter-spacing:.22em;text-transform:uppercase;margin-bottom:6px}.ct a{display:block;border-bottom:1px solid rgba(235,230,218,.3);width:max-content;margin:4px 0}
@@ -140,7 +109,7 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 <body>
 <canvas id="fx"></canvas>
 <header><a class="logo" href="#topo"><span class="mono">EC</span><span><b>EVOLUÇÃO CORPORAL</b><small>ANDRÉ SALLES • SILVANA SALLES</small></span></a><button id="mb" aria-label="Abrir menu">MENU <i></i></button><div id="bar"></div></header>
-<nav id="nav"><a href="#metodo">Método</a><a href="#planos">Planos</a><a href="#resultados">Resultados</a><a id="nvr" href="#relatos">Relatos e conversas</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/trabalhos">Nossos Trabalhos</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/sugestoes">Sugestões de Refeições</a><a href="#contato">Contato</a></nav>
+<nav id="nav"><a href="#metodo">Método</a><a href="#planos">Planos</a><a href="#resultados">Resultados</a><a id="nvr" class="hid" href="#relatos">Conversas reais</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/trabalhos">Nossos Trabalhos</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/sugestoes">Sugestões de Refeições</a><a href="#contato">Contato</a></nav>
 
 <main>
 <section class="pn" id="topo" style="--img:url(https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/capa-andre-silvana.jpg)">
@@ -216,31 +185,18 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
   <p class="note">Resultados individuais. As fotos são exibidas sem alterações no físico. Resultados variam de pessoa para pessoa.</p>
 </section>
 
-<section id="relatos" class="rv">
-  <span class="lb">Acompanhamento de perto</span>
-  <h2>Uma conversa pode mudar <em>o seu começo.</em></h2>
-  <p class="mut">Conheça situações de acompanhamento, apoio e dúvidas sobre a consultoria.</p>
-  <div class="tbs" id="tbs" role="tablist" aria-label="Exemplos de atendimento">
-    <button type="button" id="tab-r" data-t="r" role="tab" aria-controls="rl" aria-selected="false" tabindex="-1">Relatos</button>
-    <button type="button" id="tab-c" data-t="c" role="tab" aria-controls="cv" aria-selected="true" class="on">Conversas no Instagram</button>
-  </div>
-  <p class="illustrative-note">Exemplos fictícios e ilustrativos. As conversas abaixo são simulações de Direct, não capturas de mensagens reais.</p>
-  <div id="rl" class="reports-grid hid" role="tabpanel" aria-labelledby="tab-r"></div>
-  <div id="cv" role="tabpanel" aria-labelledby="tab-c">
-    <p class="chat-swipe">Deslize para ver mais conversas ilustrativas →</p>
-    <div class="chat-grid" id="chat-grid"></div>
-    <div class="print-gallery">
-      <div class="print-title"><div><h3>Prints enviados e autorizados</h3><p>Conversas reais adicionadas à galeria.</p></div></div>
-      <div class="print-controls hid" id="print-controls">
-        <a id="print-add" href="https://github.com/andresalles274-creator/Evolucao-Corporal/upload/novo-site-visual/consultoria/conversas" target="_blank" rel="noopener noreferrer">+ Adicionar print</a>
-        <button id="print-refresh" type="button">↻ Atualizar galeria</button>
-      </div>
-      <p id="print-owner-note" class="print-owner-note hid">Área do responsável. O botão abre o envio de arquivos no GitHub. Envie somente prints com autorização e dados pessoais ocultos: o repositório é público. Depois de confirmar o envio, toque em Atualizar galeria. Se preferir, peça ao ChatGPT para adicionar.</p>
-      <p class="print-state" id="print-state" role="status" aria-live="polite">Carregando os prints...</p>
-      <div class="print-grid" id="print-grid"></div>
+<section id="relatos" class="rv hid">
+  <h2>Conversas <em>reais.</em></h2>
+  <p class="mut">Prints de atendimentos e mensagens publicados com autorização.</p>
+  <div class="print-gallery">
+    <div class="print-controls hid" id="print-controls">
+      <a id="print-add" href="https://github.com/andresalles274-creator/Evolucao-Corporal/upload/novo-site-visual/consultoria/conversas" target="_blank" rel="noopener noreferrer">+ Adicionar print</a>
+      <button id="print-refresh" type="button">Atualizar galeria</button>
     </div>
+    <p id="print-owner-note" class="print-owner-note hid">Envie apenas prints autorizados, com dados pessoais e sensíveis ocultos. O botão abre o envio de arquivos no GitHub, onde o repositório é público. Após salvar o arquivo, toque em Atualizar galeria. Você também pode pedir ao ChatGPT para adicionar.</p>
+    <p class="print-state empty" id="print-state" role="status" aria-live="polite">Carregando os prints…</p>
+    <div class="print-grid" id="print-grid"></div>
   </div>
-  <a class="btn" href="https://www.instagram.com/andre22bodybuilder/">Converse com André no Instagram</a>
 </section>
 
 <section class="rv">
@@ -288,24 +244,6 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 <div id="lbx" role="dialog" aria-modal="true" aria-label="Foto ampliada" hidden><button type="button" class="lb-close" aria-label="Fechar foto">×</button><img alt="Imagem ampliada"></div>
 
 <script>
-/* Exemplos de layout — substituir por mensagens reais somente com autorização. */
-const RELATOS=[
- {tema:"Rotina e constância",texto:"Com um treino organizado, consigo encaixar a academia na minha rotina sem ficar perdida sobre o que fazer."},
- {tema:"Orientação",texto:"Ter alguém para conversar sobre minhas dúvidas faz toda a diferença na hora de seguir o planejamento."},
- {tema:"Treino personalizado",texto:"Gosto de saber o motivo de cada exercício e de ter um treino pensado para a minha realidade."},
- {tema:"Acompanhamento",texto:"Registrar minhas fotos e meus treinos me ajuda a enxergar o caminho e manter o foco."}
-];
-const CONVERSAS=[
- {nome:"Lívia",tema:"Agradecimento",mensagens:[["in","Oi, André! Boa tarde!"],["in","Passando só pra agradecer pela atenção. 🙏"],["out","Boa tarde, Lívia! Que bom ter você focada no treino. Como estão os exercícios?"],["in","Tô conseguindo entender melhor minha rotina. Obrigada por responder minhas dúvidas!"],["out","Conte com a gente. Vamos seguir acompanhando e ajustando quando for preciso."]]},
- {nome:"Caio",tema:"Dúvida sobre exercícios",mensagens:[["in","Coach, tudo bem?"],["in","No treino de hoje fiquei com dúvida na execução de um exercício. Posso te mandar uma mensagem?"],["out","Claro, Caio! Me explica qual exercício e o que sentiu. Assim conseguimos conversar sobre a execução e avaliar uma adaptação, se necessário."],["in","Beleza, vou te mandar! Valeu mesmo."]]},
- {nome:"Bruna",tema:"Sobre a consultoria",mensagens:[["in","Olá, boa tarde! Vi o perfil da consultoria."],["in","Vocês são de Juiz de Fora?"],["out","Boa tarde, Bruna! Sim, somos de Juiz de Fora e atendemos também online. Como posso te ajudar?"],["in","Queria saber como funciona o acompanhamento de treino."],["out","Começamos com uma avaliação individual, montamos o planejamento e acompanhamos sua evolução pelo aplicativo."]]},
- {nome:"Davi",tema:"Rotina corrida",mensagens:[["in","André, trabalho em turnos e só consigo treinar três vezes por semana."],["in","Mesmo assim dá pra começar?"],["out","Dá sim, Davi. A gente considera o tempo que você tem e sua rotina na hora de organizar o planejamento."],["in","Ótimo, então me explica os planos por favor."]]},
- {nome:"Nina",tema:"Aplicativo",mensagens:[["in","Oi, Silvana! Tenho uma dúvida."],["in","O aplicativo já está incluído na consultoria?"],["out","Oi, Nina! Sim. No Evolução Corporal você encontra seu treino e consegue registrar seu progresso."],["in","Que legal! Assim consigo acompanhar tudo no celular."]]},
- {nome:"Vitor",tema:"Acompanhamento",mensagens:[["in","Coach, boa noite!"],["in","Queria atualizar minhas fotos pra gente acompanhar a evolução."],["out","Boa noite, Vitor! Pode mandar pelo canal de acompanhamento. Vamos conversar sobre seu registro e os próximos ajustes."],["in","Top! Obrigado pelo suporte."]]},
- {nome:"Maya",tema:"Planos disponíveis",mensagens:[["in","Oi! Gostaria de saber quanto custa a consultoria."],["out","Olá, Maya! Temos opções mensal, trimestral e semestral, com treino individualizado e acompanhamento."],["in","O trimestral parece uma boa pra mim."],["out","Ótimo! Posso te explicar como funciona a avaliação e o início do acompanhamento."]]},
- {nome:"Leo",tema:"Voltando à academia",mensagens:[["in","Boa noite, André!"],["in","Fiquei um tempo sem treinar, queria voltar mas tô meio perdido."],["out","Boa noite, Leo! Vamos entender seu histórico e disponibilidade para organizar um retorno adequado à sua rotina."],["in","É exatamente disso que preciso. Como faço pra começar?"]]}
-];
-
 const B="https://raw.githubusercontent.com/andresalles274-creator/Evolucao-Corporal/main/consultoria/evolucoes/";
 const S=[["Igor","Costas","aluno-01/01-costas-antes.jpg","aluno-01/02-costas-depois.jpg"],["Igor","Frente","aluno-01/03-frente-antes.jpg","aluno-01/04-frente-depois.jpg"],["Igor","Pernas e shape","aluno-01/06-pernas-antes.jpg","aluno-01/05-pernas-depois.jpg"],["Silvana","Da praia à academia","aluno-02/antes-praia.jpg","aluno-02/depois-academia.jpg"],["Rafaela","Última atualização","aluno-03/ultima-antes.jpg","aluno-03/ultima-depois.jpg"],["Rafaela","Frente","aluno-03/antes-frente-original.jpg","aluno-03/intermediaria-frente.jpg"],["Rafaela","Lateral","aluno-03/antes-lateral-original.jpg","aluno-03/intermediaria-lateral.jpg"],["André","Evolução no fisiculturismo","aluno-04/antes.jpg","aluno-04/depois.jpg"]];
 const $=s=>document.querySelector(s),lb=$("#lbx"),track=$("#ct");let cur=0,returnFocus=null,scrollFrame=0;
@@ -321,20 +259,18 @@ addEventListener("resize",()=>{track.scrollLeft=cur*track.clientWidth});upd(0);
 function openPhoto(btn){const img=btn.querySelector("img");returnFocus=btn;lb.querySelector("img").src=img.src;lb.querySelector("img").alt=img.alt;lb.hidden=false;lb.classList.add("on");document.body.style.overflow="hidden";lb.querySelector("button").focus()}
 function closePhoto(){lb.classList.remove("on");lb.hidden=true;document.body.style.overflow="";returnFocus?.focus();returnFocus=null}
 track.addEventListener("click",e=>{const btn=e.target.closest(".evo-photo");if(btn)openPhoto(btn)});lb.querySelector("button").onclick=closePhoto;lb.addEventListener("click",e=>{if(e.target===lb)closePhoto()});addEventListener("keydown",e=>{if(!lb.hidden&&(e.key==="Escape"||e.key==="Tab")){e.preventDefault();if(e.key==="Escape")closePhoto();else lb.querySelector("button").focus()}});
-$("#rl").innerHTML=RELATOS.map(r=>`<article class="rl"><div class="rl-top"><span class="rl-category">${r.tema}</span><span class="demo-tag">Relato ilustrativo</span></div><p>${r.texto}</p></article>`).join("");
-function avatar(i,mini=false){return `<span class="person-avatar p${i} ${mini?"mini":""}" aria-hidden="true"><span class="eyes"></span><span class="smile"></span></span>`}
-$("#chat-grid").innerHTML=CONVERSAS.map((c,i)=>`<article class="chat-card" aria-label="Conversa fictícia: ${c.nome} — ${c.tema}"><div class="chat-meta"><span class="chat-topic">${c.tema}</span><span class="chat-sim">SIMULAÇÃO</span></div><div class="chat-head">${avatar(i)}<div><strong>${c.nome}</strong><small>Personagem fictício</small></div><span class="chat-mark">Direct ilustrativo</span></div><div class="chat-body"><span class="chat-context">Exemplo de conversa</span>${c.mensagens.map(([lado,msg],j)=>{const lastIn=lado==="in"&&c.mensagens[j+1]?.[0]!=="in";return `<div class="chat-line ${lado==="out"?"out":"in"} ${lastIn?"last-in":""}">${lastIn?avatar(i,true):""}<p class="chat-bubble ${lado==="out"?"out":""}">${msg}</p></div>`}).join("")}</div><div class="chat-composer" aria-hidden="true"><span>Mensagem…</span><small>Modelo de conversa</small></div><div class="chat-foot">Exemplo fictício de atendimento · Não é print real</div></article>`).join("");
 const previewOwner=location.hostname==="evolucao-corporal-previa-andre.buzzypony128.chatgpt.site"||location.protocol==="file:";
 const printBranch=previewOwner?"novo-site-visual":"main";
 const printGrid=$("#print-grid"),printState=$("#print-state");
 let galleryLoading=false;
-if(previewOwner){$("#print-controls").classList.remove("hid");$("#print-owner-note").classList.remove("hid");}
+function showGallery(visible){$("#relatos").classList.toggle("hid",!visible);$("#nvr").classList.toggle("hid",!visible)}
+if(previewOwner){showGallery(true);$("#print-controls").classList.remove("hid");$("#print-owner-note").classList.remove("hid");}
 async function loadPrints(){
  if(galleryLoading)return;galleryLoading=true;printState.textContent="Carregando os prints…";$("#print-refresh").disabled=true;
  try{
   const endpoint="https://api.github.com/repos/andresalles274-creator/Evolucao-Corporal/contents/consultoria/conversas?ref="+encodeURIComponent(printBranch);
   const response=await fetch(endpoint,{cache:"no-store",headers:{Accept:"application/vnd.github+json"}});
-  if(response.status===404){printGrid.replaceChildren();printState.textContent="Ainda não há prints autorizados adicionados.";return}
+  if(response.status===404){printGrid.replaceChildren();printState.classList.add("empty");printState.textContent="Nenhum print adicionado. Use o botão acima para incluir o primeiro.";showGallery(previewOwner);return}
   if(!response.ok)throw new Error("Galeria indisponível");
   const files=await response.json();
   if(!Array.isArray(files))throw new Error("Formato inválido");
@@ -345,15 +281,12 @@ async function loadPrints(){
    const img=document.createElement("img");img.loading="lazy";img.alt="Print autorizado de conversa "+(i+1);img.src="https://raw.githubusercontent.com/andresalles274-creator/Evolucao-Corporal/"+encodeURIComponent(printBranch)+"/"+f.path.split("/").map(encodeURIComponent).join("/");
    const label=document.createElement("span");label.textContent="Toque para ampliar";button.append(img,label);button.addEventListener("click",()=>openPhoto(button));printGrid.append(button);
   });
-  printState.textContent=pictures.length?pictures.length+" print(s) autorizado(s).":"Ainda não há prints autorizados adicionados.";
- }catch(e){printState.textContent="Não foi possível carregar a galeria agora."+(previewOwner?" Toque em Atualizar galeria para tentar novamente.":"");}
+  printState.classList.toggle("empty",pictures.length===0);printState.textContent=pictures.length?pictures.length+" print(s) autorizado(s).":"Nenhum print adicionado. Use o botão acima para incluir o primeiro.";showGallery(previewOwner||pictures.length>0);
+ }catch(e){printState.textContent="Não foi possível carregar a galeria agora."+(previewOwner?" Toque em Atualizar galeria para tentar novamente.":"");showGallery(previewOwner||printGrid.children.length>0);}
  finally{galleryLoading=false;$("#print-refresh").disabled=false;}
 }
 $("#print-refresh").addEventListener("click",loadPrints);loadPrints();
 
-function show(t,focus=false){$("#rl").classList.toggle("hid",t!=="r");$("#cv").classList.toggle("hid",t!=="c");document.querySelectorAll("#tbs button").forEach(b=>{const active=b.dataset.t===t;b.classList.toggle("on",active);b.setAttribute("aria-selected",String(active));b.tabIndex=active?0:-1;if(active&&focus)b.focus()})}
-$("#tbs").addEventListener("click",e=>{const tab=e.target.closest("[data-t]");if(tab)show(tab.dataset.t)});
-$("#tbs").addEventListener("keydown",e=>{const tab=e.target.closest("[data-t]");if(tab&&["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();show(e.key==="Home"?"r":e.key==="End"?"c":tab.dataset.t==="r"?"c":"r",true)}});
 const nav=$("#nav");$("#mb").onclick=()=>nav.classList.toggle("on");nav.onclick=()=>nav.classList.remove("on");
 addEventListener("scroll",()=>{$("#bar").style.width=scrollY/(document.body.scrollHeight-innerHeight)*100+"%"},{passive:true});
 const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add("in")),{threshold:.08});document.querySelectorAll(".rv").forEach(e=>io.observe(e));
