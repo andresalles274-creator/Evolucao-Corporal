@@ -4,7 +4,8 @@ import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 import {createDeviceAccess} from "./device-access.js?v=1.0.0";
 import { createClinicalPanel } from "./clinical-panel.js?v=1.1.0";
 import { createMediaLibrary, videoSource, vimeoEmbed } from "./media-library.js?v=1.3.0";
-import { createPresentialIntake } from "./presential-intake.js?v=1.0.0";
+import { createPresentialIntake } from "./presential-intake.js?v=1.1.0";
+import { mountAdipometry } from "./adipometry.js?v=1.0.0";
 
 import {dashboardTabs,createDashboardSwipe} from "./dashboard-pages.js?v=1.0.0";
 import {createAppNavigation} from "./app-navigation.js?v=1.0.0";
@@ -13,7 +14,7 @@ import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.21.0";
+const APP_VERSION="10.24.0";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -981,7 +982,7 @@ function coachLoadWarning(){
  return errs.length?`<div class="notice error-notice"><strong>Não foi possível carregar alguns dados do aluno.</strong><br><span class="small">O acesso do Coach ao banco precisa ser liberado no Supabase. Arquivo incluído nesta versão: LIBERAR_ACESSO_COACH.sql</span></div>`:"";
 }
 function backTarget(){
- if(["mediaLibrary","presential","clinical","student","coach","extras"].includes(route)) return "home";
+ if(["mediaLibrary","presential","clinical","student","coach","extras","adipometry"].includes(route)) return "home";
  if(route==="trainingDay") return "training";
  if(["measures","food","workouts","hormones","photos","training"].includes(route)) return isCoach&&selectedStudentId?"student":"home";
  if(route==="profile") return "home";
@@ -1326,7 +1327,7 @@ function shell(){
 }
 function nav(r,i,l){return `<button class="navbtn ${(route===r||(r==="home"&&route==="extras"))?"active":""}" data-route="${r}"><span class="ico">${i}</span>${l}</button>`}
 const mediaLibrary=createMediaLibrary({db:supabase,authorized:()=>isCoach&&route==="mediaLibrary"?user?.id:null,esc,notify:toast,exit:goBack,onSaved:updated=>{data.exercise_library=data.exercise_library.map(e=>updated.find(u=>u.id===e.id)||e);}});
-const presentialPanel=createPresentialIntake({db:supabase,authorized:()=>isCoach&&route==="presential"?user?.id:null,notify:toast,exit:async()=>{await hydrate();goBack();}});
+const presentialPanel=createPresentialIntake({db:supabase,students:()=>data.students,authorized:()=>isCoach&&route==="presential"?user?.id:null,notify:toast,exit:async()=>{await hydrate();goBack();}});
 const clinicalPanel=createClinicalPanel({db:supabase,esc,fmt,today,authorized:()=>isCoach&&route==="clinical"?user?.id:null,notify:toast,exit:async()=>{await hydrate();goBack();},openStudent:async id=>{await hydrate();await chooseStudent(id,"student");}});
 function openDashboardPage(next){
  if(!["home","extras"].includes(next)||route===next)return;
@@ -1345,7 +1346,7 @@ function bindShell(){
 }
 function drawRoute(){
  const c=$("#content");
- if(studentDataLoading&&isCoach&&["student","training","trainingDay","measures","food","photos","workouts","hormones"].includes(route)){
+ if(studentDataLoading&&isCoach&&["student","training","trainingDay","measures","food","photos","workouts","hormones","coach"].includes(route)){
   c.innerHTML=`${pageBack()}<section class="card" aria-busy="true" role="status"><div class="eyebrow">Aluno selecionado</div><h1>${esc(selectedStudentName())}</h1><p class="sub">Carregando ficha do aluno...</p></section>`;
   bindRoute();return;
  }
@@ -1353,8 +1354,12 @@ function drawRoute(){
  mediaLibrary.dispose();
  if(route==="presential"&&isCoach){presentialPanel.mount(c);return;}
  if(route==="clinical"&&isCoach){clinicalPanel.mount(c);return;}
- c.innerHTML=route==="extras"?'<section id="featured-exercise-host" aria-label="Exercícios extras"><p role="status">Carregando exercícios extras…</p></section>':route==="home"?(isCoach?coachHome():home()):route==="student"&&isCoach?studentDashboard():route==="photos"?photos():route==="measures"?measures():route==="food"?food():route==="training"?trainingView():route==="trainingDay"?trainingDayView():route==="workouts"?workouts():route==="hormones"?hormones():route==="coach"&&isCoach?coach():profileView();
+ c.innerHTML=route==="extras"?'<section id="featured-exercise-host" aria-label="Exercícios extras"><p role="status">Carregando exercícios extras…</p></section>':route==="home"?(isCoach?coachHome():home()):route==="student"&&isCoach?studentDashboard():route==="photos"?photos():route==="measures"?measures():route==="food"?food():route==="training"?trainingView():route==="trainingDay"?trainingDayView():route==="workouts"?workouts():route==="hormones"?hormones():route==="coach"&&isCoach?coach():route==="adipometry"&&!isCoach?adipometryView():profileView();
  bindRoute();drawChart();
+ const adHost=$("#adipometryHost");
+ if(adHost){const target=isCoach?selectedStudentProfile:profile,id=target?.user_id;
+  if(id)mountAdipometry(adHost,{db:supabase,student:target,editable:isCoach,defaults:{weight:last(data.measurements)?.weight},notify:toast,active:()=>!!user&&isCurrentDataTarget(id)&&!accountInactive&&(isCoach?route==="coach":route==="adipometry"&&!accessStatusUnknown&&!studentSessionPaused),onSaved:()=>loadTable("skinfolds",id)});
+ }
  void refreshExerciseMedia();
 }
 
@@ -1377,7 +1382,7 @@ function recentActivities(limit=6){
  data.meals.forEach((x,i)=>all.push({kind:"meal",date:activityDate(x,"meal"),title:x.meal_type||"Alimentação",detail:`${x.calories||0} kcal`,route:"food",index:i}));
  data.workouts.forEach((x,i)=>all.push({kind:"workout",date:activityDate(x,"workout"),title:x.workout_type||"Treino",detail:`${x.duration_minutes||0} min`,route:"workouts",index:i}));
  data.hormone_logs.forEach((x,i)=>all.push({kind:"hormone",date:activityDate(x,"hormone"),title:"Registro de acompanhamento",detail:x.hormone_name||"Uso hormonal",route:"hormones",index:i}));
- data.skinfolds.forEach((x,i)=>all.push({kind:"skinfold",date:activityDate(x,"skinfold"),title:"Avaliação profissional",detail:x.protocol||"Dobras cutâneas",route:"coach",index:i}));
+ data.skinfolds.forEach((x,i)=>all.push({kind:"skinfold",date:activityDate(x,"skinfold"),title:"Avaliação profissional",detail:x.protocol||"Dobras cutâneas",route:isCoach?"coach":"adipometry",index:i}));
  data.progress_photos.forEach((x,i)=>all.push({kind:"photo",date:activityDate(x,"photo"),title:"Foto de evolução",detail:photoTypeLabel(x.photo_type),route:"photos",index:i}));
  return all.filter(x=>x.date).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,limit);
 }
@@ -1428,6 +1433,7 @@ function home(){
  <div class="card compact-card"><div class="eyebrow">Acesso rápido</div><h2>Registrar hoje</h2>
  <div class="quick-actions">
    <button class="quick-action" data-go="measures"><span>▥</span><strong>Medidas</strong><small>Nova avaliação</small></button>
+   <button class="quick-action" data-go="adipometry"><span>◇</span><strong>Adipometria</strong><small>Dobras e composição corporal</small></button>
    <button class="quick-action" data-go="food"><span>◉</span><strong>Refeição</strong><small>Registrar alimentação</small></button>
    <button class="quick-action" data-go="workouts"><span>✦</span><strong>Treino</strong><small>Registrar atividade</small></button>
    <button class="quick-action" data-go="photos"><span>▣</span><strong>Fotos</strong><small>Evolução visual</small></button>
@@ -1666,7 +1672,7 @@ function measures(){const m=last(data.measurements);return `${pageBack()}${coach
 ${measurePair("Peso (kg)","weight","Cintura (cm)","waist",m)}${measurePair("Quadril (cm)","hip","Glúteo (cm)","glute",m)}${measurePair("Peitoral (cm)","chest","Braço direito (cm)","arm_right",m)}${measurePair("Braço esquerdo (cm)","arm_left","Antebraço direito (cm)","forearm_right",m)}${measurePair("Antebraço esquerdo (cm)","forearm_left","Coxa direita (cm)","thigh_right",m)}${measurePair("Coxa esquerda (cm)","thigh_left","Panturrilha direita (cm)","calf_right",m)}
 <div class="field"><label>Panturrilha esquerda (cm)</label><input type="number" step="0.1" name="calf_left" value="${esc(m?.calf_left??0)}"></div>
 <button class="btn btn-primary btn-full">Salvar avaliação e atualizar gráfico</button></form>
-<div class="card"><div class="eyebrow">Histórico completo</div><h2>${data.measurements.length} avaliações registradas</h2>${history(data.measurements,"measurements","assessment_date","weight","kg")}</div>`}
+<div class="card"><div class="eyebrow">Histórico completo</div><h2>${data.measurements.length} avaliações registradas</h2>${history(data.measurements,"measurements","assessment_date","weight","kg")}</div><div class="card"><h2>Dobras cutâneas</h2><button type="button" class="btn btn-ghost btn-full" data-go="${isCoach?"coach":"adipometry"}">Ver adipometria</button></div>`}
 
 function dietMealBlocks(description){
  const raw=String(description||"").replace(/\\r\\n|\\n|\\r/g,"\n").replace(/\r\n?/g,"\n");
@@ -2054,12 +2060,10 @@ function profileView(){return `${pageBack()}<div class="section-head"><div><div 
 <div class="card photo-cta"><div class="eyebrow">Fotos de evolução</div><h2>Seu acompanhamento visual</h2><p class="sub">Registre fotos de frente, lado e costas e acompanhe seu antes e depois.</p><button type="button" class="btn btn-primary btn-full" data-go="photos">Abrir Fotos de Evolução</button></div>`}
 
 function coach(){return `${pageBack()}${coachStudentBanner()}<div class="section-head"><div><div class="eyebrow">Acesso profissional</div><h1>Avaliação profissional</h1></div></div>
-<div class="card"><div class="eyebrow">Alunos</div><h2>Acompanhamento</h2>${studentList()}</div>
-<form id="skinfoldForm" class="card"><div class="eyebrow">Avaliação por dobras cutâneas</div><h2>Composição corporal</h2>${studentSelect()}
-<div class="field"><label>Data</label><input type="date" name="assessment_date" value="${today()}"></div>${pair("Tríceps (mm)","triceps","Subescapular (mm)","subscapular")}${pair("Peitoral (mm)","chest","Axilar média (mm)","midaxillary")}${pair("Suprailíaca (mm)","suprailiac","Abdominal (mm)","abdominal")}
-<div class="field"><label>Coxa (mm)</label><input type="number" step="0.1" name="thigh" value="0"></div><div class="field"><label>Protocolo</label><select name="protocol"><option>Jackson & Pollock — 7 dobras</option></select></div>
-<button class="btn btn-primary btn-full">Salvar avaliação profissional</button></form>
-<div class="card"><div class="eyebrow">Avaliações profissionais</div><h2>${data.skinfolds.length} registros salvos</h2>${history(data.skinfolds,"skinfolds","assessment_date","protocol","","protocol")}</div>`}
+<div class="card"><h2>Aluno</h2>${studentSelect()}</div>
+${selectedStudentId?'<div id="adipometryHost"></div>':'<div class="card"><p>Selecione um aluno para registrar a avaliação.</p></div>'}
+<details class="card"><summary>Todos os alunos</summary>${studentList()}</details>`}
+function adipometryView(){return `${pageBack()}<div class="section-head"><div><div class="eyebrow">Seu acompanhamento</div><h1>Composição corporal</h1></div></div><div id="adipometryHost"></div>`}
 
 function obj(form,fields){let f=new FormData(form),o={};fields.forEach(k=>o[k]=f.get(k)===""?null:f.get(k));return o}
 async function insert(table,form,fields){
@@ -2083,7 +2087,7 @@ async function insert(table,form,fields){
  const idx=data[table].findIndex(x=>x.id&&r.data?.id&&x.id===r.data.id);
  if(idx>=0)setTimeout(()=>openRecordDetail(table,idx),120);
 }
-const STUDENT_ROUTES=new Set(["student","training","trainingDay","food","measures","photos","workouts","hormones"]);
+const STUDENT_ROUTES=new Set(["student","training","trainingDay","food","measures","photos","workouts","hormones","coach"]);
 function navigationSnapshot(){
  if(!user||accountInactive||(!isCoach&&(accessStatusUnknown||studentSessionPaused)))return null;
  return {owner:user.id+":"+(isCoach?"coach":"student"),screen:{
@@ -2093,7 +2097,7 @@ function navigationSnapshot(){
 }
 async function restoreNavigationScreen(screen){
  if(!navigationSnapshot())return;
- const allowed=isCoach?["home","extras","coach","student","training","trainingDay","food","measures","photos","workouts","hormones","profile","mediaLibrary","presential","clinical"]:["home","extras","training","trainingDay","food","measures","photos","workouts","hormones","profile"];
+ const allowed=isCoach?["home","extras","coach","student","training","trainingDay","food","measures","photos","workouts","hormones","profile","mediaLibrary","presential","clinical"]:["home","extras","training","trainingDay","food","measures","photos","workouts","hormones","profile","adipometry"];
  const next=allowed.includes(screen?.route)?screen.route:"home";
  if(["home","extras"].includes(route)&&["home","extras"].includes(next)&&route!==next)dashboardTransition=next==="extras"?"dashboard-slide-left":"dashboard-slide-right";
  document.querySelectorAll("dialog[open]").forEach(d=>d.dispatchEvent(new Event("cancel",{cancelable:true})));
@@ -2197,7 +2201,6 @@ $$(".record-open").forEach(b=>b.onclick=()=>openRecordDetail(b.dataset.table,b.d
  if($("#mealForm"))$("#mealForm").onsubmit=e=>{e.preventDefault();insert("meals",e.currentTarget,["meal_date","meal_type","description","calories","protein","carbs","fat"])};
  if($("#workoutForm"))$("#workoutForm").onsubmit=e=>{e.preventDefault();insert("workouts",e.currentTarget,["workout_date","workout_type","duration_minutes","muscle_group","intensity","calories","notes"])};
  if($("#hormoneForm"))$("#hormoneForm").onsubmit=e=>{e.preventDefault();insert("hormone_logs",e.currentTarget,["start_date","hormone_name","amount","unit","frequency","period","notes"])};
- if($("#skinfoldForm"))$("#skinfoldForm").onsubmit=e=>{e.preventDefault();insert("skinfolds",e.currentTarget,["assessment_date","triceps","subscapular","chest","midaxillary","suprailiac","abdominal","thigh","protocol"])};
  if($("#coachDemoPreference"))$("#coachDemoPreference").onsubmit=async e=>{
   e.preventDefault();
   if(!isCoach||!selectedStudentId)return;
