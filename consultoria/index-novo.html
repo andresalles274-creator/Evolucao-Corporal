@@ -88,26 +88,44 @@ nav a{font:500 1.2rem Cinzel;padding:13px 0;border-bottom:1px solid var(--line);
 .rl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.rl-category{color:var(--g1);font:600 .73rem Barlow;letter-spacing:.08em;text-transform:uppercase}
 .demo-tag{display:inline-flex;align-items:center;font:600 .72rem Barlow;background:#c9a24a12;border:1px solid #c9a24a45;border-radius:20px;padding:4px 9px;color:#e9cd89}
 .rl p{font:500 1.05rem/1.6 Barlow;color:var(--tx)}.rl p::before{content:"“";color:var(--g2);font-family:'Playfair Display',serif;font-size:1.55em;line-height:0;vertical-align:-.13em;margin-right:3px}.rl p::after{content:"”";color:var(--g2)}
-/* Cards inspirados em mensagens diretas, sem reproduzir a interface proprietária. */
-.chat-card{min-width:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid #353038;border-radius:21px;background:#101014;box-shadow:0 12px 30px #0008}
-.chat-meta{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 13px;background:#18161a;border-bottom:1px solid #2d2931}
-.chat-topic{font:600 .8rem Barlow;color:#e9d49b}.chat-sim{font:600 .7rem Barlow;color:#d8cfee;border:1px solid #8e72bf75;border-radius:20px;padding:4px 8px;white-space:nowrap}
-.chat-head{display:flex;align-items:center;gap:11px;padding:15px 14px;border-bottom:1px solid #2c2b30;background:#131318}
-.chat-avatar{width:42px;height:42px;flex:none;border:2px solid #b777e3;border-radius:50%;display:grid;place-items:center;background:#30283a;color:#eadcf9;font:600 1.02rem Barlow}
-.chat-head strong{display:block;line-height:1.25;font-size:1rem;color:#f6f3f8}.chat-head small{display:block;color:#bdb7c6;font-size:.78rem;margin-top:3px}.chat-mark{margin-left:auto;color:#cdb5ef;font:600 .73rem Barlow;white-space:nowrap}
-.chat-body{padding:20px 13px 17px;display:flex;flex-direction:column;align-items:flex-start;gap:9px;flex:1;min-height:205px;background:radial-gradient(ellipse at top right,#c4a2eb0b,transparent 62%),#0e0e12}
-.chat-context{align-self:center;text-align:center;color:#a9a2b1;font-size:.74rem;margin-bottom:6px}
-.chat-line{display:flex;gap:7px;align-items:flex-end;max-width:96%}.chat-line.out{align-self:flex-end;justify-content:flex-end}
-.chat-mini{display:grid;place-items:center;width:23px;height:23px;background:#30283a;border:1px solid #65507a;border-radius:50%;color:#dfceee;font:600 .68rem Barlow;flex:none}
-.chat-bubble{max-width:100%;padding:10px 13px;border-radius:19px 19px 19px 5px;font-size:1rem;line-height:1.42;color:#f4f1f6;background:#25252c;border:1px solid #ffffff0b;overflow-wrap:anywhere}
-.chat-bubble.out{border-radius:19px 19px 5px 19px;color:#fff;background:linear-gradient(125deg,#684bcd,#8348c2 75%);border:none}
-.chat-composer{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#101014;border-top:1px solid #25232b}.chat-composer span{flex:1;border:1px solid #36323d;border-radius:22px;color:#aaa2b1;padding:8px 13px;font-size:.8rem}
-.chat-foot{text-align:center;padding:8px 10px 10px;color:#b7a6d6;background:#16131c;font-size:.72rem;border-top:1px solid #27212e}
+/* Conversas ilustrativas em formato de tela de celular, identidade gráfica própria. */
+.chat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.chat-card{min-width:0;max-width:390px;width:100%;margin:auto;overflow:hidden;display:flex;flex-direction:column;border:1px solid #49434e;border-radius:25px;background:#08090b;box-shadow:0 15px 36px #000a;align-self:stretch}
+.chat-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:10px 13px;background:#16131b;border-bottom:1px solid #2f2835}
+.chat-topic{font:600 .8rem Barlow;color:#ead49b}.chat-sim{font:600 .68rem Barlow;color:#dcd1ed;border:1px solid #8e72bf90;border-radius:20px;padding:4px 8px;white-space:nowrap}
+.chat-head{display:flex;align-items:center;gap:11px;padding:15px 13px;border-bottom:1px solid #2c2930;background:#101013}
+.person-avatar{--skin:#dc9f73;--hair:#3e261f;--shirt:#7f5fb3;--back:#3c254c;position:relative;display:block;width:44px;height:44px;flex:none;border:2px solid #a989ce;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 25% 20%,#ffffff20,transparent 65%),var(--back)}
+.person-avatar::before{content:"";position:absolute;width:45%;height:53%;left:27.5%;top:18%;background:var(--skin);border-radius:40% 40% 46% 46%;box-shadow:0 -3px 0 2px var(--hair),-2px -1px 0 1px var(--hair);z-index:2}
+.person-avatar::after{content:"";position:absolute;width:80%;height:42%;bottom:-8%;left:10%;border-radius:48% 48% 0 0;background:var(--shirt);z-index:1}
+.person-avatar .eyes{position:absolute;left:39%;top:39%;width:5%;height:5%;z-index:3;border-radius:50%;background:#382923;box-shadow:8px 0 #382923}
+.person-avatar .smile{position:absolute;left:46%;top:53%;width:12%;height:5%;border-bottom:1px solid #925b46;border-radius:50%;z-index:3}
+.person-avatar.p1{--skin:#bd825a;--hair:#3c231b;--shirt:#3a8692;--back:#203b49}.person-avatar.p2{--skin:#e7b38c;--hair:#6b3c26;--shirt:#a55b85;--back:#4c3046}.person-avatar.p3{--skin:#a96140;--hair:#2e211d;--shirt:#718956;--back:#3b4724}.person-avatar.p4{--skin:#e1ae8a;--hair:#241b18;--shirt:#b89a59;--back:#483d26}.person-avatar.p5{--skin:#8d553d;--hair:#1b1618;--shirt:#7761a7;--back:#2c274b}.person-avatar.p6{--skin:#edbd94;--hair:#794b2f;--shirt:#2c8981;--back:#1e3e3a}.person-avatar.p7{--skin:#c78c65;--hair:#47362b;--shirt:#983a59;--back:#442734}
+.person-avatar.mini{width:26px;height:26px;border-width:1px}.person-avatar.mini .eyes{box-shadow:4px 0 #382923}
+.chat-head strong{display:block;line-height:1.25;font-size:1rem;color:#f7f4f9}.chat-head small{display:block;color:#bcb4c4;font-size:.76rem;margin-top:3px}.chat-mark{margin-left:auto;color:#d0b5ef;font:600 .7rem Barlow;white-space:nowrap}
+.chat-body{padding:20px 12px 19px;display:flex;flex-direction:column;align-items:flex-start;gap:9px;justify-content:flex-start;flex:1;min-height:340px;background:#08090b}
+.chat-context{align-self:center;text-align:center;color:#a29da9;font-size:.76rem;margin-bottom:9px}
+.chat-line{display:flex;gap:7px;align-items:flex-end;max-width:95%;min-width:0}.chat-line.out{align-self:flex-end;justify-content:flex-end;max-width:88%}.chat-line.in:not(.last-in){padding-left:33px}
+.chat-bubble{max-width:100%;padding:11px 14px;border-radius:20px 20px 20px 6px;font-size:1rem;line-height:1.4;color:#f3f1f6;background:#25252a;border:1px solid #ffffff0b;overflow-wrap:anywhere}
+.chat-bubble.out{border-radius:20px 20px 6px 20px;color:#fff;background:linear-gradient(145deg,#a125d5,#7244e2 75%);border:none}
+.chat-composer{display:flex;align-items:center;gap:9px;padding:9px 12px;background:#101013;border-top:1px solid #25232b}.chat-composer span{flex:1;border:1px solid #34323c;border-radius:24px;color:#aaa2b1;padding:8px 13px;font-size:.86rem}.chat-composer small{color:#a88bca;font-size:.76rem;white-space:nowrap}
+.chat-foot{text-align:center;padding:8px 10px 11px;color:#cab8e1;background:#17121d;font-size:.73rem;border-top:1px solid #27212e}
+.chat-swipe{display:none;color:var(--mut);font-size:.8rem;margin:0 0 9px}
+.print-gallery{border-top:1px solid var(--line);padding-top:25px;margin-top:30px}
+.print-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.print-title h3{font-size:1.15rem}.print-title p{color:var(--mut);font-size:.88rem;margin:5px 0 0}
+.print-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.print-controls a,.print-controls button{color:var(--g1);background:#16120c;border:1px solid var(--g2);border-radius:10px;padding:10px 13px;font:600 .83rem Barlow;cursor:pointer}.print-controls a{background:var(--gold);color:#20190c}.print-controls a:focus-visible,.print-controls button:focus-visible{outline:2px solid var(--g1);outline-offset:3px}
+.print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.print-card{background:#111;border:1px solid var(--line);border-radius:12px;padding:0;overflow:hidden;cursor:zoom-in;color:var(--tx);text-align:left}
+.print-card img{width:100%;aspect-ratio:9/16;object-fit:contain;background:#080808}.print-card span{display:block;padding:8px;text-align:center;font-size:.8rem;color:var(--g1)}
+.print-state{color:var(--mut);font-size:.88rem;margin-top:12px;line-height:1.5}
+.print-owner-note{font-size:.8rem;color:#dfceaa;line-height:1.5;margin-top:11px;padding:10px 12px;border-left:2px solid var(--g2);background:#c9a24a0e;border-radius:0 10px 10px 0}
+@media(max-width:620px){.chat-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;gap:12px;padding:2px 0 12px;scrollbar-width:thin;scrollbar-color:#997447 #1b160e}.chat-grid .chat-card{flex:0 0 min(92%,350px);margin:0;scroll-snap-align:start}.chat-swipe{display:block}.chat-mark{font-size:.65rem}.reports-grid{grid-template-columns:1fr}}
 #lbx{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.96);display:none;place-items:center;padding:48px 16px 20px}
 #lbx.on{display:grid}#lbx img{max-width:100%;max-height:calc(100dvh - 80px);width:auto;height:auto;object-fit:contain}
 .lb-close{position:absolute;right:18px;top:12px;width:44px;height:44px;border:1px solid var(--g2);border-radius:50%;background:#15120c;color:var(--g1);font-size:27px;cursor:pointer}
-@media(max-width:620px){.reports-grid,.chat-grid{grid-template-columns:1fr}.evo-photo{border-radius:10px}.rl{padding:17px}.evo-caption{font-size:.72rem}.evo-zoom{bottom:5px;right:5px}.cm-nav{gap:6px}.dot{width:19px}}
-@media(min-width:760px){.evo-pair{gap:16px}.evo-photo img{aspect-ratio:4/5}.chat-card{min-height:330px}}
+@media(max-width:620px){.reports-grid{grid-template-columns:1fr}.evo-photo{border-radius:10px}.rl{padding:17px}.evo-caption{font-size:.72rem}.evo-zoom{bottom:5px;right:5px}.cm-nav{gap:6px}.dot{width:19px}}
+@media(min-width:760px){.evo-pair{gap:16px}.evo-photo img{aspect-ratio:4/5}.chat-card{min-height:510px}}
 .ig{display:flex;gap:16px;align-items:center;border:1px solid var(--line);background:var(--card);padding:18px;margin-top:14px}.ig .mono{width:52px;height:52px;border-radius:50%;flex:none}.ig b{display:block}.ig span{font-size:.85rem;color:var(--mut)}
 details{border-bottom:1px solid var(--line);padding:18px 0}summary{list-style:none;cursor:pointer;font-weight:600;display:flex;justify-content:space-between;gap:16px}summary:after{content:"+";color:var(--g2);font-size:1.4rem;line-height:1}details[open] summary:after{content:"–"}details p{color:var(--mut);margin-top:10px}
 .ct{border-bottom:1px solid var(--line);padding:20px 0}.ct small{display:block;color:var(--g2);font:600 .72rem Barlow;letter-spacing:.22em;text-transform:uppercase;margin-bottom:6px}.ct a{display:block;border-bottom:1px solid rgba(235,230,218,.3);width:max-content;margin:4px 0}
@@ -208,7 +226,20 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
   </div>
   <p class="illustrative-note">Exemplos fictícios e ilustrativos. As conversas abaixo são simulações de Direct, não capturas de mensagens reais.</p>
   <div id="rl" class="reports-grid hid" role="tabpanel" aria-labelledby="tab-r"></div>
-  <div id="cv" class="chat-grid" role="tabpanel" aria-labelledby="tab-c"></div>
+  <div id="cv" role="tabpanel" aria-labelledby="tab-c">
+    <p class="chat-swipe">Deslize para ver mais conversas ilustrativas →</p>
+    <div class="chat-grid" id="chat-grid"></div>
+    <div class="print-gallery">
+      <div class="print-title"><div><h3>Prints enviados e autorizados</h3><p>Conversas reais adicionadas à galeria.</p></div></div>
+      <div class="print-controls hid" id="print-controls">
+        <a id="print-add" href="https://github.com/andresalles274-creator/Evolucao-Corporal/upload/novo-site-visual/consultoria/conversas" target="_blank" rel="noopener noreferrer">+ Adicionar print</a>
+        <button id="print-refresh" type="button">↻ Atualizar galeria</button>
+      </div>
+      <p id="print-owner-note" class="print-owner-note hid">Área do responsável. O botão abre o envio de arquivos no GitHub. Envie somente prints com autorização e dados pessoais ocultos: o repositório é público. Depois de confirmar o envio, toque em Atualizar galeria. Se preferir, peça ao ChatGPT para adicionar.</p>
+      <p class="print-state" id="print-state" role="status" aria-live="polite">Carregando os prints...</p>
+      <div class="print-grid" id="print-grid"></div>
+    </div>
+  </div>
   <a class="btn" href="https://www.instagram.com/andre22bodybuilder/">Converse com André no Instagram</a>
 </section>
 
@@ -265,14 +296,14 @@ const RELATOS=[
  {tema:"Acompanhamento",texto:"Registrar minhas fotos e meus treinos me ajuda a enxergar o caminho e manter o foco."}
 ];
 const CONVERSAS=[
- {tema:"Agradecimento",mensagens:[["in","André, passando pra agradecer pela atenção! 🙏"],["in","Ficou muito mais fácil entender meu treino."],["out","Que bom! Qualquer dúvida, me chama. Vamos acompanhar a evolução."]]},
- {tema:"Dúvida sobre exercícios",mensagens:[["in","Coach, tenho uma dúvida sobre a execução do exercício de hoje."],["out","Me conta qual exercício é. Podemos conversar sobre a execução e adaptar se necessário."]]},
- {tema:"Quero começar",mensagens:[["in","Oi! Vi o perfil de vocês. Como funciona a consultoria online?"],["out","A gente começa com uma avaliação da rotina e dos objetivos para montar o treino individualizado."]]},
- {tema:"Rotina corrida",mensagens:[["in","Consigo treinar só três dias na semana. Mesmo assim dá pra fazer acompanhamento?"],["out","Sim, o planejamento considera os dias e o tempo que você tem disponível."]]},
- {tema:"Acesso ao aplicativo",mensagens:[["in","Oi, Silvana! O app já está incluído no plano?"],["out","Sim! Você utiliza o Evolução Corporal para acessar os treinos e registrar seu progresso."]]},
- {tema:"Acompanhamento",mensagens:[["in","Coach, posso enviar minhas fotos para atualizar a evolução?"],["out","Pode, vamos conversar sobre o registro e acompanhar os ajustes necessários."]]},
- {tema:"Planos disponíveis",mensagens:[["in","Boa noite! Vocês têm planos de acompanhamento por mais de um mês?"],["out","Temos opções mensal, trimestral e semestral. Posso te explicar cada uma."]]},
- {tema:"Voltando à academia",mensagens:[["in","Fiquei um tempo sem treinar. Quero voltar mas tô meio perdida."],["out","Vamos começar entendendo sua rotina e experiência, para organizar um retorno adequado."]]}
+ {nome:"Lívia",tema:"Agradecimento",mensagens:[["in","Oi, André! Boa tarde!"],["in","Passando só pra agradecer pela atenção. 🙏"],["out","Boa tarde, Lívia! Que bom ter você focada no treino. Como estão os exercícios?"],["in","Tô conseguindo entender melhor minha rotina. Obrigada por responder minhas dúvidas!"],["out","Conte com a gente. Vamos seguir acompanhando e ajustando quando for preciso."]]},
+ {nome:"Caio",tema:"Dúvida sobre exercícios",mensagens:[["in","Coach, tudo bem?"],["in","No treino de hoje fiquei com dúvida na execução de um exercício. Posso te mandar uma mensagem?"],["out","Claro, Caio! Me explica qual exercício e o que sentiu. Assim conseguimos conversar sobre a execução e avaliar uma adaptação, se necessário."],["in","Beleza, vou te mandar! Valeu mesmo."]]},
+ {nome:"Bruna",tema:"Sobre a consultoria",mensagens:[["in","Olá, boa tarde! Vi o perfil da consultoria."],["in","Vocês são de Juiz de Fora?"],["out","Boa tarde, Bruna! Sim, somos de Juiz de Fora e atendemos também online. Como posso te ajudar?"],["in","Queria saber como funciona o acompanhamento de treino."],["out","Começamos com uma avaliação individual, montamos o planejamento e acompanhamos sua evolução pelo aplicativo."]]},
+ {nome:"Davi",tema:"Rotina corrida",mensagens:[["in","André, trabalho em turnos e só consigo treinar três vezes por semana."],["in","Mesmo assim dá pra começar?"],["out","Dá sim, Davi. A gente considera o tempo que você tem e sua rotina na hora de organizar o planejamento."],["in","Ótimo, então me explica os planos por favor."]]},
+ {nome:"Nina",tema:"Aplicativo",mensagens:[["in","Oi, Silvana! Tenho uma dúvida."],["in","O aplicativo já está incluído na consultoria?"],["out","Oi, Nina! Sim. No Evolução Corporal você encontra seu treino e consegue registrar seu progresso."],["in","Que legal! Assim consigo acompanhar tudo no celular."]]},
+ {nome:"Vitor",tema:"Acompanhamento",mensagens:[["in","Coach, boa noite!"],["in","Queria atualizar minhas fotos pra gente acompanhar a evolução."],["out","Boa noite, Vitor! Pode mandar pelo canal de acompanhamento. Vamos conversar sobre seu registro e os próximos ajustes."],["in","Top! Obrigado pelo suporte."]]},
+ {nome:"Maya",tema:"Planos disponíveis",mensagens:[["in","Oi! Gostaria de saber quanto custa a consultoria."],["out","Olá, Maya! Temos opções mensal, trimestral e semestral, com treino individualizado e acompanhamento."],["in","O trimestral parece uma boa pra mim."],["out","Ótimo! Posso te explicar como funciona a avaliação e o início do acompanhamento."]]},
+ {nome:"Leo",tema:"Voltando à academia",mensagens:[["in","Boa noite, André!"],["in","Fiquei um tempo sem treinar, queria voltar mas tô meio perdido."],["out","Boa noite, Leo! Vamos entender seu histórico e disponibilidade para organizar um retorno adequado à sua rotina."],["in","É exatamente disso que preciso. Como faço pra começar?"]]}
 ];
 
 const B="https://raw.githubusercontent.com/andresalles274-creator/Evolucao-Corporal/main/consultoria/evolucoes/";
@@ -291,7 +322,35 @@ function openPhoto(btn){const img=btn.querySelector("img");returnFocus=btn;lb.qu
 function closePhoto(){lb.classList.remove("on");lb.hidden=true;document.body.style.overflow="";returnFocus?.focus();returnFocus=null}
 track.addEventListener("click",e=>{const btn=e.target.closest(".evo-photo");if(btn)openPhoto(btn)});lb.querySelector("button").onclick=closePhoto;lb.addEventListener("click",e=>{if(e.target===lb)closePhoto()});addEventListener("keydown",e=>{if(!lb.hidden&&(e.key==="Escape"||e.key==="Tab")){e.preventDefault();if(e.key==="Escape")closePhoto();else lb.querySelector("button").focus()}});
 $("#rl").innerHTML=RELATOS.map(r=>`<article class="rl"><div class="rl-top"><span class="rl-category">${r.tema}</span><span class="demo-tag">Relato ilustrativo</span></div><p>${r.texto}</p></article>`).join("");
-$("#cv").innerHTML=CONVERSAS.map(c=>`<article class="chat-card" aria-label="Simulação de Direct: ${c.tema}"><div class="chat-meta"><span class="chat-topic">${c.tema}</span><span class="chat-sim">SIMULAÇÃO</span></div><div class="chat-head"><span class="chat-avatar" aria-hidden="true">C</span><div><strong>Contato ilustrativo</strong><small>Conversa de exemplo</small></div><span class="chat-mark">Instagram Direct</span></div><div class="chat-body"><span class="chat-context">Exemplo de troca de mensagens</span>${c.mensagens.map(([lado,msg])=>`<div class="chat-line ${lado==="out"?"out":""}">${lado==="in"?'<span class="chat-mini" aria-hidden="true">C</span>':""}<p class="chat-bubble ${lado==="out"?"out":""}">${msg}</p></div>`).join("")}</div><div class="chat-composer" aria-hidden="true"><span>Mensagem…</span></div><div class="chat-foot">Exemplo fictício de atendimento · Não é print real</div></article>`).join("");
+function avatar(i,mini=false){return `<span class="person-avatar p${i} ${mini?"mini":""}" aria-hidden="true"><span class="eyes"></span><span class="smile"></span></span>`}
+$("#chat-grid").innerHTML=CONVERSAS.map((c,i)=>`<article class="chat-card" aria-label="Conversa fictícia: ${c.nome} — ${c.tema}"><div class="chat-meta"><span class="chat-topic">${c.tema}</span><span class="chat-sim">SIMULAÇÃO</span></div><div class="chat-head">${avatar(i)}<div><strong>${c.nome}</strong><small>Personagem fictício</small></div><span class="chat-mark">Direct ilustrativo</span></div><div class="chat-body"><span class="chat-context">Exemplo de conversa</span>${c.mensagens.map(([lado,msg],j)=>{const lastIn=lado==="in"&&c.mensagens[j+1]?.[0]!=="in";return `<div class="chat-line ${lado==="out"?"out":"in"} ${lastIn?"last-in":""}">${lastIn?avatar(i,true):""}<p class="chat-bubble ${lado==="out"?"out":""}">${msg}</p></div>`}).join("")}</div><div class="chat-composer" aria-hidden="true"><span>Mensagem…</span><small>Modelo de conversa</small></div><div class="chat-foot">Exemplo fictício de atendimento · Não é print real</div></article>`).join("");
+const previewOwner=location.hostname==="evolucao-corporal-previa-andre.buzzypony128.chatgpt.site"||location.protocol==="file:";
+const printBranch=previewOwner?"novo-site-visual":"main";
+const printGrid=$("#print-grid"),printState=$("#print-state");
+let galleryLoading=false;
+if(previewOwner){$("#print-controls").classList.remove("hid");$("#print-owner-note").classList.remove("hid");}
+async function loadPrints(){
+ if(galleryLoading)return;galleryLoading=true;printState.textContent="Carregando os prints…";$("#print-refresh").disabled=true;
+ try{
+  const endpoint="https://api.github.com/repos/andresalles274-creator/Evolucao-Corporal/contents/consultoria/conversas?ref="+encodeURIComponent(printBranch);
+  const response=await fetch(endpoint,{cache:"no-store",headers:{Accept:"application/vnd.github+json"}});
+  if(response.status===404){printGrid.replaceChildren();printState.textContent="Ainda não há prints autorizados adicionados.";return}
+  if(!response.ok)throw new Error("Galeria indisponível");
+  const files=await response.json();
+  if(!Array.isArray(files))throw new Error("Formato inválido");
+  const pictures=files.filter(f=>f.type==="file"&&/\.(?:png|jpe?g|webp|avif)$/i.test(f.name)&&typeof f.path==="string"&&f.path.startsWith("consultoria/conversas/"));
+  printGrid.replaceChildren();
+  pictures.sort((a,b)=>b.name.localeCompare(a.name)).forEach((f,i)=>{
+   const button=document.createElement("button");button.type="button";button.className="print-card";button.setAttribute("aria-label","Ampliar print autorizado "+(i+1));
+   const img=document.createElement("img");img.loading="lazy";img.alt="Print autorizado de conversa "+(i+1);img.src="https://raw.githubusercontent.com/andresalles274-creator/Evolucao-Corporal/"+encodeURIComponent(printBranch)+"/"+f.path.split("/").map(encodeURIComponent).join("/");
+   const label=document.createElement("span");label.textContent="Toque para ampliar";button.append(img,label);button.addEventListener("click",()=>openPhoto(button));printGrid.append(button);
+  });
+  printState.textContent=pictures.length?pictures.length+" print(s) autorizado(s).":"Ainda não há prints autorizados adicionados.";
+ }catch(e){printState.textContent="Não foi possível carregar a galeria agora."+(previewOwner?" Toque em Atualizar galeria para tentar novamente.":"");}
+ finally{galleryLoading=false;$("#print-refresh").disabled=false;}
+}
+$("#print-refresh").addEventListener("click",loadPrints);loadPrints();
+
 function show(t,focus=false){$("#rl").classList.toggle("hid",t!=="r");$("#cv").classList.toggle("hid",t!=="c");document.querySelectorAll("#tbs button").forEach(b=>{const active=b.dataset.t===t;b.classList.toggle("on",active);b.setAttribute("aria-selected",String(active));b.tabIndex=active?0:-1;if(active&&focus)b.focus()})}
 $("#tbs").addEventListener("click",e=>{const tab=e.target.closest("[data-t]");if(tab)show(tab.dataset.t)});
 $("#tbs").addEventListener("keydown",e=>{const tab=e.target.closest("[data-t]");if(tab&&["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();show(e.key==="Home"?"r":e.key==="End"?"c":tab.dataset.t==="r"?"c":"r",true)}});
