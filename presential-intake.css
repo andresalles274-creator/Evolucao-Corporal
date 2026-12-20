@@ -32,3 +32,17 @@ body.presential-mode .pi-panel .pi-field input,body.presential-mode .pi-panel .p
 body.presential-mode .pi-panel button{background:#252525!important;color:#eee!important;border-color:#555!important}
 body.presential-mode .pi-panel #pi-save,body.presential-mode .pi-panel #pi-new,body.presential-mode .pi-panel #pi-upload button{background:#ffb300!important;color:#111!important;border-color:#ffb300!important}
 body.presential-mode .pi-panel .pi-list .pi-current{background:#302819!important;border-color:#ffb300!important}
+
+/* BodyScan 360: only the new card and its isolated fullscreen presentation. */
+.pi-bodyscan-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin:16px 0 20px;padding:18px;border:1px solid #294659;border-radius:15px;background:radial-gradient(ellipse at 90% 0%,#183349,#0a131d 65%);color:#e9f8ff}
+.pi-bodyscan-copy{min-width:0;flex:1 1 240px}.pi-bodyscan-copy h3{margin:0 0 5px;color:#a3e6ff;font-size:18px}.pi-bodyscan-copy p{margin:0 0 9px;font-size:14px}.pi-bodyscan-status{display:inline-block;color:#9dc8da;font-size:13px;font-weight:650}
+body.presential-mode .pi-panel .pi-bodyscan-open{background:#133447!important;color:#d7f6ff!important;border-color:#407689!important;min-height:48px}
+.pi-bodyscan-dialog{position:fixed;inset:0;margin:0;width:100%;max-width:100%;height:100vh;height:100dvh;max-height:none;border:0;padding:0;background:#05070a;color:#e9f8ff;overflow:hidden;z-index:2147483640;color-scheme:dark}
+.pi-bodyscan-dialog[open]{display:flex;flex-direction:column}.pi-bodyscan-dialog::backdrop{background:#05070a}
+.pi-bodyscan-toolbar{display:flex;flex-shrink:0;align-items:center;justify-content:space-between;gap:10px;padding:max(9px,env(safe-area-inset-top)) 12px 9px;background:#080d15;border-bottom:1px solid #273c4c;color:#a3bfd2}
+.pi-bodyscan-toolbar span{font-size:11px;font-weight:700;text-align:right}
+body.presential-mode .pi-panel .pi-bodyscan-back{background:#13202a!important;border-color:#36526a!important;color:#eaf8ff!important;flex-shrink:0}
+.pi-bodyscan-frame{border:0;width:100%;flex:1 1 auto;min-height:0;background:#05070a}.pi-bodyscan-load{margin:auto;padding:24px;color:#b3d1df;text-align:center}.pi-bodyscan-frame[hidden],.pi-bodyscan-load[hidden]{display:none!important}
+@media(max-width:550px){.pi-bodyscan-open{width:100%}.pi-bodyscan-toolbar span{font-size:10px}}
+
+body:has(.pi-bodyscan-dialog[open]){overflow:hidden}
