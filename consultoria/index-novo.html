@@ -127,11 +127,28 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
  #topo .hero-photo{aspect-ratio:39/50;border-radius:7px}
  #topo .hero-photo img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:73% 50%}
 }
+/* Identidade Evolução Corporal: monograma triangular e faixa fosca. */
+.logo .ec-mark{position:relative;flex:none;width:46px;height:43px;border:0;background:transparent;isolation:isolate;display:grid;place-items:center;color:var(--g1)}
+.logo .ec-mark::before,.logo .ec-mark::after{content:"";position:absolute;clip-path:polygon(50% 0,100% 100%,0 100%);pointer-events:none}
+.logo .ec-mark::before{inset:0;background:linear-gradient(132deg,#98752c,#efd58a 50%,#b08a39);z-index:-2}
+.logo .ec-mark::after{inset:3px 3px 2px;background:#0c0b09;z-index:-1}
+.ec-letters{position:relative;font:700 .82rem Cinzel;line-height:1;transform:translateY(8px);letter-spacing:.01em}
+.strip{background:#101010;background-image:none;color:#edce83;border-block:1px solid #bd9c543d;box-shadow:none}
+@media(prefers-reduced-motion:reduce){.strip span{padding-left:0}}
+/* Fotografia sem moldura: luz ambiente em camada independente, sem editar ou filtrar o arquivo. */
+#topo{padding:calc(68px + env(safe-area-inset-top)) 0 45px;background:radial-gradient(ellipse at 50% 9%,#30231325,transparent 56%),#070707}
+#topo .hero-photo{position:relative;border:0;border-radius:0;background:transparent;box-shadow:none;isolation:isolate}
+#topo .hero-photo::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(7,7,7,.20) 0%,rgba(7,7,7,0) 17%,transparent 88%,rgba(7,7,7,.07) 95%,#070707 100%),radial-gradient(ellipse at 92% 7%,rgba(222,171,86,.12),transparent 35%),radial-gradient(ellipse at 6% 4%,rgba(0,0,0,.18),transparent 36%);z-index:1}
+#topo .hero-photo img{border:0;border-radius:0;filter:none}
+#topo .hero-copy{margin:8px auto 0;padding:0 20px}
+@media(max-width:759px){#topo .hero-photo{width:100%;max-width:none;margin:0;aspect-ratio:39/50;border:0;border-radius:0}#topo .hero-photo img{object-fit:cover;object-position:73% 50%;width:100%;height:100%}}
+@media(min-width:760px){#topo{padding-bottom:60px}#topo .hero-copy{margin-top:12px}}
+@media(max-width:360px){header{padding-inline:12px}.logo{gap:8px}.logo .ec-mark{width:42px;height:39px}.logo b{font-size:.82rem}.logo small{font-size:.51rem;letter-spacing:.12em}.ec-letters{transform:translateY(7px)}}
 </style>
 </head>
 <body>
 <canvas id="fx"></canvas>
-<header><a class="logo" href="#topo"><span class="mono">EC</span><span><b>EVOLUÇÃO CORPORAL</b><small>ANDRÉ SALLES • SILVANA SALLES</small></span></a><button id="mb" aria-label="Abrir menu">MENU <i></i></button><div id="bar"></div></header>
+<header><a class="logo" href="#topo"><span class="mono ec-mark" aria-hidden="true"><span class="ec-letters">EC</span></span><span><b>EVOLUÇÃO CORPORAL</b><small>ANDRÉ SALLES • SILVANA SALLES</small></span></a><button id="mb" aria-label="Abrir menu">MENU <i></i></button><div id="bar"></div></header>
 <nav id="nav"><a href="#metodo">Método</a><a href="#planos">Planos</a><a href="#resultados">Resultados</a><a href="#depoimentos">Relatos</a><a id="nvr" class="hid" href="#relatos">Conversas reais</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/trabalhos">Nossos Trabalhos</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/sugestoes">Sugestões de Refeições</a><a href="#contato">Contato</a></nav>
 
 <main>
@@ -266,7 +283,7 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 </main>
 
 <footer>
-  <div class="logo"><span class="mono">EC</span><span>Evolução Corporal. André Salles • Silvana Salles.</span></div>
+  <div class="logo"><span class="mono ec-mark" aria-hidden="true"><span class="ec-letters">EC</span></span><span>Evolução Corporal. André Salles • Silvana Salles.</span></div>
   <a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/trabalhos">Nossos Trabalhos</a><a href="#parceiros">Parceiros</a>
   <b>TREINO. EVOLUÇÃO. CONSTÂNCIA.</b>
   <p class="legal">© 2026 Evolução Corporal. Os resultados variam de pessoa para pessoa e dependem de dedicação individual. Planos dietéticos individuais devem ser prescritos por nutricionista.</p>
