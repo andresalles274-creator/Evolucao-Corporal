@@ -144,23 +144,112 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 @media(max-width:759px){#topo .hero-photo{width:100%;max-width:none;margin:0;aspect-ratio:39/50;border:0;border-radius:0}#topo .hero-photo img{object-fit:cover;object-position:73% 50%;width:100%;height:100%}}
 @media(min-width:760px){#topo{padding-bottom:60px}#topo .hero-copy{margin-top:12px}}
 @media(max-width:360px){header{padding-inline:12px}.logo{gap:8px}.logo .ec-mark{width:42px;height:39px}.logo b{font-size:.82rem}.logo small{font-size:.51rem;letter-spacing:.12em}.ec-letters{transform:translateY(7px)}}
+/* EC: navegação própria, com marca central e painel lateral. */
+:root{--ec-header-h:66px;--hero-time:6500ms}
+html{scroll-padding-top:calc(76px + env(safe-area-inset-top))}
+header.ec-header{height:calc(var(--ec-header-h) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 13px 0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;background:rgba(15,14,13,.94);border-bottom:1px solid #d6b86b2d;box-shadow:0 5px 18px #0002}
+header.ec-header .ec-brand{grid-column:2;justify-self:center;gap:7px;min-width:0}
+header.ec-header .ec-brand .ec-mark{width:37px;height:35px}
+header.ec-header .ec-brand .ec-letters{font-size:.72rem;transform:translateY(6px)}
+header.ec-header .ec-wordmark{display:flex;flex-direction:column;gap:2px}
+header.ec-header .ec-wordmark b{font:800 1rem/1 Barlow,sans-serif;letter-spacing:.10em;color:#f5ecd8}
+header.ec-header .ec-wordmark small{font:600 .67rem/1 Barlow,sans-serif;letter-spacing:.29em;color:#dcb963}
+header.ec-header #mb{grid-column:1;justify-self:start;display:flex;align-items:center;gap:6px;color:#e4cf9a;border:1px solid #ddba693c;border-radius:14px;background:#1b1915;padding:8px 9px;letter-spacing:0;font:600 .77rem Barlow;cursor:pointer;min-height:38px}
+header.ec-header #mb .menu-grid{display:grid;grid-template-columns:repeat(2,6px);gap:3px}
+header.ec-header #mb .menu-grid i{width:6px;height:6px;display:block;border:0;border-radius:1px;background:#d9b769}
+header.ec-header #mb[aria-expanded=true] .menu-grid i:nth-child(2),header.ec-header #mb[aria-expanded=true] .menu-grid i:nth-child(3){opacity:.4}
+.header-plans{grid-column:3;justify-self:end;color:#1d160a;background:linear-gradient(140deg,#e7c86e,#b68b3c);border-radius:12px;padding:10px 12px;font:700 .84rem Barlow;text-decoration:none;white-space:nowrap}
+#nav-scrim{position:fixed;inset:0;background:#0009;z-index:48;border:0;cursor:pointer;backdrop-filter:blur(3px)}
+#nav-scrim[hidden]{display:none}
+#nav{position:fixed;inset:calc(var(--ec-header-h) + env(safe-area-inset-top)) auto 0 0;width:min(340px,88vw);padding:20px 14px 26px;z-index:49;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;overflow:auto;background:#141310;border-right:1px solid #d6b86b38;box-shadow:12px 0 44px #0008;transform:translateX(-105%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .28s ease,opacity .28s ease,visibility .28s}
+#nav.on{transform:translateX(0);opacity:1;visibility:visible;pointer-events:auto}
+.drawer-brand{padding:8px 10px 18px;color:var(--g1);font:700 1.07rem Barlow;line-height:1.4;border-bottom:1px solid #d6b86b24;margin-bottom:6px}
+.drawer-brand span{display:block;font:400 .82rem Barlow;color:var(--mut);margin-top:4px}
+#nav a{font:600 1.02rem Barlow;color:#e8e0cf;padding:13px 12px;border:0;border-radius:10px;transition:background .15s,color .15s}
+#nav a:hover,#nav a:focus-visible{background:#c9a24a18;color:var(--g1)}
+header.ec-header a:focus-visible,#mb:focus-visible,.hero-controls button:focus-visible{outline:2px solid var(--g1);outline-offset:3px}
+@media(max-width:350px){header.ec-header{padding-inline:10px;gap:5px}.menu-label{display:none}.header-plans{padding:10px}.ec-brand .ec-wordmark b{font-size:.9rem}}
+/* Apresentação cinematográfica: três fotos originais, movimento da câmera e legendas sincronizadas. */
+#topo{padding-top:calc(var(--ec-header-h) + env(safe-area-inset-top));padding-bottom:45px}
+#topo .hero-photo{position:relative;aspect-ratio:1536/1401;overflow:hidden;isolation:isolate}
+#topo .hero-photo::after{z-index:4}
+#topo .hero-frame{position:absolute;inset:0;overflow:hidden;background:#090909;opacity:0;z-index:0;transition:opacity .85s ease;pointer-events:none}
+#topo .hero-frame.is-active{opacity:1;z-index:1}
+#topo .hero-frame img{position:absolute;inset:0;display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:contain;transform:scale(1);border:0;filter:none}
+#topo .hero-portrait::before{content:"";position:absolute;inset:-26px;background:var(--portrait) center/cover;filter:blur(25px) brightness(.30);opacity:.8}
+#topo .hero-frame.is-active img{animation:camera-drift var(--hero-time) ease-out both}
+#topo .hero-couple.is-active img{animation:camera-couple var(--hero-time) ease-out both}
+@keyframes camera-drift{from{transform:scale(1)}to{transform:scale(1.025)}}
+@keyframes camera-couple{from{transform:scale(1)}to{transform:scale(1.015)}}
+#topo .hero-copy{margin:8px auto 0;padding:0 20px;text-align:left}
+.hero-controls{display:flex;align-items:center;gap:6px;margin:4px 0 18px}
+.hero-controls .hero-choice{flex:1;min-width:0;position:relative;overflow:hidden;border:1px solid #b9984b42;border-radius:10px;background:#12100d;color:#d0bda0;padding:10px 4px;font:600 .78rem Barlow;cursor:pointer}
+.hero-controls .hero-choice.is-active{color:#f9deb0;background:#a7893e1b;border-color:#c9a24a99}
+.hero-choice.is-active::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:#e7c86b;transform-origin:left;animation:hero-progress var(--hero-time) linear both}
+@keyframes hero-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#topo.is-paused .hero-choice.is-active::after,#topo.is-paused .hero-frame.is-active img{animation-play-state:paused}
+.hero-toggle{width:38px;height:38px;flex:none;background:#14120e;border:1px solid #b9984b60;color:#e4c76b;border-radius:50%;font:600 1rem Barlow;cursor:pointer;display:grid;place-items:center}
+.hero-caption-area{display:grid;align-items:start}
+#topo .hero-caption{grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(9px);transition:opacity .55s ease,transform .55s ease,visibility .55s;pointer-events:none}
+#topo .hero-caption.is-active{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+#topo .hero-caption h1,#topo .hero-caption h2{font:700 clamp(2rem,7.6vw,3.55rem)/1.12 Cinzel,serif;margin:0}
+#topo .hero-caption .who{margin:0 0 12px;color:#e5c978}
+#topo .hero-caption p{margin-top:12px;color:#cfc9ba;font-size:1rem}
+#topo .hero-copy .btn{margin-top:12px}
+@media(max-width:759px){#topo .hero-photo{aspect-ratio:4/5}#topo .hero-couple img{object-fit:cover;object-position:74% 50%}#topo .hero-portrait img{object-fit:contain}}
+@media(min-width:760px){#topo .hero-photo{max-width:min(950px,calc(73svh * 1536 / 1401))}#topo .hero-copy{max-width:750px;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;text-align:center}#topo .hero-controls,#topo .hero-caption-area{grid-column:1/-1}#topo .hero-caption .who{justify-content:center}}
+/* Faixa contínua em preto fosco, contorno e brilho dourado contidos. */
+.strip{position:relative;margin:0 10px;border:1px solid #c9a24aa1;border-radius:10px;background:#141311;color:#f3d383;padding:14px 0;overflow:hidden;box-shadow:0 0 17px #c9a24a16,inset 0 0 8px #c9a24a0a;font:700 .88rem Barlow;letter-spacing:.17em;white-space:nowrap}
+.strip-track{display:flex;width:max-content;animation:ec-ticker 24s linear infinite;will-change:transform}
+.strip .strip-line{display:block;flex:none;animation:none;padding:0 40px 0 0}
+@keyframes ec-ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.strip:hover .strip-track{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#topo .hero-frame,#topo .hero-caption,#nav{transition:none}#topo .hero-frame.is-active img,.hero-choice.is-active::after,.strip-track{animation:none!important}.strip-track{white-space:normal;width:100%;transform:none}.strip .strip-line{padding:0 15px;flex:1;text-align:center}.strip .strip-line+ .strip-line{display:none}}
 </style>
 </head>
 <body>
 <canvas id="fx"></canvas>
-<header><a class="logo" href="#topo"><span class="mono ec-mark" aria-hidden="true"><span class="ec-letters">EC</span></span><span><b>EVOLUÇÃO CORPORAL</b><small>ANDRÉ SALLES • SILVANA SALLES</small></span></a><button id="mb" aria-label="Abrir menu">MENU <i></i></button><div id="bar"></div></header>
-<nav id="nav"><a href="#metodo">Método</a><a href="#planos">Planos</a><a href="#resultados">Resultados</a><a href="#depoimentos">Relatos</a><a id="nvr" class="hid" href="#relatos">Conversas reais</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/trabalhos">Nossos Trabalhos</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/sugestoes">Sugestões de Refeições</a><a href="#contato">Contato</a></nav>
+<header class="ec-header">
+  <button id="mb" type="button" aria-label="Abrir navegação" aria-expanded="false" aria-controls="nav"><span class="menu-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="menu-label">Menu</span></button>
+  <a class="logo ec-brand" href="#topo" aria-label="Evolução Corporal — início"><span class="mono ec-mark" aria-hidden="true"><span class="ec-letters">EC</span></span><span class="ec-wordmark"><b>EVOLUÇÃO</b><small>CORPORAL</small></span></a>
+  <a class="header-plans" href="#planos">Planos</a>
+</header>
+<button type="button" id="nav-scrim" aria-label="Fechar navegação" hidden></button>
+<nav id="nav" aria-label="Navegação principal" aria-hidden="true" inert><div class="drawer-brand">Evolução Corporal <span>André Salles · Silvana Salles</span></div><a href="#topo">Início</a><a href="#metodo">Método</a><a href="#planos">Planos</a><a href="#resultados">Resultados</a><a href="#depoimentos">Relatos</a><a id="nvr" class="hid" href="#relatos">Conversas reais</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/trabalhos">Nossos Trabalhos</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/sugestoes">Sugestões de Refeições</a><a href="#contato">Contato</a></nav>
 
 <main>
-<section class="pn" id="topo">
-  <figure class="hero-photo"><img src="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/capa-andre-silvana.jpg" alt="André Salles e Silvana Salles" width="1536" height="1401" fetchpriority="high"></figure>
+<section class="pn" id="topo" aria-label="Consultoria Evolução Corporal">
+  <figure class="hero-photo" id="hero-stage">
+    <div class="hero-frame hero-couple is-active" data-scene="0" aria-hidden="false"><img src="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/capa-andre-silvana.jpg" alt="André Salles e Silvana Salles" width="1536" height="1401" fetchpriority="high"></div>
+    <div class="hero-frame hero-portrait" data-scene="1" aria-hidden="true" style="--portrait:url('https://raw.githubusercontent.com/andresalles274-creator/Evolucao-Corporal/main/consultoria/galeria/08-andre-alta-performance.jpg')"><img src="https://raw.githubusercontent.com/andresalles274-creator/Evolucao-Corporal/main/consultoria/galeria/08-andre-alta-performance.jpg" alt="André Salles na academia" width="864" height="1536" decoding="async"></div>
+    <div class="hero-frame hero-portrait" data-scene="2" aria-hidden="true" style="--portrait:url('https://raw.githubusercontent.com/andresalles274-creator/Evolucao-Corporal/main/consultoria/galeria/06-silvana-academia.jpg')"><img src="https://raw.githubusercontent.com/andresalles274-creator/Evolucao-Corporal/main/consultoria/galeria/06-silvana-academia.jpg" alt="Silvana Salles na academia" width="864" height="1536" decoding="async"></div>
+  </figure>
   <div class="hero-copy">
-  <div class="who">André Salles • Silvana Salles</div>
-  <h1>O próximo nível da sua <em>evolução.</em></h1>
-  <p>Treinos personalizados, acompanhamento da evolução e organização da rotina alimentar, com o aplicativo Evolução Corporal.</p>
-  <a class="btn gold" href="https://wa.me/5532988619666?text=Ol%C3%A1%21%20Gostaria%20de%20come%C3%A7ar%20minha%20evolu%C3%A7%C3%A3o.">Quero começar agora</a>
-  <a class="btn" href="#planos">Conhecer os planos</a>
-  <div class="scroll">Role para continuar</div>
+    <div class="hero-controls" id="hero-controls" aria-label="Cenas da apresentação">
+      <button type="button" class="hero-choice is-active" data-hero="0" aria-pressed="true">Equipe</button>
+      <button type="button" class="hero-choice" data-hero="1" aria-pressed="false">Treino</button>
+      <button type="button" class="hero-choice" data-hero="2" aria-pressed="false">Evolução</button>
+      <button type="button" id="hero-toggle" class="hero-toggle" aria-label="Pausar apresentação" title="Pausar apresentação">Ⅱ</button>
+    </div>
+    <div class="hero-caption-area">
+      <div class="hero-caption is-active" data-caption="0" aria-hidden="false">
+        <div class="who">André Salles · Silvana Salles</div>
+        <h1>O próximo nível da sua <em>evolução.</em></h1>
+        <p>Treino personalizado e acompanhamento individualizado para a sua rotina, com o aplicativo Evolução Corporal.</p>
+      </div>
+      <div class="hero-caption" data-caption="1" aria-hidden="true">
+        <div class="who">Treino com propósito</div>
+        <h2>Treine com método. <em>Evolua com direção.</em></h2>
+        <p>Planejamento de exercícios ajustado ao seu objetivo, à experiência e ao tempo que você tem disponível.</p>
+      </div>
+      <div class="hero-caption" data-caption="2" aria-hidden="true">
+        <div class="who">Acompanhamento de perto</div>
+        <h2>Seu progresso, <em>uma etapa de cada vez.</em></h2>
+        <p>Organize treinos, acompanhe seus registros e construa uma rotina com mais constância.</p>
+      </div>
+    </div>
+    <a class="btn gold" href="https://wa.me/5532988619666?text=Ol%C3%A1%21%20Gostaria%20de%20come%C3%A7ar%20minha%20evolu%C3%A7%C3%A3o.">Quero começar agora</a>
+    <a class="btn" href="#planos">Conhecer os planos</a>
   </div>
 </section>
 
@@ -174,7 +263,7 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 </section>
 
 <div class="stats"><div><b>2</b><span>treinadores<br>à sua frente</span></div><div><b>100%</b><span>acompanhamento<br>online</span></div><div><b>APP</b><span>próprio de<br>evolução</span></div></div>
-<div class="strip"><span>Treino ◆ Dieta ◆ Evolução ◆ Acompanhamento online ◆ Treino ◆ Dieta ◆ Evolução ◆ Acompanhamento online</span></div>
+<div class="strip" role="region" aria-label="Treino, alimentação, evolução e acompanhamento online"><div class="strip-track" aria-hidden="true"><span class="strip-line">TREINO ◆ ALIMENTAÇÃO ◆ EVOLUÇÃO ◆ ACOMPANHAMENTO ONLINE ◆ TREINO ◆ ALIMENTAÇÃO ◆ EVOLUÇÃO ◆ ACOMPANHAMENTO ONLINE ◆ </span><span class="strip-line">TREINO ◆ ALIMENTAÇÃO ◆ EVOLUÇÃO ◆ ACOMPANHAMENTO ONLINE ◆ TREINO ◆ ALIMENTAÇÃO ◆ EVOLUÇÃO ◆ ACOMPANHAMENTO ONLINE ◆ </span></div></div>
 
 <section class="rv">
   <h2>Nosso compromisso vai além de uma <em>ficha de treino.</em></h2>
@@ -343,8 +432,17 @@ async function loadPrints(){
 }
 $("#print-refresh").addEventListener("click",loadPrints);loadPrints();
 
-const nav=$("#nav");$("#mb").onclick=()=>nav.classList.toggle("on");nav.onclick=()=>nav.classList.remove("on");
-addEventListener("scroll",()=>{$("#bar").style.width=scrollY/(document.body.scrollHeight-innerHeight)*100+"%"},{passive:true});
+const menu=$("#mb"),nav=$("#nav"),scrim=$("#nav-scrim");
+function setMenu(open,focus=false){nav.classList.toggle("on",open);nav.inert=!open;nav.setAttribute("aria-hidden",String(!open));menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Fechar navegação":"Abrir navegação");scrim.hidden=!open;if(focus){if(open)nav.querySelector("a")?.focus();else menu.focus()}}
+menu.addEventListener("click",()=>setMenu(!nav.classList.contains("on"),true));scrim.addEventListener("click",()=>setMenu(false,true));nav.addEventListener("click",e=>{if(e.target.closest("a"))setMenu(false)});addEventListener("keydown",e=>{if(e.key==="Escape"&&nav.classList.contains("on"))setMenu(false,true)});
+const hero=$("#topo"),frames=[...document.querySelectorAll("[data-scene]")],captions=[...document.querySelectorAll("[data-caption]")],choices=[...document.querySelectorAll("[data-hero]")],toggle=$("#hero-toggle");
+const reduceMotion=matchMedia("(prefers-reduced-motion:reduce)");let heroIndex=0,heroPaused=reduceMotion.matches,heroTimer=0,heroVisible=true;const heroMs=6500;
+function showHero(i){heroIndex=(i+frames.length)%frames.length;frames.forEach((el,n)=>{el.classList.toggle("is-active",n===heroIndex);el.setAttribute("aria-hidden",String(n!==heroIndex))});captions.forEach((el,n)=>{el.classList.toggle("is-active",n===heroIndex);el.setAttribute("aria-hidden",String(n!==heroIndex))});choices.forEach((el,n)=>{el.classList.toggle("is-active",n===heroIndex);el.setAttribute("aria-pressed",String(n===heroIndex))})}
+function scheduleHero(){clearTimeout(heroTimer);if(!heroPaused&&heroVisible&&!document.hidden)heroTimer=setTimeout(()=>{showHero(heroIndex+1);scheduleHero()},heroMs)}
+function updateHeroPause(){hero.classList.toggle("is-paused",heroPaused);toggle.textContent=heroPaused?"▶":"Ⅱ";toggle.setAttribute("aria-label",heroPaused?"Reproduzir apresentação":"Pausar apresentação");toggle.title=heroPaused?"Reproduzir apresentação":"Pausar apresentação";scheduleHero()}
+$("#hero-controls").addEventListener("click",e=>{const button=e.target.closest("[data-hero]");if(button){showHero(+button.dataset.hero);scheduleHero()}});toggle.addEventListener("click",()=>{heroPaused=!heroPaused;updateHeroPause()});document.addEventListener("visibilitychange",scheduleHero);reduceMotion.addEventListener?.("change",e=>{if(e.matches){heroPaused=true;updateHeroPause()}});
+if("IntersectionObserver" in window){const observer=new IntersectionObserver(entries=>{heroVisible=entries[0]?.isIntersecting??true;scheduleHero()},{threshold:0.08});observer.observe(hero)}
+showHero(0);updateHeroPause();
 const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add("in")),{threshold:.08});document.querySelectorAll(".rv").forEach(e=>io.observe(e));
 (()=>{const c=$("#fx"),x=c.getContext("2d");let W,H;const P=Array.from({length:38},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.4,s:Math.random()*.0004+.0001,a:Math.random()}));
 const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight};rs();addEventListener("resize",rs);if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
