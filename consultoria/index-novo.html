@@ -55,23 +55,52 @@ nav a{font:500 1.2rem Cinzel;padding:13px 0;border-bottom:1px solid var(--line);
 .plan.hl{background:var(--gold);border:0}.plan.hl h3,.plan.hl .price,.plan.hl .price small,.plan.hl p,.plan.hl .eq{color:#17110a}
 .tag{position:absolute;top:-12px;left:22px;background:#0b0905;color:var(--g1);border:1px solid var(--g2);font:700 .62rem Barlow;letter-spacing:.2em;padding:5px 12px;text-transform:uppercase}
 .note{font-size:.8rem;color:var(--mut);margin-top:16px}
-.cm-track{display:flex;overflow:hidden}
-.cm-slide{flex:0 0 100%;padding:0 2px}
-.cmp{position:relative;aspect-ratio:3/4;max-width:460px;margin:auto;overflow:hidden;border:1px solid var(--g2);background:#000;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(201,162,74,.12);touch-action:pan-y;--p:50%}
-.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
-.cmp .bf{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
-.cmp .hd{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:var(--gold);transform:translateX(-1px);pointer-events:none}
-.cmp .hd:after{content:"◀ ▶";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#0b0905;color:var(--g1);border:1px solid var(--g2);border-radius:50%;width:48px;height:48px;display:grid;place-items:center;font-size:.55rem;letter-spacing:2px;box-shadow:0 0 24px rgba(201,162,74,.55);white-space:nowrap}
-.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
-.cmp .tg{position:absolute;top:12px;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);color:var(--g1);border:1px solid var(--line);font:700 .66rem Barlow;letter-spacing:.2em;padding:5px 11px;pointer-events:none}.tg.l{left:12px}.tg.r{right:12px}
-.cm-cap{text-align:center;margin-top:16px;font:600 .9rem Cinzel;color:var(--g1)}.cm-cap small{display:block;font:400 .78rem Barlow;color:var(--mut);margin-top:2px}
-.cm-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:18px}
-.cm-nav button{width:46px;height:46px;border:1px solid var(--g2);background:var(--glass);color:var(--g1);font-size:1.1rem;cursor:pointer}
-.dots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:200px}.dots i{width:9px;height:9px;border-radius:50%;background:rgba(201,162,74,.28);cursor:pointer}.dots i.on{background:var(--g1);box-shadow:0 0 10px var(--g2)}
-.tbs{display:flex;gap:8px;margin:18px 0}.tbs button{flex:1;background:none;border:1px solid var(--line);color:var(--mut);font:600 .78rem Barlow;letter-spacing:.14em;padding:13px;text-transform:uppercase;cursor:pointer}.tbs button.on{background:var(--gold);color:#16110a;border-color:transparent}
-.rl{border:1px solid var(--line);background:var(--card);padding:24px 22px;margin-top:14px;position:relative}.rl:before{content:"“";position:absolute;top:6px;left:16px;font:italic 3.6rem 'Playfair Display';color:var(--g2);line-height:1}.rl p{padding-top:26px}.rl small{display:block;margin-top:12px;color:var(--g2);font-size:.8rem}
-.pr2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pr2 figure{border:1px solid var(--line);padding:5px;background:var(--card);cursor:zoom-in}.pr2 img{width:100%;height:auto}
-#lbx{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.94);display:none;place-items:center;padding:20px}#lbx.on{display:grid}#lbx img{max-height:88vh;border:1px solid var(--g2)}
+/* Evoluções: comparação lado a lado, com fotografia integral e ampliação. */
+.cm-wrap{max-width:780px;margin:24px auto 0}
+.cm-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-inline:contain}
+.cm-track::-webkit-scrollbar{display:none}
+.cm-slide{flex:0 0 100%;min-width:0;padding:2px;scroll-snap-align:start}
+.evolution-card{padding:clamp(12px,3vw,26px);background:linear-gradient(145deg,rgba(201,162,74,.13),rgba(255,255,255,.025) 42%,#0e0c09);border:1px solid rgba(201,162,74,.4);border-radius:22px;box-shadow:inset 0 1px 0 rgba(243,217,139,.12)}
+.evo-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.evo-avatar{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#332713,#111);border:1px solid var(--g2);font:700 1.2rem Cinzel;color:var(--g1);flex:none}
+.evo-head h3{font-size:1.1rem;margin:0 0 4px;color:var(--tx)}.evo-head p{color:var(--mut);font-size:.84rem;line-height:1.3}
+.evo-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.evo-photo{position:relative;min-width:0;display:block;width:100%;padding:0;background:#0a0908;border:1px solid rgba(201,162,74,.28);border-radius:14px;overflow:hidden;cursor:zoom-in;text-align:left;color:var(--tx)}
+.evo-photo img{width:100%;height:100%;aspect-ratio:3/4;object-fit:contain;display:block;background:#080807}
+.evo-photo:focus-visible,.cm-nav button:focus-visible,.tbs button:focus-visible,.dot:focus-visible,.lb-close:focus-visible{outline:2px solid var(--g1);outline-offset:3px}
+.evo-label{display:block;background:#1b1710;padding:8px;text-align:center;font:600 .72rem Barlow;letter-spacing:.12em;text-transform:uppercase;color:#ded6c6}
+.evo-photo.after .evo-label{background:linear-gradient(120deg,#ae8c40,#f3d98b);color:#211b0c}
+.evo-zoom{position:absolute;right:7px;bottom:7px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid #e4c47777;background:#0c0a08d9;color:var(--g1);font-size:18px;line-height:1}
+.evo-caption{display:flex;justify-content:space-between;gap:8px;margin-top:14px;font-size:.78rem;color:var(--mut)}
+.cm-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.cm-nav>button{width:44px;height:44px;flex:none;border:1px solid var(--g2);border-radius:50%;background:#1a150d;color:var(--g1);font-size:1.3rem;cursor:pointer}
+.cm-nav>button:disabled{opacity:.3;cursor:default}
+.cm-progress{display:grid;gap:4px;justify-items:center}.cm-cap{font-size:.8rem;color:var(--mut)}
+.dots{display:flex;gap:2px;justify-content:center;flex-wrap:wrap}
+.dot{width:21px;height:26px;display:grid;place-items:center;border:0;background:none;cursor:pointer;padding:0}.dot::after{content:"";width:7px;height:7px;border-radius:50%;background:#665737}.dot[aria-current=true]::after{width:15px;border-radius:8px;background:var(--g1)}
+/* Exemplos ilustrativos: sem perfis, prints ou alegações reais inventadas. */
+#relatos{padding-top:52px}
+.tbs{display:flex;gap:4px;padding:4px;background:#15110a;border:1px solid var(--line);border-radius:14px;margin:22px 0}
+.tbs button{flex:1;min-width:0;background:transparent;border:0;border-radius:10px;color:#d1c6ae;font:600 .92rem/1.25 Barlow;padding:13px 7px;cursor:pointer}.tbs button.on{background:var(--gold);color:#17110a;box-shadow:0 4px 20px #b9923b30}
+.illustrative-note{font-size:.86rem;color:#e0d1ac;line-height:1.5;margin:0 0 20px;padding:13px 15px;background:#c9a24a10;border-left:2px solid var(--g2);border-radius:0 10px 10px 0}
+.reports-grid,.chat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.rl{min-width:0;border:1px solid rgba(201,162,74,.28);border-radius:17px;background:linear-gradient(145deg,#211a10,#12100d 56%,#0b0b0b);padding:22px;display:flex;flex-direction:column;gap:12px}
+.rl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.rl-category{color:var(--g1);font:600 .73rem Barlow;letter-spacing:.08em;text-transform:uppercase}
+.demo-tag{display:inline-flex;align-items:center;font:600 .72rem Barlow;background:#c9a24a12;border:1px solid #c9a24a45;border-radius:20px;padding:4px 9px;color:#e9cd89}
+.rl p{font:500 1.05rem/1.6 Barlow;color:var(--tx)}.rl p::before{content:"“";color:var(--g2);font-family:'Playfair Display',serif;font-size:1.55em;line-height:0;vertical-align:-.13em;margin-right:3px}.rl p::after{content:"”";color:var(--g2)}
+.chat-card{min-width:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid #594a2f;border-radius:18px;background:linear-gradient(155deg,#201b13 0%,#111 35%,#0b0b0b 100%);box-shadow:0 10px 30px #0004}
+.chat-head{display:flex;align-items:center;gap:10px;padding:15px;border-bottom:1px solid #dcb95925;background:#1b1710}
+.chat-avatar{width:40px;height:40px;flex:none;border:1px solid #b999543f;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#4e3a21,#1a130c);color:var(--g1);font:700 .88rem Cinzel}
+.chat-head strong{display:block;line-height:1.25;font-size:.94rem;color:#f7efd9}.chat-head small{display:block;color:#d5c4a1;font-size:.72rem;margin-top:4px}
+.chat-body{padding:16px 13px;display:flex;flex-direction:column;align-items:flex-start;gap:9px;flex:1}
+.chat-bubble{max-width:89%;padding:10px 13px;border-radius:14px 14px 14px 4px;font-size:.94rem;line-height:1.42;color:#eee6db;background:#27231e;border:1px solid #ffffff0c;overflow-wrap:anywhere}
+.chat-bubble.out{align-self:flex-end;border-radius:14px 14px 4px 14px;color:#1a150a;background:linear-gradient(130deg,#e6ca7d,#c5a04a);border:none}
+.chat-foot{padding:9px 14px 12px;font-size:.72rem;color:#b9ab90;border-top:1px solid #ffffff09}
+#lbx{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.96);display:none;place-items:center;padding:48px 16px 20px}
+#lbx.on{display:grid}#lbx img{max-width:100%;max-height:calc(100dvh - 80px);width:auto;height:auto;object-fit:contain}
+.lb-close{position:absolute;right:18px;top:12px;width:44px;height:44px;border:1px solid var(--g2);border-radius:50%;background:#15120c;color:var(--g1);font-size:27px;cursor:pointer}
+@media(max-width:620px){.reports-grid,.chat-grid{grid-template-columns:1fr}.evo-photo{border-radius:10px}.rl{padding:17px}.evo-caption{font-size:.72rem}.evo-zoom{bottom:5px;right:5px}.cm-nav{gap:6px}.dot{width:19px}}
+@media(min-width:760px){.evo-pair{gap:16px}.evo-photo img{aspect-ratio:4/5}.chat-card{min-height:245px}}
 .ig{display:flex;gap:16px;align-items:center;border:1px solid var(--line);background:var(--card);padding:18px;margin-top:14px}.ig .mono{width:52px;height:52px;border-radius:50%;flex:none}.ig b{display:block}.ig span{font-size:.85rem;color:var(--mut)}
 details{border-bottom:1px solid var(--line);padding:18px 0}summary{list-style:none;cursor:pointer;font-weight:600;display:flex;justify-content:space-between;gap:16px}summary:after{content:"+";color:var(--g2);font-size:1.4rem;line-height:1}details[open] summary:after{content:"–"}details p{color:var(--mut);margin-top:10px}
 .ct{border-bottom:1px solid var(--line);padding:20px 0}.ct small{display:block;color:var(--g2);font:600 .72rem Barlow;letter-spacing:.22em;text-transform:uppercase;margin-bottom:6px}.ct a{display:block;border-bottom:1px solid rgba(235,230,218,.3);width:max-content;margin:4px 0}
@@ -86,7 +115,7 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 <body>
 <canvas id="fx"></canvas>
 <header><a class="logo" href="#topo"><span class="mono">EC</span><span><b>EVOLUÇÃO CORPORAL</b><small>ANDRÉ SALLES • SILVANA SALLES</small></span></a><button id="mb" aria-label="Abrir menu">MENU <i></i></button><div id="bar"></div></header>
-<nav id="nav"><a href="#metodo">Método</a><a href="#planos">Planos</a><a href="#resultados">Resultados</a><a id="nvr" class="hid" href="#relatos">Relatos</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/trabalhos">Nossos Trabalhos</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/sugestoes">Sugestões de Refeições</a><a href="#contato">Contato</a></nav>
+<nav id="nav"><a href="#metodo">Método</a><a href="#planos">Planos</a><a href="#resultados">Resultados</a><a id="nvr" href="#relatos">Relatos e conversas</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/trabalhos">Nossos Trabalhos</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/sugestoes">Sugestões de Refeições</a><a href="#contato">Contato</a></nav>
 
 <main>
 <section class="pn" id="topo" style="--img:url(https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/capa-andre-silvana.jpg)">
@@ -151,24 +180,29 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 </section>
 
 <section id="resultados" class="rv">
-  <span class="lb">Transformações reais</span>
-  <h2>Antes e <em>depois</em></h2>
-  <p class="mut" style="margin-bottom:22px">Arraste a linha dourada sobre a foto para comparar o antes e o depois.</p>
-  <div class="cm-wrap"><div class="cm-track" id="ct"></div>
-    <div class="cm-cap" id="cc"></div>
-    <div class="cm-nav"><button id="pv" aria-label="Anterior">◀</button><div class="dots" id="dt"></div><button id="nx" aria-label="Próximo">▶</button></div>
+  <span class="lb">Galeria de evoluções</span>
+  <h2>Antes e <em>depois.</em></h2>
+  <p class="mut">Compare lado a lado. Deslize para ver outras evoluções ou toque na foto para ampliar.</p>
+  <div class="cm-wrap">
+    <div class="cm-track" id="ct" aria-label="Galeria de antes e depois" tabindex="0"></div>
+    <div class="cm-nav"><button id="pv" type="button" aria-label="Evolução anterior">‹</button><div class="cm-progress"><div class="cm-cap" id="cc" aria-live="polite"></div><div class="dots" id="dt" aria-label="Escolher evolução"></div></div><button id="nx" type="button" aria-label="Próxima evolução">›</button></div>
   </div>
   <a class="btn gold" href="https://wa.me/5532988619666?text=Ol%C3%A1%21%20Quero%20come%C3%A7ar%20minha%20evolu%C3%A7%C3%A3o.">Quero começar minha evolução</a>
-  <p class="note">Imagens de resultados individuais, sem garantia de resultados iguais.</p>
+  <p class="note">Resultados individuais. As fotos são exibidas sem alterações no físico. Resultados variam de pessoa para pessoa.</p>
 </section>
 
-<!-- Oculta até existir conteúdo REAL em RELATOS ou CONVERSAS (veja o script no fim do arquivo) -->
-<section id="relatos" class="rv hid">
-  <span class="lb">A voz dos nossos alunos</span>
-  <h2>Quem vive a evolução, <em>conta.</em></h2>
-  <div class="tbs" id="tbs"><button data-t="r" class="on">Relatos</button><button data-t="c">Conversas</button></div>
-  <div id="rl"></div><div id="cv" class="pr2 hid"></div>
-  <p class="note">Mensagens publicadas com autorização dos alunos.</p>
+<section id="relatos" class="rv">
+  <span class="lb">Acompanhamento de perto</span>
+  <h2>Uma conversa pode mudar <em>o seu começo.</em></h2>
+  <p class="mut">Conheça situações de acompanhamento, apoio e dúvidas sobre a consultoria.</p>
+  <div class="tbs" id="tbs" role="tablist" aria-label="Exemplos de atendimento">
+    <button type="button" id="tab-r" data-t="r" role="tab" aria-controls="rl" aria-selected="true" class="on">Relatos</button>
+    <button type="button" id="tab-c" data-t="c" role="tab" aria-controls="cv" aria-selected="false" tabindex="-1">Conversas no Instagram</button>
+  </div>
+  <p class="illustrative-note">Exemplos fictícios e ilustrativos. Não são depoimentos nem mensagens reais de alunos.</p>
+  <div id="rl" class="reports-grid" role="tabpanel" aria-labelledby="tab-r"></div>
+  <div id="cv" class="chat-grid hid" role="tabpanel" aria-labelledby="tab-c"></div>
+  <a class="btn" href="https://www.instagram.com/andre22bodybuilder/">Converse com André no Instagram</a>
 </section>
 
 <section class="rv">
@@ -213,33 +247,47 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 </footer>
 
 <a class="wa" href="https://wa.me/5532988619666?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20mais%20sobre%20a%20consultoria%20Evolu%C3%A7%C3%A3o%20Corporal." aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.3z"/></svg></a>
-<div id="lbx"><img alt="Imagem ampliada"></div>
+<div id="lbx" role="dialog" aria-modal="true" aria-label="Foto ampliada" hidden><button type="button" class="lb-close" aria-label="Fechar foto">×</button><img alt="Imagem ampliada"></div>
 
 <script>
-/* ===== CONTEÚDO REAL: preencha só com mensagens autorizadas pelos alunos =====
-   RELATOS:   {texto:"mensagem do aluno", autor:"Nome, mês/ano"}
-   CONVERSAS: "https://.../print-da-conversa.jpg"  (prints reais, com autorização)
-   Enquanto os dois estiverem vazios, a seção inteira fica oculta. */
-const RELATOS=[];
-const CONVERSAS=[];
+/* Exemplos de layout — substituir por mensagens reais somente com autorização. */
+const RELATOS=[
+ {tema:"Rotina e constância",texto:"Com um treino organizado, consigo encaixar a academia na minha rotina sem ficar perdida sobre o que fazer."},
+ {tema:"Orientação",texto:"Ter alguém para conversar sobre minhas dúvidas faz toda a diferença na hora de seguir o planejamento."},
+ {tema:"Treino personalizado",texto:"Gosto de saber o motivo de cada exercício e de ter um treino pensado para a minha realidade."},
+ {tema:"Acompanhamento",texto:"Registrar minhas fotos e meus treinos me ajuda a enxergar o caminho e manter o foco."}
+];
+const CONVERSAS=[
+ {tema:"Agradecimento",mensagens:[["in","André, passando pra agradecer pela atenção! 🙏"],["in","Ficou muito mais fácil entender meu treino."],["out","Que bom! Qualquer dúvida, me chama. Vamos acompanhar a evolução."]]},
+ {tema:"Dúvida sobre exercícios",mensagens:[["in","Coach, tenho uma dúvida sobre a execução do exercício de hoje."],["out","Me conta qual exercício é. Podemos conversar sobre a execução e adaptar se necessário."]]},
+ {tema:"Quero começar",mensagens:[["in","Oi! Vi o perfil de vocês. Como funciona a consultoria online?"],["out","A gente começa com uma avaliação da rotina e dos objetivos para montar o treino individualizado."]]},
+ {tema:"Rotina corrida",mensagens:[["in","Consigo treinar só três dias na semana. Mesmo assim dá pra fazer acompanhamento?"],["out","Sim, o planejamento considera os dias e o tempo que você tem disponível."]]},
+ {tema:"Acesso ao aplicativo",mensagens:[["in","Oi, Silvana! O app já está incluído no plano?"],["out","Sim! Você utiliza o Evolução Corporal para acessar os treinos e registrar seu progresso."]]},
+ {tema:"Acompanhamento",mensagens:[["in","Coach, posso enviar minhas fotos para atualizar a evolução?"],["out","Pode, vamos conversar sobre o registro e acompanhar os ajustes necessários."]]},
+ {tema:"Planos disponíveis",mensagens:[["in","Boa noite! Vocês têm planos de acompanhamento por mais de um mês?"],["out","Temos opções mensal, trimestral e semestral. Posso te explicar cada uma."]]},
+ {tema:"Voltando à academia",mensagens:[["in","Fiquei um tempo sem treinar. Quero voltar mas tô meio perdida."],["out","Vamos começar entendendo sua rotina e experiência, para organizar um retorno adequado."]]}
+];
 
 const B="https://raw.githubusercontent.com/andresalles274-creator/Evolucao-Corporal/main/consultoria/evolucoes/";
 const S=[["Igor","Costas","aluno-01/01-costas-antes.jpg","aluno-01/02-costas-depois.jpg"],["Igor","Frente","aluno-01/03-frente-antes.jpg","aluno-01/04-frente-depois.jpg"],["Igor","Pernas e shape","aluno-01/06-pernas-antes.jpg","aluno-01/05-pernas-depois.jpg"],["Silvana","Da praia à academia","aluno-02/antes-praia.jpg","aluno-02/depois-academia.jpg"],["Rafaela","Última atualização","aluno-03/ultima-antes.jpg","aluno-03/ultima-depois.jpg"],["Rafaela","Frente","aluno-03/antes-frente-original.jpg","aluno-03/intermediaria-frente.jpg"],["Rafaela","Lateral","aluno-03/antes-lateral-original.jpg","aluno-03/intermediaria-lateral.jpg"],["André","Evolução no fisiculturismo","aluno-04/antes.jpg","aluno-04/depois.jpg"]];
-const $=s=>document.querySelector(s),lb=$("#lbx");let cur=0;
-$("#ct").innerHTML=S.map(([n,t,a,d])=>`<div class="cm-slide"><div class="cmp"><img src="${B+d}" alt="${n}, depois" loading="lazy" draggable="false"><img class="bf" src="${B+a}" alt="${n}, antes" loading="lazy" draggable="false"><span class="tg l">ANTES</span><span class="tg r">DEPOIS</span><div class="hd"></div><input type="range" min="0" max="100" value="50" aria-label="Comparar antes e depois de ${n}"></div></div>`).join("");
-document.querySelectorAll(".cmp input").forEach(i=>i.addEventListener("input",()=>i.parentElement.style.setProperty("--p",i.value+"%")));
-$("#dt").innerHTML=S.map((_,i)=>`<i data-i="${i}"></i>`).join("");
-function go(i){cur=(i+S.length)%S.length;const t=$("#ct");t.scrollTo({left:cur*t.clientWidth,behavior:"smooth"});upd()}
-function upd(){$("#cc").innerHTML=`${S[cur][0]}<small>${S[cur][1]} • ${cur+1} de ${S.length}</small>`;[...$("#dt").children].forEach((d,k)=>d.classList.toggle("on",k==cur))}
-$("#pv").onclick=()=>go(cur-1);$("#nx").onclick=()=>go(cur+1);$("#dt").onclick=e=>e.target.dataset.i&&go(+e.target.dataset.i);
-addEventListener("resize",()=>{const t=$("#ct");t.scrollLeft=cur*t.clientWidth});upd();
-function show(t){$("#rl").classList.toggle("hid",t!="r");$("#cv").classList.toggle("hid",t!="c");document.querySelectorAll("#tbs button").forEach(b=>b.classList.toggle("on",b.dataset.t==t))}
-if(RELATOS.length||CONVERSAS.length){$("#relatos").classList.remove("hid");$("#nvr").classList.remove("hid");
- $("#rl").innerHTML=RELATOS.map(r=>`<div class="rl"><p>${r.texto}</p><small>${r.autor}</small></div>`).join("");
- $("#cv").innerHTML=CONVERSAS.map(u=>`<figure><img loading="lazy" src="${u}" alt="Mensagem de aluno"></figure>`).join("");
- if(!RELATOS.length){$("#tbs button[data-t=r]").classList.add("hid");show("c")}if(!CONVERSAS.length)$("#tbs button[data-t=c]").classList.add("hid")}
-$("#tbs").onclick=e=>e.target.dataset.t&&show(e.target.dataset.t);
-$("#cv").onclick=e=>{const i=e.target.closest("img");if(i){lb.querySelector("img").src=i.src;lb.classList.add("on")}};lb.onclick=()=>lb.classList.remove("on");
+const $=s=>document.querySelector(s),lb=$("#lbx"),track=$("#ct");let cur=0,returnFocus=null,scrollFrame=0;
+const images=(n,a,d)=>[["Antes",a],["Depois",d]].map(([label,url])=>`<button type="button" class="evo-photo ${label==="Depois"?"after":""}" aria-label="Ampliar foto de ${n}: ${label}"><span class="evo-label">${label}</span><img src="${B+url}" alt="${n} — ${label.toLowerCase()}" loading="lazy" draggable="false"><span class="evo-zoom" aria-hidden="true">+</span></button>`).join("");
+track.innerHTML=S.map(([n,t,a,d])=>`<article class="cm-slide"><div class="evolution-card"><div class="evo-head"><span class="evo-avatar" aria-hidden="true">${n.slice(0,1)}</span><div><h3>${n}</h3><p>${t}</p></div></div><div class="evo-pair">${images(n,a,d)}</div><div class="evo-caption"><span>Comparação fotográfica</span><span>Toque para ampliar</span></div></div></article>`).join("");
+$("#dt").innerHTML=S.map((_,i)=>`<button type="button" class="dot" data-i="${i}" aria-label="Ver evolução de ${S[i][0]} — ${S[i][1]}"></button>`).join("");
+function upd(i){cur=Math.max(0,Math.min(S.length-1,i));$("#cc").textContent=`${cur+1} de ${S.length}`;[...$("#dt").children].forEach((d,k)=>d.setAttribute("aria-current",String(k===cur)));$("#pv").disabled=cur===0;$("#nx").disabled=cur===S.length-1}
+function go(i){i=Math.max(0,Math.min(S.length-1,i));track.scrollTo({left:i*track.clientWidth,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});upd(i)}
+track.addEventListener("scroll",()=>{cancelAnimationFrame(scrollFrame);scrollFrame=requestAnimationFrame(()=>upd(Math.round(track.scrollLeft/track.clientWidth)))},{passive:true});
+$("#pv").onclick=()=>go(cur-1);$("#nx").onclick=()=>go(cur+1);$("#dt").addEventListener("click",e=>{const button=e.target.closest("[data-i]");if(button)go(+button.dataset.i)});
+track.addEventListener("keydown",e=>{if(e.target!==track)return;if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();go(cur+(e.key==="ArrowRight"?1:-1))}});
+addEventListener("resize",()=>{track.scrollLeft=cur*track.clientWidth});upd(0);
+function openPhoto(btn){const img=btn.querySelector("img");returnFocus=btn;lb.querySelector("img").src=img.src;lb.querySelector("img").alt=img.alt;lb.hidden=false;lb.classList.add("on");document.body.style.overflow="hidden";lb.querySelector("button").focus()}
+function closePhoto(){lb.classList.remove("on");lb.hidden=true;document.body.style.overflow="";returnFocus?.focus();returnFocus=null}
+track.addEventListener("click",e=>{const btn=e.target.closest(".evo-photo");if(btn)openPhoto(btn)});lb.querySelector("button").onclick=closePhoto;lb.addEventListener("click",e=>{if(e.target===lb)closePhoto()});addEventListener("keydown",e=>{if(!lb.hidden&&(e.key==="Escape"||e.key==="Tab")){e.preventDefault();if(e.key==="Escape")closePhoto();else lb.querySelector("button").focus()}});
+$("#rl").innerHTML=RELATOS.map(r=>`<article class="rl"><div class="rl-top"><span class="rl-category">${r.tema}</span><span class="demo-tag">Relato ilustrativo</span></div><p>${r.texto}</p></article>`).join("");
+$("#cv").innerHTML=CONVERSAS.map(c=>`<article class="chat-card"><div class="chat-head"><span class="chat-avatar" aria-hidden="true">EC</span><div><strong>${c.tema}</strong><small>Instagram · Simulação de conversa</small></div></div><div class="chat-body">${c.mensagens.map(([lado,msg])=>`<p class="chat-bubble ${lado==="out"?"out":""}">${msg}</p>`).join("")}</div><div class="chat-foot">Exemplo fictício de atendimento</div></article>`).join("");
+function show(t,focus=false){$("#rl").classList.toggle("hid",t!=="r");$("#cv").classList.toggle("hid",t!=="c");document.querySelectorAll("#tbs button").forEach(b=>{const active=b.dataset.t===t;b.classList.toggle("on",active);b.setAttribute("aria-selected",String(active));b.tabIndex=active?0:-1;if(active&&focus)b.focus()})}
+$("#tbs").addEventListener("click",e=>{const tab=e.target.closest("[data-t]");if(tab)show(tab.dataset.t)});
+$("#tbs").addEventListener("keydown",e=>{const tab=e.target.closest("[data-t]");if(tab&&["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();show(e.key==="Home"?"r":e.key==="End"?"c":tab.dataset.t==="r"?"c":"r",true)}});
 const nav=$("#nav");$("#mb").onclick=()=>nav.classList.toggle("on");nav.onclick=()=>nav.classList.remove("on");
 addEventListener("scroll",()=>{$("#bar").style.width=scrollY/(document.body.scrollHeight-innerHeight)*100+"%"},{passive:true});
 const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add("in")),{threshold:.08});document.querySelectorAll(".rv").forEach(e=>io.observe(e));
