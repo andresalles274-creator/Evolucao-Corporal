@@ -78,6 +78,14 @@ nav a{font:500 1.2rem Cinzel;padding:13px 0;border-bottom:1px solid var(--line);
 .cm-progress{display:grid;gap:4px;justify-items:center}.cm-cap{font-size:.8rem;color:var(--mut)}
 .dots{display:flex;gap:2px;justify-content:center;flex-wrap:wrap}
 .dot{width:21px;height:26px;display:grid;place-items:center;border:0;background:none;cursor:pointer;padding:0}.dot::after{content:"";width:7px;height:7px;border-radius:50%;background:#665737}.dot[aria-current=true]::after{width:15px;border-radius:8px;background:var(--g1)}
+/* Relatos escritos ilustrativos — não são mensagens reais. */
+.reports-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:24px}
+.illustrative-note{font-size:.86rem;color:#e0d1ac;line-height:1.5;margin:0 0 16px;padding:12px 14px;background:#c9a24a10;border-left:2px solid var(--g2);border-radius:0 10px 10px 0}
+.rl{min-width:0;border:1px solid rgba(201,162,74,.28);border-radius:17px;background:linear-gradient(145deg,#211a10,#12100d 56%,#0b0b0b);padding:22px;display:flex;flex-direction:column;gap:12px}
+.rl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.rl-category{color:var(--g1);font:600 .73rem Barlow;letter-spacing:.08em;text-transform:uppercase}
+.demo-tag{display:inline-flex;align-items:center;font:600 .72rem Barlow;background:#c9a24a12;border:1px solid #c9a24a45;border-radius:20px;padding:4px 9px;color:#e9cd89}
+.rl p{font:500 1.05rem/1.6 Barlow;color:var(--tx)}.rl p::before{content:"“";color:var(--g2);font-family:'Playfair Display',serif;font-size:1.55em;line-height:0;vertical-align:-.13em;margin-right:3px}.rl p::after{content:"”";color:var(--g2)}
+@media(max-width:620px){.reports-grid{grid-template-columns:1fr}.rl{padding:17px}}
 /* Galeria exclusiva de prints autorizados. */
 #relatos{padding-top:52px}
 .print-gallery{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#19150e,#0e0d0b 65%);padding:clamp(15px,3vw,26px);margin-top:24px}
@@ -104,7 +112,7 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 .rv{opacity:0;transform:translateY(22px);transition:.7s}.rv.in{opacity:1;transform:none}.hid{display:none!important}
 @media(min-width:760px){.fr{grid-template-columns:1fr 1fr}.plans{display:grid;grid-template-columns:1fr 1fr;gap:16px}.plans .plan{margin:16px 0 0}.pn{padding-inline:8vw}.pn>*{margin-inline:0}}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.strip span,.btn.gold:after{animation:none}}
-/* Foto do casal: imagem integral, sem recorte ou sobreposição. */
+/* Foto original do casal, sem reconstrução ou alteração dos pixels. */
 #topo{min-height:0;padding:calc(76px + env(safe-area-inset-top)) 10px 45px;background:radial-gradient(ellipse at 50% 14%,#c9a24a16,transparent 65%),var(--bg);justify-content:flex-start;gap:0}
 #topo::before{display:none}
 #topo .hero-photo{width:100%;max-width:950px;margin:0 auto;overflow:hidden;border:1px solid #c9a24a40;border-radius:12px;background:#0b0906}
@@ -113,12 +121,18 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 #topo .hero-copy .who{margin-bottom:12px}
 #topo .hero-copy h1{font-size:clamp(2.05rem,8vw,3.6rem)}
 @media(min-width:760px){#topo{padding:calc(84px + env(safe-area-inset-top)) 18px 60px}#topo .hero-copy{margin-top:30px;text-align:center}#topo .hero-copy .who{justify-content:center}#topo .hero-photo{max-width:min(950px,calc(76svh * 1536 / 1401))}}
+/* Enquadramento vertical ampliado para celular: só as laterais vazias são recortadas. */
+@media(max-width:759px){
+ #topo{padding-inline:6px}
+ #topo .hero-photo{aspect-ratio:39/50;border-radius:7px}
+ #topo .hero-photo img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:73% 50%}
+}
 </style>
 </head>
 <body>
 <canvas id="fx"></canvas>
 <header><a class="logo" href="#topo"><span class="mono">EC</span><span><b>EVOLUÇÃO CORPORAL</b><small>ANDRÉ SALLES • SILVANA SALLES</small></span></a><button id="mb" aria-label="Abrir menu">MENU <i></i></button><div id="bar"></div></header>
-<nav id="nav"><a href="#metodo">Método</a><a href="#planos">Planos</a><a href="#resultados">Resultados</a><a id="nvr" class="hid" href="#relatos">Conversas reais</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/trabalhos">Nossos Trabalhos</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/sugestoes">Sugestões de Refeições</a><a href="#contato">Contato</a></nav>
+<nav id="nav"><a href="#metodo">Método</a><a href="#planos">Planos</a><a href="#resultados">Resultados</a><a href="#depoimentos">Relatos</a><a id="nvr" class="hid" href="#relatos">Conversas reais</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/trabalhos">Nossos Trabalhos</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/sugestoes">Sugestões de Refeições</a><a href="#contato">Contato</a></nav>
 
 <main>
 <section class="pn" id="topo">
@@ -197,6 +211,12 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
   <p class="note">Resultados individuais. As fotos são exibidas sem alterações no físico. Resultados variam de pessoa para pessoa.</p>
 </section>
 
+<section id="depoimentos" class="rv">
+  <h2>Relatos de <em>acompanhamento.</em></h2>
+  <p class="illustrative-note">Relatos ilustrativos sobre a experiência de acompanhamento. Não são depoimentos reais de alunos.</p>
+  <div id="rl" class="reports-grid"></div>
+</section>
+
 <section id="relatos" class="rv hid">
   <h2>Conversas <em>reais.</em></h2>
   <p class="mut">Prints de atendimentos e mensagens publicados com autorização.</p>
@@ -256,6 +276,12 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 <div id="lbx" role="dialog" aria-modal="true" aria-label="Foto ampliada" hidden><button type="button" class="lb-close" aria-label="Fechar foto">×</button><img alt="Imagem ampliada"></div>
 
 <script>
+const RELATOS=[
+ {tema:"Rotina e constância",texto:"Com um treino organizado, consigo encaixar a academia na minha rotina sem ficar perdida sobre o que fazer."},
+ {tema:"Orientação",texto:"Ter alguém para conversar sobre minhas dúvidas faz toda a diferença na hora de seguir o planejamento."},
+ {tema:"Treino personalizado",texto:"Gosto de saber o motivo de cada exercício e de ter um treino pensado para a minha realidade."},
+ {tema:"Acompanhamento",texto:"Registrar minhas fotos e meus treinos me ajuda a enxergar o caminho e manter o foco."}
+];
 const B="https://raw.githubusercontent.com/andresalles274-creator/Evolucao-Corporal/main/consultoria/evolucoes/";
 const S=[["Igor","Costas","aluno-01/01-costas-antes.jpg","aluno-01/02-costas-depois.jpg"],["Igor","Frente","aluno-01/03-frente-antes.jpg","aluno-01/04-frente-depois.jpg"],["Igor","Pernas e shape","aluno-01/06-pernas-antes.jpg","aluno-01/05-pernas-depois.jpg"],["Silvana","Da praia à academia","aluno-02/antes-praia.jpg","aluno-02/depois-academia.jpg"],["Rafaela","Última atualização","aluno-03/ultima-antes.jpg","aluno-03/ultima-depois.jpg"],["Rafaela","Frente","aluno-03/antes-frente-original.jpg","aluno-03/intermediaria-frente.jpg"],["Rafaela","Lateral","aluno-03/antes-lateral-original.jpg","aluno-03/intermediaria-lateral.jpg"],["André","Evolução no fisiculturismo","aluno-04/antes.jpg","aluno-04/depois.jpg"]];
 const $=s=>document.querySelector(s),lb=$("#lbx"),track=$("#ct");let cur=0,returnFocus=null,scrollFrame=0;
@@ -271,6 +297,7 @@ addEventListener("resize",()=>{track.scrollLeft=cur*track.clientWidth});upd(0);
 function openPhoto(btn){const img=btn.querySelector("img");returnFocus=btn;lb.querySelector("img").src=img.src;lb.querySelector("img").alt=img.alt;lb.hidden=false;lb.classList.add("on");document.body.style.overflow="hidden";lb.querySelector("button").focus()}
 function closePhoto(){lb.classList.remove("on");lb.hidden=true;document.body.style.overflow="";returnFocus?.focus();returnFocus=null}
 track.addEventListener("click",e=>{const btn=e.target.closest(".evo-photo");if(btn)openPhoto(btn)});lb.querySelector("button").onclick=closePhoto;lb.addEventListener("click",e=>{if(e.target===lb)closePhoto()});addEventListener("keydown",e=>{if(!lb.hidden&&(e.key==="Escape"||e.key==="Tab")){e.preventDefault();if(e.key==="Escape")closePhoto();else lb.querySelector("button").focus()}});
+$("#rl").innerHTML=RELATOS.map(r=>`<article class="rl"><div class="rl-top"><span class="rl-category">${r.tema}</span><span class="demo-tag">Relato ilustrativo</span></div><p>${r.texto}</p></article>`).join("");
 const previewOwner=location.hostname==="evolucao-corporal-previa-andre.buzzypony128.chatgpt.site"||location.protocol==="file:";
 const printBranch=previewOwner?"novo-site-visual":"main";
 const printGrid=$("#print-grid"),printState=$("#print-state");
