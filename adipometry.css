@@ -1,0 +1,17 @@
+.ad-panel{margin:16px 0;padding:clamp(14px,3vw,22px);border:1px solid #a78c494d;border-radius:16px;background:var(--card,#141414);color:var(--text,#f4f4f4);overflow-wrap:anywhere}
+.ad-panel h2,.ad-panel h3{margin:0 0 10px;line-height:1.25;color:inherit}
+.ad-panel .ad-muted{font-size:.85rem;line-height:1.5;opacity:.86;margin:6px 0 12px}
+.ad-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr));gap:10px;margin:8px 0 12px}
+.ad-field{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:.83rem;font-weight:600}
+.ad-field[hidden]{display:none!important}
+.ad-panel input,.ad-panel select{box-sizing:border-box;min-width:0;width:100%;padding:10px;border:1px solid #8e8e8e80;border-radius:9px;background:var(--bg,#202020);color:var(--text,#eee);font-size:16px}
+.ad-metric{display:flex;flex-direction:column;gap:5px;padding:10px;border-radius:10px;border:1px solid #9995;background:#80808012;min-width:0}
+.ad-metric span{font-size:.76rem;opacity:.86}.ad-metric strong{font-size:1.08rem;line-height:1.25}
+.ad-actions,.ad-history-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
+.ad-form{margin:18px 0 22px;padding-bottom:16px;border-bottom:1px solid #8885}
+.ad-panel .ad-primary,.ad-panel .ad-secondary{padding:11px 15px;border-radius:9px;font-weight:700;font-size:.9rem;cursor:pointer;min-height:42px}
+.ad-panel .ad-primary{background:#d8b84e;color:#151515;border:1px solid #d8b84e;flex:1}
+.ad-panel .ad-secondary{background:transparent;color:inherit;border:1px solid #a58c4e}
+.ad-panel button:disabled{opacity:.6;cursor:wait}
+.ad-history{padding:12px 0;border-top:1px solid #a78c494d}.ad-history summary{cursor:pointer;line-height:1.5}.ad-history summary span{display:block}
+.pi-main .ad-panel{color:#21354a;background:#fff;border-color:#dfe7ef}.pi-main .ad-panel input,.pi-main .ad-panel select{color:#20364a;background:#fff;border-color:#cbd8e3}.pi-main .ad-panel .ad-primary{color:#fff;background:#087f8c;border-color:#087f8c}.pi-main .ad-panel .ad-secondary{border-color:#cad8e3}.pi-main .ad-panel .ad-history{border-color:#dfe7ef}
