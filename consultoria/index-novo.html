@@ -104,6 +104,15 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 .rv{opacity:0;transform:translateY(22px);transition:.7s}.rv.in{opacity:1;transform:none}.hid{display:none!important}
 @media(min-width:760px){.fr{grid-template-columns:1fr 1fr}.plans{display:grid;grid-template-columns:1fr 1fr;gap:16px}.plans .plan{margin:16px 0 0}.pn{padding-inline:8vw}.pn>*{margin-inline:0}}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.strip span,.btn.gold:after{animation:none}}
+/* Foto do casal: imagem integral, sem recorte ou sobreposição. */
+#topo{min-height:0;padding:calc(76px + env(safe-area-inset-top)) 10px 45px;background:radial-gradient(ellipse at 50% 14%,#c9a24a16,transparent 65%),var(--bg);justify-content:flex-start;gap:0}
+#topo::before{display:none}
+#topo .hero-photo{width:100%;max-width:950px;margin:0 auto;overflow:hidden;border:1px solid #c9a24a40;border-radius:12px;background:#0b0906}
+#topo .hero-photo img{display:block;width:100%;height:auto;object-fit:contain;aspect-ratio:1536/1401}
+#topo .hero-copy{width:100%;max-width:640px;margin:24px auto 0;padding:0 10px}
+#topo .hero-copy .who{margin-bottom:12px}
+#topo .hero-copy h1{font-size:clamp(2.05rem,8vw,3.6rem)}
+@media(min-width:760px){#topo{padding:calc(84px + env(safe-area-inset-top)) 18px 60px}#topo .hero-copy{margin-top:30px;text-align:center}#topo .hero-copy .who{justify-content:center}#topo .hero-photo{max-width:min(950px,calc(76svh * 1536 / 1401))}}
 </style>
 </head>
 <body>
@@ -112,13 +121,16 @@ footer{border-top:1px solid var(--line);padding:30px 20px 110px;font-size:.85rem
 <nav id="nav"><a href="#metodo">Método</a><a href="#planos">Planos</a><a href="#resultados">Resultados</a><a id="nvr" class="hid" href="#relatos">Conversas reais</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/trabalhos">Nossos Trabalhos</a><a href="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/sugestoes">Sugestões de Refeições</a><a href="#contato">Contato</a></nav>
 
 <main>
-<section class="pn" id="topo" style="--img:url(https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/capa-andre-silvana.jpg)">
+<section class="pn" id="topo">
+  <figure class="hero-photo"><img src="https://consultoria-andre-salles.ca-pacientes-andre.workers.dev/capa-andre-silvana.jpg" alt="André Salles e Silvana Salles" width="1536" height="1401" fetchpriority="high"></figure>
+  <div class="hero-copy">
   <div class="who">André Salles • Silvana Salles</div>
   <h1>O próximo nível da sua <em>evolução.</em></h1>
   <p>Treinos personalizados, acompanhamento da evolução e organização da rotina alimentar, com o aplicativo Evolução Corporal.</p>
   <a class="btn gold" href="https://wa.me/5532988619666?text=Ol%C3%A1%21%20Gostaria%20de%20come%C3%A7ar%20minha%20evolu%C3%A7%C3%A3o.">Quero começar agora</a>
   <a class="btn" href="#planos">Conhecer os planos</a>
   <div class="scroll">Role para continuar</div>
+  </div>
 </section>
 
 <section class="pn sm" id="metodo" style="--img:url(https://raw.githubusercontent.com/andresalles274-creator/Evolucao-Corporal/main/consultoria/galeria/08-andre-alta-performance.jpg)">
