@@ -328,10 +328,10 @@ header.ec-header a:focus-visible,#mb:focus-visible,.hero-controls button:focus-v
   <p class="mut">Prints de atendimentos e mensagens publicados com autorização.</p>
   <div class="print-gallery">
     <div class="print-controls hid" id="print-controls">
-      <a id="print-add" href="https://github.com/andresalles274-creator/Evolucao-Corporal/upload/novo-site-visual/consultoria/conversas" target="_blank" rel="noopener noreferrer">+ Adicionar print</a>
+      <a id="print-add" href="https://github.com/andresalles274-creator/Evolucao-Corporal/upload/main/consultoria/conversas" target="_blank" rel="noopener noreferrer">+ Adicionar print</a>
       <button id="print-refresh" type="button">Atualizar galeria</button>
     </div>
-    <p id="print-owner-note" class="print-owner-note hid">Envie apenas prints autorizados, com dados pessoais e sensíveis ocultos. O botão abre o envio de arquivos no GitHub, onde o repositório é público. Após salvar o arquivo, toque em Atualizar galeria. Você também pode pedir ao ChatGPT para adicionar.</p>
+    <p id="print-owner-note" class="print-owner-note hid">Envie apenas prints autorizados, com dados pessoais e sensíveis ocultos. O botão abre o envio de arquivos no GitHub para a galeria do site oficial, onde o repositório é público. Após salvar o arquivo, toque em Atualizar galeria. Você também pode pedir ao ChatGPT para adicionar.</p>
     <p class="print-state empty" id="print-state" role="status" aria-live="polite">Carregando os prints…</p>
     <div class="print-grid" id="print-grid"></div>
   </div>
@@ -405,7 +405,7 @@ function closePhoto(){lb.classList.remove("on");lb.hidden=true;document.body.sty
 track.addEventListener("click",e=>{const btn=e.target.closest(".evo-photo");if(btn)openPhoto(btn)});lb.querySelector("button").onclick=closePhoto;lb.addEventListener("click",e=>{if(e.target===lb)closePhoto()});addEventListener("keydown",e=>{if(!lb.hidden&&(e.key==="Escape"||e.key==="Tab")){e.preventDefault();if(e.key==="Escape")closePhoto();else lb.querySelector("button").focus()}});
 $("#rl").innerHTML=RELATOS.map(r=>`<article class="rl"><div class="rl-top"><span class="rl-category">${r.tema}</span><span class="demo-tag">Relato ilustrativo</span></div><p>${r.texto}</p></article>`).join("");
 const previewOwner=location.hostname==="evolucao-corporal-previa-andre.buzzypony128.chatgpt.site"||location.protocol==="file:";
-const printBranch=previewOwner?"novo-site-visual":"main";
+const printBranch="main";
 const printGrid=$("#print-grid"),printState=$("#print-state");
 let galleryLoading=false;
 function showGallery(visible){$("#relatos").classList.toggle("hid",!visible);$("#nvr").classList.toggle("hid",!visible)}
