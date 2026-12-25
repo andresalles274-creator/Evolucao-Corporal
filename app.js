@@ -1126,7 +1126,7 @@ function bindAuth(){
  $("#forgot").onclick=async()=>{
   const input=$("#loginForm input[name=email]");
   const email=String(input?.value||"").trim().toLowerCase();
-  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  if(!email || email.length>254 || !/^[^\s@.]+(?:\.[^\s@.]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(email) || email.split("@")[0].length>64){
     toast("Informe primeiro seu e-mail cadastrado no campo E-mail.",true);
     input?.focus();
     return;
@@ -1143,7 +1143,7 @@ function bindAuth(){
         ?"Muitas solicitações. Aguarde alguns minutos antes de tentar novamente."
         :/failed to fetch|network|load failed/i.test(msg)
         ?"Falha de conexão. Confira sua internet e tente novamente."
-        :"Não foi possível solicitar o link: "+msg,true);
+        :"Não foi possível solicitar a recuperação agora. Tente novamente mais tarde.",true);
       return;
     }
     toast("Solicitação recebida. Se o envio estiver disponível, verifique a caixa de entrada, Spam e Lixo Eletrônico do seu e-mail. Não crie outra conta.");
