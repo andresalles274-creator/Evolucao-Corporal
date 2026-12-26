@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseScale,extractLogs} from '../bodyscan-capture.mjs';
+import {parseScale,extractLogs,decodeSnooz,findSnooz} from '../bodyscan-capture.mjs';
 const mac='AA:BB:CC:DD:EE:01';
 function makeLog(){
  const head=Buffer.alloc(16);head.write('btsnoop\0');head.writeUInt32BE(1,8);head.writeUInt32BE(1002,12);
@@ -24,15 +24,43 @@ test('only target connection, only protocol frames, excludes live and disconnect
  assert.equal(parseScale(makeLog(),'00:00:00:00:00:00').found,0);
 });
 test('raw btsnoop accepted',async()=>{const file=new Blob([makeLog()]);const logs=await extractLogs(file);assert.equal(logs.length,1);assert.equal(parseScale(logs[0],mac).found,1);});
-test('ZIP with a compressed Bluetooth log and unrelated system entry',async()=>{
+async function makeZip(entries){
  const {deflateRawSync}=await import('node:zlib');
  const parts=[],central=[];let offset=0;
- for(const [name,raw] of [['bugreport.txt',Buffer.from('private system report')],['FS/data/misc/bluetooth/logs/btsnoop_hci.log.filtered',makeLog()]]){
+ for(const [name,raw] of entries){
   const n=Buffer.from(name), data=deflateRawSync(raw), h=Buffer.alloc(30),c=Buffer.alloc(46);
   h.writeUInt32LE(0x04034b50,0);h.writeUInt16LE(20,4);h.writeUInt16LE(8,8);h.writeUInt32LE(data.length,18);h.writeUInt32LE(raw.length,22);h.writeUInt16LE(n.length,26);
   c.writeUInt32LE(0x02014b50,0);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(8,10);c.writeUInt32LE(data.length,20);c.writeUInt32LE(raw.length,24);c.writeUInt16LE(n.length,28);c.writeUInt32LE(offset,42);
   parts.push(h,n,data);central.push(c,n);offset+=h.length+n.length+data.length;
  }
- const dir=Buffer.concat(central),e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50);e.writeUInt16LE(2,8);e.writeUInt16LE(2,10);e.writeUInt32LE(dir.length,12);e.writeUInt32LE(offset,16);
- const logs=await extractLogs(new Blob([...parts,dir,e]));assert.equal(logs.length,1);assert.equal(parseScale(logs[0],mac).sessions[0].writes,1);
+ const dir=Buffer.concat(central),e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50);e.writeUInt16LE(entries.length,8);e.writeUInt16LE(entries.length,10);e.writeUInt32LE(dir.length,12);e.writeUInt32LE(offset,16);
+ return new Blob([...parts,dir,e]);
+}
+test('ZIP with a compressed Bluetooth log and unrelated system entry',async()=>{
+ const logs=await extractLogs(await makeZip([['bugreport.txt',Buffer.from('private system report')],['FS/data/misc/bluetooth/logs/btsnoop_hci.log.filtered',makeLog()]]));assert.equal(logs.length,1);assert.equal(parseScale(logs[0],mac).sessions[0].writes,1);
 });
+async function makeSnooz(version){
+ const {deflateSync}=await import('node:zlib');
+ const log=makeLog(),parts=[],header=Buffer.alloc(9);header[0]=version;
+ for(let p=16;p<log.length;){
+  const len=log.readUInt32BE(p+4),flags=log.readUInt32BE(p+8),type=log[p+24],h=Buffer.alloc(version===1?7:9);
+  h.writeUInt16LE(len,0);if(version===2)h.writeUInt16LE(len,2);
+  h.writeUInt32LE(1000,h.length-5);h[h.length-1]=type===4?0x10:flags&1?0x11:0x21;
+  parts.push(h,log.subarray(p+25,p+24+len));p+=24+len;
+ }
+ return Buffer.concat([header,deflateSync(Buffer.concat(parts))]).toString('base64');
+}
+for(const version of [1,2])test('embedded BTSnooz v'+version+' in Android ZIP',async()=>{
+ const data=await makeSnooz(version);
+ const wrapped=data.match(/.{1,76}/g).join('\n');
+ const report=Buffer.from('unrelated confidential text\n--- BEGIN:BTSNOOP_LOG_SUMMARY (test) ---\n'+wrapped+'\n--- END:BTSNOOP_LOG_SUMMARY ---\nmore unrelated details');
+ const logs=await extractLogs(await makeZip([['bugreport-tablet-test.txt',report]]));
+ assert.equal(logs.length,1);
+ const result=parseScale(logs[0],mac);
+ assert.equal(result.sessions[0].writes,1);assert.equal(result.sessions[0].results,1);
+ assert.doesNotMatch(JSON.stringify(result),/confidential|unrelated/);
+});
+test('missing embedded marker returns safe error',async()=>{
+ await assert.rejects(extractLogs(await makeZip([['bugreport-test.txt',Buffer.from('private text')]])),/textos examinados: 1/);
+});
+
