@@ -1,7 +1,7 @@
 // BodyScan 360 keeps live readings isolated from the student record and backend during calibration.
 // Only the authorized coach's presential view mounts this launcher.
 const demoURL = new URL("./bodyscan-360.html?v=1.0.1", import.meta.url);
-const liveURL = new URL("./bodyscan-lab.html?v=2.0.0", import.meta.url);
+const liveURL = new URL("./bodyscan-lab.html?v=2.1.0", import.meta.url);
 const imagePaths=["./bodyscan-assets/reference-hologram-idle.png","./bodyscan-assets/reference-hologram-active.png"];
 async function imageData(path,signal){
   const response=await fetch(new URL(path,import.meta.url),{signal});

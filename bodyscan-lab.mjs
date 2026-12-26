@@ -1,4 +1,4 @@
-// Relaxmedic BLE read-only prototype. No student data, storage or device commands.
+// Relaxmedic BLE read-only prototype. Local-only profile; no storage or device commands.
 export const SERVICE = '0000ffb0-0000-1000-8000-00805f9b34fb';
 export const LIVE = '0000ffb2-0000-1000-8000-00805f9b34fb';
 export const RESULT = '0000ffb3-0000-1000-8000-00805f9b34fb';
@@ -43,6 +43,18 @@ export class ScaleDecoder {
   }
 }
 
+export function validateProfile({age, heightCm, sex, mode}) {
+  const a=Number(age), h=Number(heightCm);
+  if(!Number.isInteger(a)||a<18||a>120||!Number.isFinite(h)||h<100||h>250||
+    !['female','male'].includes(sex)||!['normal','athlete'].includes(mode)) return null;
+  return {age:a,heightCm:h,sex,mode};
+}
+export function calculateBMI(kg, profile) {
+  if(!profile || !Number.isFinite(kg) || kg<=1) return null;
+  const valid=validateProfile(profile);
+  return valid ? kg/(valid.heightCm/100)**2 : null;
+}
+
 // The UI retains completed and stabilized readings until an explicit new connection.
 if (typeof document !== 'undefined') {
   const byId = id => document.getElementById(id);
@@ -51,6 +63,36 @@ if (typeof document !== 'undefined') {
   const raw = byId('raw'), result = byId('result'), technical = byId('technical');
   const decoder = new ScaleDecoder();
   let session = 0, device = null, completed = false, latestStable = null, latestResult = null, cleanup = [], wake = null;
+  let selectedProfile=null, readingProfile=null;
+  const profileInputs=['profile-age','profile-height','profile-sex','profile-mode'].map(byId);
+  const profileState=byId('profile-state'), profileMessage=byId('profile-message');
+  function setProfileLocked(locked) {
+    [...profileInputs,byId('profile-save')].forEach(el=>el.disabled=locked);
+  }
+  function updateBMI() {
+    const bmi=calculateBMI(latestStable,readingProfile);
+    byId('bmi-row').hidden=bmi===null;
+    byId('bmi-label').textContent=bmi===null?'IMC calculado pelo peso e altura':`IMC · altura da medição: ${readingProfile.heightCm.toLocaleString('pt-BR')} cm`;
+    byId('bmi-value').textContent=bmi===null?'—':bmi.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  }
+  byId('profile-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    if(connect.disabled)return;
+    const [age,heightCm,sex,mode]=profileInputs.map(el=>el.value);
+    const profile=validateProfile({age,heightCm,sex,mode});
+    if(!profile){profileMessage.textContent='Confira idade, altura, sexo e modo.';return;}
+    selectedProfile=profile;
+    byId('profile-summary').textContent='Perfil da próxima avaliação confirmado';
+    profileState.textContent='Perfil local confirmado · sincronização com a balança pendente.';
+    profileMessage.textContent='Perfil confirmado para a próxima medição. Não enviado à balança.';
+    byId('profile-panel').open=false;
+  });
+  for(const el of profileInputs)el.addEventListener('input',()=>{
+    selectedProfile=null;
+    byId('profile-summary').textContent='Perfil da avaliação · confirmar';
+    profileState.textContent='Perfil ainda não confirmado.';
+    profileMessage.textContent='Confirme o perfil antes da próxima medição.';
+  });
   const displayWeight = kg => kg.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
   function phase(name, title, desc) {
     document.body.dataset.phase = name;
@@ -78,7 +120,7 @@ if (typeof document !== 'undefined') {
   function finishConnection(message) {
     session++;
     clearSession();
-    connect.disabled = false; disconnect.disabled = true;
+    connect.disabled = false; disconnect.disabled = true; setProfileLocked(false);
     connect.textContent = latestStable !== null || latestResult ? 'Nova medição' : 'Conectar';
     if (completed) {
       phase('complete', 'Leitura recebida', 'Balança desconectada. A leitura permanece nesta tela.');
@@ -93,12 +135,13 @@ if (typeof document !== 'undefined') {
     completed=false; latestStable=null; latestResult=null; decoder.reset();
     weight.textContent='—'; raw.textContent='—'; result.hidden=true; technical.value='';
     byId('weight-label').textContent='Peso da balança';
+    readingProfile=selectedProfile?{...selectedProfile}:null; updateBMI();
   }
   function receive(reading) {
     if (!reading || completed) return;
     if (reading.kind === 'weight') {
       if (reading.stable && reading.kg>1) {
-        latestStable=reading.kg;
+        latestStable=reading.kg; updateBMI();
         weight.textContent=displayWeight(reading.kg);
         byId('weight-label').textContent='Peso estabilizado';
         phase('stable', 'Peso estabilizado', 'Aguarde os dados de bioimpedância.');
@@ -109,7 +152,7 @@ if (typeof document !== 'undefined') {
       }
       return;
     }
-    latestResult=reading; latestStable=reading.kg;
+    latestResult=reading; latestStable=reading.kg; updateBMI();
     weight.textContent=displayWeight(reading.kg);
     byId('weight-label').textContent='Peso estabilizado';
     raw.textContent=reading.validCount+' de 10'; result.hidden=false;
@@ -142,7 +185,8 @@ if (typeof document !== 'undefined') {
     }
     const id = ++session;
     clearSession();
-    connect.disabled = true; disconnect.disabled = false;
+    connect.disabled = true; disconnect.disabled = false; setProfileLocked(true);
+    byId('profile-panel').open=false;
     phase('connecting','Procurando a balança','Ligue a balança e selecione Relaxmedic na lista do Bluetooth.');
     try {
       const chosen = await navigator.bluetooth.requestDevice({

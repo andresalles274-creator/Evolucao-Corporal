@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 
 test('coach launcher links a data-free live page and leaves demonstration isolated',()=>{
  const source=readFileSync(new URL('../bodyscan-launch.js',import.meta.url),'utf8');
- assert.match(source,/\.\/bodyscan-lab\.html\?v=2\.0\.0/);
+ assert.match(source,/\.\/bodyscan-lab\.html\?v=2\.1\.0/);
  assert.match(source,/target="_blank" rel="noopener noreferrer"/);
  assert.match(source,/Iniciar leitura Bluetooth/);
  assert.match(source,/sandbox="allow-scripts allow-modals"/);
