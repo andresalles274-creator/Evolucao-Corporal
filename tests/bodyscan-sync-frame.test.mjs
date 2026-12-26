@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {encodeActiveProfile,decodeDeviceCapabilities,decodeProfileAck} from '../bodyscan-sync/bodyscan-lab.mjs';
+import {encodeActiveProfile,decodeDeviceCapabilities,decodeProfileAck,encodeReceipt} from '../bodyscan-sync/bodyscan-lab.mjs';
 const sample={age:30,heightCm:170,sex:'female',mode:'athlete',slot:8,userId:123456,nickname:'Teste',
   weightKg:70,targetKg:70,sequence:42,timestamp:1700000000,offsetSeconds:-10800,
   features:{impedance:true,balance:false,heartRate:false,gravity:false,baby:false,smallItems:false}};
@@ -24,7 +24,7 @@ assert.throws(()=>encodeActiveProfile({...sample,features:{impedance:true}}));
 assert.throws(()=>encodeActiveProfile({...sample,slot:undefined}));
 const a=new Uint8Array(20); a[1]=10; a[3]=0xa1;new DataView(a.buffer).setUint32(4,0x80011000);
 a[19]=a.slice(3,19).reduce((s,b)=>s+b,0)&31;
-assert.deepEqual(decodeDeviceCapabilities(a),{supportsUserInfo:true,maxUsers:8,protocolV2:true,flags:0x80011000});
+assert.deepEqual(decodeDeviceCapabilities(a),{supportsUserInfo:true,maxUsers:8,protocolV2:true,flags:0x80011000,sequence:0});
 assert.equal(decodeDeviceCapabilities(a.slice(0,19)),null);
 console.log('Synthetic frame checks passed. No device communication was attempted.');
 
@@ -33,3 +33,8 @@ assert.deepEqual(decodeProfileAck(ack,42),{sequence:42,state:0,accepted:true});
 assert.equal(decodeProfileAck(ack,41),null);
 ack[5]=1; assert.equal(decodeProfileAck(ack,42),null); // checksum invalid
 ack[19]=(ack[19]+1)&31; assert.equal(decodeProfileAck(ack,42).accepted,false);
+
+const receipt=encodeReceipt(0,77);
+assert.deepEqual(Array.from(receipt.slice(0,6)),[0,3,0,0xb0,77,0]);
+assert.equal(receipt[19],(0xb0+77)&31);
+assert.throws(()=>encodeReceipt(0,256));

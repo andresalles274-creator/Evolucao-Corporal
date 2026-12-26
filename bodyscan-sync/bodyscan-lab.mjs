@@ -57,13 +57,23 @@ export function decodeDeviceCapabilities(frame) {
   if (!(frame instanceof Uint8Array) || frame.length!==20 || frame[1]!==10 || frame[2]!==0 || frame[3]!==0xA1 ||
      (frame.slice(3,19).reduce((s,b)=>s+b,0)&31)!==(frame[19]&31)) return null;
   const flags=new DataView(frame.buffer,frame.byteOffset,frame.byteLength).getUint32(4,false);
-  return {supportsUserInfo: Boolean(flags & 0x1000), maxUsers:(flags>>>13)&31, protocolV2:Boolean(flags>>>31), flags};
+  return {supportsUserInfo: Boolean(flags & 0x1000), maxUsers:(flags>>>13)&31, protocolV2:Boolean(flags>>>31), flags, sequence:frame[0]};
 }
 
 export function decodeProfileAck(frame, sequence) {
   if (!(frame instanceof Uint8Array) || frame.length!==20 || frame[1]!==3 || frame[2]!==0 || frame[3]!==0xA0 ||
      (frame.slice(3,19).reduce((s,b)=>s+b,0)&31)!==(frame[19]&31) || frame[4]!==sequence) return null;
   return {sequence, state:frame[5], accepted:frame[5]===0};
+}
+
+// Transport-level acknowledgement of a validated inbound package. It has no
+// profile fields and does not change a stored user, measurement or setting.
+export function encodeReceipt(sequence, receivedSequence) {
+  for (const n of [sequence,receivedSequence]) if (!Number.isInteger(n)||n<0||n>255) throw Error('sequência');
+  const f=new Uint8Array(20);
+  f.set([sequence,3,0,0xB0,receivedSequence,0]);
+  f[19]=f.slice(3,19).reduce((sum,b)=>sum+b,0)&31;
+  return f;
 }
 export const SERVICE = '0000ffb0-0000-1000-8000-00805f9b34fb';
 export const LIVE = '0000ffb2-0000-1000-8000-00805f9b34fb';
@@ -73,7 +83,7 @@ export function decodeFrame(bytes) {
   if (!(bytes instanceof Uint8Array) || bytes.length !== 20) return null;
   const checksum = bytes.slice(3, 19).reduce((sum, byte) => sum + byte, 0) & 31;
   if (checksum !== bytes[19]) return null;
-  return { length: bytes[1], fragment: bytes[2], payload: bytes.slice(3, 19) };
+  return { sequence:bytes[0], length: bytes[1], fragment: bytes[2], payload: bytes.slice(3, 19) };
 }
 
 const gramsAt = (p, i) => (p[i] * 65536 + p[i + 1] * 256 + p[i + 2]);
@@ -94,10 +104,10 @@ export class ScaleDecoder {
     }
     if (channel !== RESULT || f.length !== 26) return null;
     if (f.fragment === 0 && p[0] === 0xA3) {
-      this.pending = { bytes: p, at: now };
+      this.pending = { bytes: p, at: now, sequence:f.sequence };
       return null;
     }
-    if (f.fragment !== 1 || !this.pending) return null;
+    if (f.fragment !== 1 || !this.pending || this.pending.sequence!==f.sequence) return null;
     const payload = new Uint8Array(26);
     payload.set(this.pending.bytes);
     payload.set(p.slice(0, 10), 16);
@@ -105,7 +115,7 @@ export class ScaleDecoder {
     const grams = gramsAt(payload, 2);
     if (!plausible(grams) || grams === 0) return null;
     const raw = Array.from({length: 10}, (_, i) => (payload[6 + i * 2] * 256 + payload[7 + i * 2]) / 10);
-    return {kind:'result', kg: grams / 1000, raw, validCount: raw.filter(x => x > 0).length};
+    return {kind:'result', sequence:f.sequence, kg: grams / 1000, raw, validCount: raw.filter(x => x > 0).length};
   }
 }
 
@@ -117,7 +127,7 @@ const form=$('form'), connect=$('connect'), disconnect=$('disconnect');
 const inputs=['age','height','sex','mode','reference','confirm'].map($);
 const decoder=new ScaleDecoder();
 const expectedFlags=0xB3711623; // Model capability signature, not a device/user identifier.
-let epoch=0, device=null, cleanup=[], wake=null, diagnostic={}, capabilities=null, ack=null, writing=false, attempted=false, readyToMeasure=false, result=null;
+let epoch=0, device=null, cleanup=[], wake=null, diagnostic={}, capabilities=null, ack=null, writing=false, attempted=false, readyToMeasure=false, result=null, receiptWriter=null;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const current=id=>id===epoch;
 function update(){
@@ -129,7 +139,7 @@ function showWeight(kg){$('weight').textContent=kg.toLocaleString('pt-BR',{minim
 function unlock(){inputs.forEach(e=>e.disabled=false);connect.disabled=false;disconnect.disabled=true;$('confirm').checked=false;}
 function dispose(){
   for(const f of cleanup.splice(0))f();
-  const d=device;device=null;
+  const d=device;device=null;receiptWriter=null;
   if(d?.gatt?.connected)d.gatt.disconnect();
   if(wake){const w=wake;wake=null;void w.release().catch(()=>{});}
 }
@@ -143,23 +153,28 @@ async function stayAwake(id){
   try{const w=await navigator.wakeLock.request('screen');if(!current(id)){await w.release();return;}wake=w;w.addEventListener('release',()=>{if(wake===w)wake=null;});}catch{}
 }
 function reset(){
-  diagnostic={version:1,source:'Relaxmedic BLE',test_slot:8,device_verified:false,frames_written:0,ack:null,weight_kg:null,raw_count:0,complete:false};
+  diagnostic={version:2,source:'Relaxmedic BLE',test_slot:8,device_verified:false,identification_receipt:null,frames_written:0,ack:null,measurement_receipt:null,rx:{},weight_kg:null,raw_count:0,complete:false};
   capabilities=null;ack=null;writing=false;attempted=false;readyToMeasure=false;result=null;
   decoder.reset();$('weight').textContent='— kg';$('raw').textContent='Valores brutos: —';$('copy').textContent='Copiar diagnóstico técnico';
   mark('connect','current');mark('sync','');mark('result','');update();
 }
 function onFrame(id,channel,bytes,sequence){
   if(!current(id))return;
+  if(bytes.length===20 && bytes[2]===0 && (bytes.slice(3,19).reduce((sum,b)=>sum+b,0)&31)===(bytes[19]&31)){
+    const cmd=bytes[3].toString(16).padStart(2,"0");
+    // Record the opcode and count only, not arbitrary payload content.
+    diagnostic.rx[cmd]=(diagnostic.rx[cmd]||0)+1;update();
+  }
   const cap=decodeDeviceCapabilities(bytes);
   if(cap && !attempted){
     capabilities=cap;
-    diagnostic.capabilities={supportsUserInfo:cap.supportsUserInfo,maxUsers:cap.maxUsers,protocolV2:cap.protocolV2};
+    diagnostic.capabilities={supportsUserInfo:cap.supportsUserInfo,maxUsers:cap.maxUsers,protocolV2:cap.protocolV2,sequence:cap.sequence};
     diagnostic.device_verified=cap.flags===expectedFlags&&cap.supportsUserInfo&&cap.maxUsers===8&&cap.protocolV2;
     update();
   }
   if(attempted){
     const reply=decodeProfileAck(bytes,sequence);
-    if(reply){ack=reply;diagnostic.ack={state:reply.state,accepted:reply.accepted};update();}
+    if(reply){ack=reply;diagnostic.ack={state:reply.state,accepted:reply.accepted};update();if(readyToMeasure&&reply.accepted)mark('sync','done');}
   }
   if(!readyToMeasure || writing || result)return;
   const reading=decoder.receive(channel,bytes);
@@ -175,10 +190,27 @@ function onFrame(id,channel,bytes,sequence){
   diagnostic.complete=reading.validCount===10;update();
   $('raw').textContent='Valores brutos: '+reading.validCount+' de 10';
   if(diagnostic.complete){
-    result=reading;mark('result','done');
-    setStatus('Dados recebidos!',ack?.accepted?'Perfil confirmado pela balança; leitura completa. Confira também o visor físico.':'Leitura completa; a aceitação do perfil não foi confirmada. Confira o visor físico.');
+    result=reading;mark('result','current');
+    setStatus('Confirmando medição','Mantenha a balança ligada. Aguarde a resposta técnica.');
+    void confirmMeasurement(id,reading.sequence);
   }
 }
+
+async function confirmMeasurement(id,receivedSequence){
+  if(!current(id)||!receiptWriter)return;
+  diagnostic.measurement_receipt={received_sequence:receivedSequence,written:false};update();
+  try{
+    await receiptWriter.writeValueWithResponse(encodeReceipt(2,receivedSequence));
+    if(!current(id))return;
+    diagnostic.measurement_receipt.written=true;update();mark('result','done');
+    setStatus('Dados recebidos!',ack?.accepted?'Perfil confirmado e recibo da leitura enviado. Confira o visor físico.':'Recibo da leitura enviado. Aceitação do perfil não confirmada. Confira o visor físico.');
+  }catch{
+    if(!current(id))return;
+    diagnostic.measurement_receipt.error=true;update();mark('result','fail');
+    setStatus('Dados recebidos; recibo pendente','A leitura foi recebida, mas não conseguimos confirmar seu pacote. Confira o visor físico.');
+  }
+}
+
 async function waitFor(id,condition,limit){
   const start=Date.now();
   while(current(id)&&!condition()&&Date.now()-start<limit)await pause(50);
@@ -189,7 +221,7 @@ form.addEventListener('submit',async e=>{
   if(!form.reportValidity() || connect.disabled || !$('confirm').checked)return;
   if(!navigator.bluetooth){setStatus('Bluetooth indisponível','Abra a página no Google Chrome do tablet Android.');return;}
   const age=$('age').valueAsNumber,heightCm=$('height').valueAsNumber,sex=$('sex').value,mode=$('mode').value,weightKg=$('reference').valueAsNumber;
-  const sequence=0; // First and only application packet in this session.
+  const sequence=1; // Sequence 0 acknowledges A1; sequence 1 is the single B8 profile.
   let frames;
   try{frames=encodeActiveProfile({age,heightCm,sex,mode,slot:8,userId:0x45430008,nickname:'EC Teste',weightKg,targetKg:weightKg,
     sequence,timestamp:Math.floor(Date.now()/1000),offsetSeconds:-new Date().getTimezoneOffset()*60,
@@ -222,7 +254,14 @@ form.addEventListener('submit',async e=>{
     setStatus('Validando a identificação','Não suba ainda. Aguarde a confirmação.');
     const got=await waitFor(id,()=>capabilities!==null,6000);if(!current(id))return;
     if(!got||!diagnostic.device_verified){mark('sync','fail');end('Envio bloqueado','Modelo não confirmado nesta conexão. Nenhum comando de perfil foi enviado.');return;}
-    // Exactly one B8 profile packet, fragmented; no user-list update, reset, history or firmware commands.
+    // Follow the observed sequence: B0 acknowledgement of A1, B8 profile, B0 acknowledgement of A3.
+    // The two B0 packets are transport receipts only; do not write any other commands.
+    receiptWriter=writer;
+    diagnostic.identification_receipt={received_sequence:capabilities.sequence,written:false};update();
+    setStatus('Confirmando identificação','Aguarde o início da sincronização.');
+    await writer.writeValueWithResponse(encodeReceipt(0,capabilities.sequence));
+    if(!current(id))return;
+    diagnostic.identification_receipt.written=true;update();
     attempted=true;writing=true;diagnostic.attempted=true;update();
     setStatus('Enviando perfil de teste','Enviando somente a posição 8. Não desligue a balança.');
     for(const frame of frames){
@@ -232,7 +271,7 @@ form.addEventListener('submit',async e=>{
       diagnostic.frames_written++;update();
     }
     writing=false;diagnostic.packet_sent=true;update();
-    const responded=await waitFor(id,()=>ack!==null,1500);if(!current(id))return;
+    const responded=await waitFor(id,()=>ack!==null,2200);if(!current(id))return;
     if(responded&&!ack.accepted){
       mark('sync','fail');end('Perfil não aceito','A balança respondeu com erro. Não repetimos o comando. Envie o diagnóstico.');return;
     }
@@ -241,7 +280,7 @@ form.addEventListener('submit',async e=>{
   }catch(err){
     if(!current(id))return;
     writing=false;
-    diagnostic.error=err?.name==='NotFoundError'?'Seleção cancelada':attempted?'Erro durante o envio':'Erro de conexão ou canal indisponível';
+    diagnostic.error=err?.name==='NotFoundError'?'Seleção cancelada':attempted?'Erro durante o envio':diagnostic.identification_receipt?'Erro no recibo da identificação':'Erro de conexão ou canal indisponível';
     mark('sync','fail');end(attempted?'Envio interrompido':'Conexão não concluída',attempted?'O comando pode ter sido recebido parcialmente. Não será repetido automaticamente.':'Nenhum perfil foi enviado. Feche RelaxFit e nRF Connect, ligue a balança e tente novamente.');
   }
 });
