@@ -43,19 +43,35 @@ export class ScaleDecoder {
   }
 }
 
+// The UI retains completed and stabilized readings until an explicit new connection.
 if (typeof document !== 'undefined') {
   const byId = id => document.getElementById(id);
   const connect = byId('connect'), disconnect = byId('disconnect');
   const status = byId('status'), weight = byId('weight'), detail = byId('detail');
-  const image = byId('body-image'), raw = byId('raw'), result = byId('result');
+  const raw = byId('raw'), result = byId('result'), technical = byId('technical');
   const decoder = new ScaleDecoder();
-  let session = 0, device = null, completed = false, cleanup = [];
+  let session = 0, device = null, completed = false, latestStable = null, latestResult = null, cleanup = [], wake = null;
   const displayWeight = kg => kg.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
-  const setStatus = (title, desc) => { status.textContent = title; detail.textContent = desc; };
-  const active = on => { image.src = 'bodyscan-assets/reference-hologram-' + (on ? 'active' : 'idle') + '.png'; };
+  function phase(name, title, desc) {
+    document.body.dataset.phase = name;
+    status.textContent = title; detail.textContent = desc;
+    const steps = ['connect', 'weight', 'result'];
+    let current = ['idle','connecting','disconnected'].includes(name) ? 0 : ['ready','weighing'].includes(name) ? 1 : 2;
+    for (let i=0;i<steps.length;i++) byId('step-'+steps[i]).className = 'step' + (name==='complete'||i<current?' done':i===current?' current':'');
+  }
+  async function keepScreen(id) {
+    if (!navigator.wakeLock || wake || id !== session || !device?.gatt?.connected || document.visibilityState !== 'visible') return;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      if (id !== session || !device?.gatt?.connected) { await lock.release(); return; }
+      wake = lock;
+      lock.addEventListener('release', () => { if (wake === lock) wake = null; }, {once:true});
+    } catch { /* BLE measurement still works without screen wake lock. */ }
+  }
   function clearSession() {
     for (const fn of cleanup.splice(0)) fn();
     decoder.reset();
+    if (wake) { const old = wake; wake = null; void old.release().catch(()=>{}); }
     const old = device; device = null;
     if (old?.gatt?.connected) old.gatt.disconnect();
   }
@@ -63,71 +79,109 @@ if (typeof document !== 'undefined') {
     session++;
     clearSession();
     connect.disabled = false; disconnect.disabled = true;
-    active(false);
+    connect.textContent = latestStable !== null || latestResult ? 'Nova medição' : 'Conectar';
     if (completed) {
-      setStatus('Teste registrado na tela', 'Balança desconectada. A última leitura foi mantida nesta tela.');
+      phase('complete', 'Leitura recebida', 'Balança desconectada. A leitura permanece nesta tela.');
+    } else if (latestResult || latestStable !== null) {
+      phase('incomplete', 'Leitura incompleta', 'Conexão encerrada. O último peso estabilizado foi mantido; repita para receber todos os dados.');
+      if (latestStable!==null) weight.textContent=displayWeight(latestStable);
     } else {
-      setStatus('Desconectada', message);
+      phase('disconnected', 'Desconectada', message);
     }
   }
+  function clearReading() {
+    completed=false; latestStable=null; latestResult=null; decoder.reset();
+    weight.textContent='—'; raw.textContent='—'; result.hidden=true; technical.value='';
+    byId('weight-label').textContent='Peso da balança';
+  }
+  function receive(reading) {
+    if (!reading || completed) return;
+    if (reading.kind === 'weight') {
+      if (reading.stable && reading.kg>1) {
+        latestStable=reading.kg;
+        weight.textContent=displayWeight(reading.kg);
+        byId('weight-label').textContent='Peso estabilizado';
+        phase('stable', 'Peso estabilizado', 'Aguarde os dados de bioimpedância.');
+      } else if (latestStable===null && !latestResult) {
+        weight.textContent=displayWeight(reading.kg);
+        phase(reading.kg>1?'weighing':'ready',reading.kg>1?'Pesagem em andamento':'Conectada • pronta para medir',
+          reading.kg>1?'Aguarde a estabilização da balança.':'Suba na balança para iniciar a medição.');
+      }
+      return;
+    }
+    latestResult=reading; latestStable=reading.kg;
+    weight.textContent=displayWeight(reading.kg);
+    byId('weight-label').textContent='Peso estabilizado';
+    raw.textContent=reading.validCount+' de 10'; result.hidden=false;
+    completed=reading.validCount===10;
+    technical.value=JSON.stringify({version:1,source:'Relaxmedic BLE',weight_kg:reading.kg,raw_values:reading.raw.map(x=>Math.round(x*10)),raw_count:reading.validCount,complete:completed},null,2);
+    byId('result-note').textContent=completed?'Peso e dados brutos recebidos. Composição corporal em validação.':'Alguns valores estão ausentes. Aguarde ou repita a medição.';
+    phase(completed?'complete':'stable',completed?'Dados recebidos!':'Leitura parcial',completed?'Medição Bluetooth concluída.':'Aguardando dados completos de bioimpedância.');
+  }
   disconnect.addEventListener('click', () => finishConnection('Toque em Conectar para repetir o teste.'));
+  byId('fullscreen').addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+      else byId('fullscreen').textContent='Indisponível';
+    } catch { byId('fullscreen').textContent='Indisponível'; }
+  });
+  document.addEventListener('fullscreenchange',()=>{byId('fullscreen').textContent=document.fullscreenElement?'Sair da tela cheia':'Tela cheia';});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void keepScreen(session);});
+  window.addEventListener('pagehide',()=>{session++;clearSession();});
+  window.addEventListener('pageshow',event=>{if(event.persisted)finishConnection('Ligue a balança e toque em Conectar novamente.');});
+  byId('copy').addEventListener('click',async()=>{
+    if(!latestResult)return;
+    try{await navigator.clipboard.writeText(technical.value);byId('copy').textContent='Dados copiados';}
+    catch{byId('diagnostic').open=true;technical.focus();technical.select();byId('copy').textContent='Selecione e copie os dados';}
+  });
   connect.addEventListener('click', async () => {
     if (!navigator.bluetooth) {
-      setStatus('Bluetooth indisponível', 'Abra esta página diretamente no Google Chrome do tablet Android.');
+      phase('disconnected','Bluetooth indisponível','Abra esta página diretamente no Google Chrome do tablet.');
       return;
     }
     const id = ++session;
     clearSession();
-    completed = false; weight.textContent = '—'; raw.textContent = '—';
-    result.hidden = true; active(false);
     connect.disabled = true; disconnect.disabled = false;
-    setStatus('Procurando a balança', 'Ligue a balança e selecione Relaxmedic na lista do Bluetooth.');
+    phase('connecting','Procurando a balança','Ligue a balança e selecione Relaxmedic na lista do Bluetooth.');
     try {
       const chosen = await navigator.bluetooth.requestDevice({
         filters: [{namePrefix:'Relaxmedic'}, {services:[SERVICE]}],
         optionalServices: [SERVICE]
       });
       if (id !== session) return;
+      clearReading();
+      byId('copy').textContent='Copiar dados técnicos';
+      byId('diagnostic').open=false;
       device = chosen;
       const onLost = () => { if (id === session) finishConnection('A conexão terminou. Ligue a balança e tente novamente.'); };
       chosen.addEventListener('gattserverdisconnected', onLost);
       cleanup.push(() => chosen.removeEventListener('gattserverdisconnected', onLost));
-      setStatus('Conectando…', 'Mantenha a balança ligada.');
+      phase('connecting','Conectando…','Mantenha a balança ligada.');
       const server = await chosen.gatt.connect();
-      if (id !== session) { if (chosen.gatt.connected) chosen.gatt.disconnect(); return; }
+      if (id !== session) { if (chosen.gatt.connected && device !== chosen) chosen.gatt.disconnect(); return; }
       const service = await server.getPrimaryService(SERVICE);
       if (id !== session) return;
+      // Keep the field-tested subscription order: live weight, then result.
       for (const uuid of [LIVE, RESULT]) {
         const characteristic = await service.getCharacteristic(uuid);
         if (id !== session) return;
         const listener = event => {
           if (id !== session) return;
           const v = event.target.value;
-          const reading = decoder.receive(uuid, new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
-          if (!reading || completed) return;
-          weight.textContent = displayWeight(reading.kg);
-          active(reading.kg > 0);
-          if (reading.kind === 'weight') {
-            setStatus(reading.stable ? 'Peso estabilizado' : 'Pesagem em andamento',
-              reading.stable ? 'Aguarde os dados de bioimpedância.' : 'Aguarde a estabilização da balança.');
-          } else {
-            raw.textContent = reading.validCount + ' de 10';
-            result.hidden = false;
-            completed = reading.validCount === 10;
-            setStatus(completed ? 'Dados recebidos!' : 'Leitura parcial',
-              completed ? 'Peso e 10 valores brutos recebidos. Envie uma foto desta tela.' : 'Alguns valores brutos estão ausentes. Aguarde ou repita a medição.');
-          }
+          receive(decoder.receive(uuid,new Uint8Array(v.buffer,v.byteOffset,v.byteLength)));
         };
         characteristic.addEventListener('characteristicvaluechanged', listener);
         cleanup.push(() => characteristic.removeEventListener('characteristicvaluechanged', listener));
         await characteristic.startNotifications();
         if (id !== session) return;
       }
-      if (!completed && weight.textContent === '—') setStatus('Conectada • pronta para medir', 'Agora faça a medição normalmente na balança.');
+      if (!completed && latestStable===null && weight.textContent==='—') phase('ready','Conectada • pronta para medir','Agora faça a medição normalmente na balança.');
+      void keepScreen(id);
     } catch (err) {
       if (id !== session) return;
-      finishConnection(err?.name === 'NotFoundError' ? 'Nenhuma balança selecionada. Ligue a balança e tente novamente.' : 'Não foi possível iniciar a leitura Bluetooth. Feche outros aplicativos da balança, ligue-a e tente novamente.');
+      finishConnection(err?.name === 'NotFoundError' ? 'Nenhuma balança selecionada. Ligue a balança e tente novamente.' : 'Não foi possível iniciar a leitura Bluetooth. Feche os outros aplicativos da balança, ligue-a e tente novamente.');
     }
   });
-  if (!navigator.bluetooth) setStatus('Abra no Google Chrome', 'Esta tela precisa do Bluetooth disponível no navegador Android.');
+  if (!navigator.bluetooth) phase('disconnected','Abra no Google Chrome','Esta tela precisa do Bluetooth disponível no navegador Android.');
 }

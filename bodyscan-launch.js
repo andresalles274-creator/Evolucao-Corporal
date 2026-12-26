@@ -1,6 +1,7 @@
-// BodyScan 360 is deliberately isolated from the student record and backend.
+// BodyScan 360 keeps live readings isolated from the student record and backend during calibration.
 // Only the authorized coach's presential view mounts this launcher.
 const demoURL = new URL("./bodyscan-360.html?v=1.0.1", import.meta.url);
+const liveURL = new URL("./bodyscan-lab.html?v=2.0.0", import.meta.url);
 const imagePaths=["./bodyscan-assets/reference-hologram-idle.png","./bodyscan-assets/reference-hologram-active.png"];
 async function imageData(path,signal){
   const response=await fetch(new URL(path,import.meta.url),{signal});
@@ -17,11 +18,12 @@ async function imageData(path,signal){
 export function mountBodyScanLauncher(section, {active}) {
   if (!section || !active()) return;
   section.innerHTML = `<div class="pi-bodyscan-card">
-    <div class="pi-bodyscan-copy"><h3>BodyScan 360 • Bioimpedância</h3><p>Apresentação holográfica da avaliação corporal.</p>
-      <span class="pi-bodyscan-status">Demonstração · Balança aguardando conexão</span></div>
-    <button type="button" class="pi-bodyscan-open">Abrir BodyScan 360</button>
+    <div class="pi-bodyscan-copy"><h3>BodyScan 360 • Bioimpedância</h3><p>Leitura Bluetooth real da balança Relaxmedic.</p>
+      <span class="pi-bodyscan-status">Leitura real em validação · Não salva avaliações</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><a class="pi-bodyscan-live" href="${liveURL.href}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 16px;border-radius:10px;background:#e9c275;color:#151009;text-decoration:none;font-weight:800">Iniciar leitura Bluetooth</a><button type="button" class="pi-bodyscan-open">Demonstração</button></div><p style="width:100%;margin:0;color:#9dc8da;font-size:12px">Use o Chrome no tablet. Se abrir no aplicativo e o Bluetooth não estiver disponível, abra o link no Chrome.</p>
   </div>`;
   const launch = section.querySelector(".pi-bodyscan-open");
+  section.querySelector(".pi-bodyscan-live").addEventListener("click", event => { if(!active()) event.preventDefault(); });
   launch.addEventListener("click", () => {
     if (!active() || section.querySelector("dialog")) return;
     const dialog = document.createElement("dialog");
