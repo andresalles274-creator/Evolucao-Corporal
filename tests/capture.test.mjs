@@ -64,3 +64,21 @@ test('missing embedded marker returns safe error',async()=>{
  await assert.rejects(extractLogs(await makeZip([['bugreport-test.txt',Buffer.from('private text')]])),/textos examinados: 1/);
 });
 
+test('nonstandard application writes are retained only for target; truncated ACL is counted and omitted',()=>{
+ const b=Buffer.from(makeLog());let changed=false;
+ for(let p=16;p+24<b.length;){
+  const n=b.readUInt32BE(p+4),q=p+24;
+  if(b[q]===2&&b[q+1]===1&&b[q+9]===0x12&&b[q+15]===0xb1){
+   b[q+n-1]^=0xff;changed=true;break;
+  }
+  p+=24+n;
+ }
+ assert.equal(changed,true);
+ let s=parseScale(b,mac).sessions[0];assert.equal(s.writes,1);assert.equal(s.packets[0].checksum_20,false);assert.equal(s.counts.att_writes,1);
+ for(let p=16;p+24<b.length;){
+  const n=b.readUInt32BE(p+4),q=p+24;
+  if(b[q]===2&&b[q+1]===1&&b[q+9]===0x12){b.writeUInt32BE(n+5,p);break;}
+  p+=24+n;
+ }
+ s=parseScale(b,mac).sessions[0];assert.equal(s.writes,0);assert.equal(s.counts.acl_truncated,1);
+});

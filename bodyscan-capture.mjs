@@ -71,7 +71,7 @@ export async function decodeSnooz(encoded){
 // embedded summary in the main bugreport text. No file is uploaded.
 export async function extractLogs(file){
   const first=new Uint8Array(await file.slice(0,16).arrayBuffer());
-  if(isSnoop(first)){if(file.size>MAX)throw Error('Registro muito grande.');return [new Uint8Array(await file.arrayBuffer())];}
+  if(isSnoop(first)){if(file.size>MAX)throw Error('Registro muito grande.');const log=new Uint8Array(await file.arrayBuffer());return [Object.assign(log,{captureType:'raw'})];}
   const n=Math.min(file.size,65557),tail=new Uint8Array(await file.slice(file.size-n).arrayBuffer()),v=view(tail);
   let e=-1;for(let i=n-22;i>=0;i--)if(v.getUint32(i,true)===0x06054b50&&i+22+v.getUint16(i+20,true)===n){e=i;break;}
   if(e<0)throw Error('Selecione um relatório ZIP ou um registro btsnoop_hci.log.');
@@ -85,7 +85,7 @@ export async function extractLogs(file){
     const nameLen=d.getUint16(p+28,true),extra=d.getUint16(p+30,true),comment=d.getUint16(p+32,true),off=d.getUint32(p+42,true);
     const end=p+46+nameLen+extra+comment;if(end>cd.length)throw Error('Índice ZIP truncado.');
     const name=new TextDecoder().decode(cd.slice(p+46,p+46+nameLen));p=end;
-    const isLog=/(^|\/)(?:btsnoop[^/]*|hci_snoop[^/]*)$/i.test(name);
+    const isLog=/(^|\/)(?:btsnoop[^/]*|hci_snoop[^/]*|bt_snoop[^/]*|bluetooth_hci[^/]*|bt_hci[^/]*)$/i.test(name);
     const isText=/^(?:bugreport|dumpstate)[^/]*\.txt$/i.test(name);
     if(isLog)candidates++;
     if((!isLog&&!isText)||flags&1||![0,8].includes(method)||off+30>file.size)continue;
@@ -99,8 +99,10 @@ export async function extractLogs(file){
     if(logs.length>=8)continue;
     const bytes=new Uint8Array(await file.slice(start,start+packed).arrayBuffer());
     try{
-      const log=method===0?bytes:await inflate(bytes,'deflate-raw');
-      if(log.length===size&&isSnoop(log))logs.push(log);
+      let log=method===0?bytes:await inflate(bytes,'deflate-raw');
+      if(log.length!==size)continue;
+      if(log[0]===0x1f&&log[1]===0x8b)log=await inflate(log,'gzip');
+      if(isSnoop(log))logs.push(Object.assign(log,{captureType:'raw'}));
     }catch{/* Continue checking other candidates. */}
   }
   // Include the embedded summary even when raw logs exist; some contain only headers.
@@ -110,11 +112,11 @@ export async function extractLogs(file){
       let stream=file.slice(entry.start,entry.start+entry.packed).stream();
       if(entry.method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
       const encoded=await findSnooz(stream);
-      if(encoded){logs.push(await decodeSnooz(encoded));break;}
+      if(encoded){logs.push(Object.assign(await decodeSnooz(encoded),{captureType:'embedded'}));break;}
     }catch{summaryError=true;}
   }
   if(!logs.length)throw Error('Não encontrei registros Bluetooth legíveis. Arquivos candidatos: '+candidates+'; textos examinados: '+Math.min(texts.length,3)+(summaryError?' (resumo indisponível ou inválido).':'.')+' Não envie o relatório completo.');
-  return logs;
+  return Object.assign(logs,{rawCandidates:candidates,textsExamined:Math.min(texts.length,3),summaryError});
 }
 function frame(value){
   return value.length===20 && value.slice(3,19).reduce((s,b)=>s+b,0)%32===value[19];
@@ -124,50 +126,69 @@ function frame(value){
 export function parseScale(log,mac){
   const target=macBytes(mac),d=view(log);
   if(!isSnoop(log)||d.getUint32(8)!==1||d.getUint32(12)!==1002)throw Error('Formato HCI não reconhecido.');
-  const handles=new Map(),partials=new Map(),sessions=[];let found=0;
+  const handles=new Map(),partials=new Map(),sessions=[];let found=0,totalRecords=0;
   for(let p=16;p+24<=log.length;){
     const original=d.getUint32(p),size=d.getUint32(p+4),flags=d.getUint32(p+8);const time=d.getBigUint64(p+16);
     if(!size||p+24+size>log.length)break;
-    const b=log.subarray(p+24,p+24+size);p+=24+size;
+    const b=log.subarray(p+24,p+24+size);p+=24+size;totalRecords++;
     if(b[0]===4){
-      if(b[1]===0x3e&&[1,10,41].includes(b[3])&&b.length>=14&&b[4]===0){
+      if(b[1]===0x3e&&[1,10,41].includes(b[3])&&b.length>=15&&b[4]===0){
         const h=u16(b,5)&0xfff;handles.delete(h);partials.delete(h+':0');partials.delete(h+':1');
-        // H4: type/event/length/subevent/status/handle/role/address type/address.
-        // Address starts at byte 9.
-        if(target.every((x,i)=>b[9+i]===x)){const s={start:time,packets:[],writes:0,results:0};handles.set(h,s);sessions.push(s);found++;}
+        // Only a successful LE connection event with the exact address is accepted.
+        if(target.every((x,i)=>b[9+i]===x)){
+          const s={start:time,packets:[],writes:0,results:0,counts:{acl:0,acl_truncated:0,acl_empty:0,att:0,non_att:0,att_writes:0,att_notifications:0,frame20_valid:0,live_omitted:0,duplicates_omitted:0},seen:new Map()};
+          handles.set(h,s);sessions.push(s);found++;
+        }
       }else if(b[1]===5&&b.length>=7){const h=u16(b,4)&0xfff;handles.delete(h);partials.delete(h+':0');partials.delete(h+':1');}
       continue;
     }
     if(b[0]!==2||b.length<5)continue;
     const hf=u16(b,1),h=hf&0xfff,s=handles.get(h);if(!s)continue;
-    const incoming=flags&1, key=h+':'+incoming, pb=(hf>>12)&3;
+    const incoming=flags&1,key=h+':'+incoming,pb=(hf>>12)&3;
+    s.counts.acl++;
+    if(original>size||u16(b,3)!==b.length-5){
+      s.counts.acl_truncated++;
+      // No payload can be reconstructed from truncated capture records.
+      partials.delete(key);continue;
+    }
+    if(b.length<=5){s.counts.acl_empty++;continue;}
     let l2;
-    if(original>size){partials.delete(key);continue;}
     if(pb===1){
       const part=partials.get(key);if(!part)continue;
       part.bytes.push(...b.slice(5));if(part.bytes.length<part.len)continue;
-      l2=Uint8Array.from(part.bytes);partials.delete(key);
+      l2=Uint8Array.from(part.bytes.slice(0,part.len));partials.delete(key);
     }else{
-      if(b.length<9)continue;
-      const len=u16(b,5),cid=u16(b,7);partials.delete(key);if(cid!==4||len>4096)continue;
+      if(b.length<9){s.counts.acl_empty++;continue;}
+      const len=u16(b,5),cid=u16(b,7);partials.delete(key);
+      if(cid!==4||len>4096){s.counts.non_att++;continue;}
       l2=b.slice(9);
       if(l2.length<len){partials.set(key,{len,bytes:Array.from(l2)});continue;}
       l2=l2.slice(0,len);
     }
-    if(l2.length<4)continue;
-    const op=l2[0],outbound=!incoming&&[0x12,0x52].includes(op), inbound=!!incoming&&[0x1b,0x1d].includes(op);
+    s.counts.att++;
+    if(l2.length<3)continue;
+    const op=l2[0],outbound=!incoming&&[0x12,0x52,0x16].includes(op),inbound=!!incoming&&[0x1b,0x1d].includes(op);
     if(!outbound&&!inbound)continue;
-    const value=l2.slice(3);
-    // Captured protocol uses 20-byte frames and a 5-bit checksum.
-    // Omit continuous live weight; keep status and result as protocol context.
-    if(!frame(value))continue;
-    if(inbound&&value[3]===0xa2)continue;
-    if(inbound&&!(value[3]===0xa1||value[3]===0xa3||value[1]===26))continue;
-    if(outbound)s.writes++;else s.results++;
-    if(s.packets.length>=1000)continue;
-    s.packets.push({ms:Number((time-s.start)/1000n),direction:outbound?'app_to_scale':'scale_to_app',att_handle:'0x'+u16(l2,1).toString(16),frame:hex(value)});
+    if(outbound)s.counts.att_writes++;else s.counts.att_notifications++;
+    const value=l2.slice(op===0x16?5:3),valid=frame(value);
+    if(valid)s.counts.frame20_valid++;
+    // Filter out dynamic weight broadcasts; retain application writes even when
+    // their framing differs. Only ATT on the explicitly matched device is read.
+    if(inbound&&valid&&value[3]===0xa2){s.counts.live_omitted++;continue;}
+    if(!value.length||value.length>512)continue;
+    const setup=outbound&&value.length===2&&(value[0]===0||value[0]===1||value[0]===2)&&value[1]===0;
+    if(outbound&&!setup)s.writes++;else if(inbound)s.results++;
+    const addr='0x'+u16(l2,1).toString(16),ms=Number((time-s.start)/1000n);
+    const signature=(outbound?'w':'r')+addr+':'+hex(valid?value.slice(1):value);
+    const repeated=s.seen.get(signature);
+    if(repeated){repeated.repeat=(repeated.repeat||1)+1;s.counts.duplicates_omitted++;continue;}
+    if(s.packets.length>=500)continue;
+    const row={ms,direction:outbound?'app_to_scale':'scale_to_app',att_handle:addr,opcode:'0x'+op.toString(16),checksum_20:valid,frame:hex(value)};
+    if(setup)row.kind='possible_subscription';
+    if(op===0x16)row.offset=u16(l2,3);
+    s.packets.push(row);s.seen.set(signature,row);
   }
-  return {found,sessions:sessions.map(({packets,writes,results})=>({packets,writes,results}))};
+  return {source:log.captureType||'raw',records:totalRecords,found,sessions:sessions.map(({packets,writes,results,counts})=>({packets,writes,results,counts}))};
 }
 
 if(typeof document!=='undefined'){
@@ -177,15 +198,13 @@ if(typeof document!=='undefined'){
     try{
       const mac=address.value.trim().toUpperCase();macBytes(mac);
       if(!input.files[0])throw Error('Selecione primeiro o arquivo do tablet.');
-      status.textContent='Analisando somente no tablet…';
+      status.textContent='Analisando somente neste dispositivo…';
       const logs=await extractLogs(input.files[0]);
       const parsed=logs.map(log=>parseScale(log,mac));
-      const found=parsed.reduce((s,p)=>s+p.found,0),sessions=parsed.flatMap(p=>p.sessions).filter(s=>s.packets.length);
-      if(!found)throw Error('Não encontrei uma conexão com esse endereço nos registros. Confira o endereço Bluetooth e o horário do teste.');
-      if(!sessions.length)throw Error('Conexão encontrada, mas não há quadros de dados válidos. O filtro do Android pode ter omitido os pacotes.');
-      const writes=sessions.reduce((s,p)=>s+p.writes,0);
-      output.value=JSON.stringify({version:2,source:'Relaxmedic HCI local',write_count:writes,sessions},null,2);copy.disabled=false;
-      status.textContent=writes?'Pacotes separados. Confira e copie somente o resultado abaixo.':'Nenhum comando de escrita localizado. Copie o resultado para diagnóstico.';
+      const found=parsed.reduce((s,p)=>s+p.found,0),sessions=parsed.flatMap(p=>p.sessions);
+      const writes=sessions.reduce((s,p)=>s+p.writes,0),packets=sessions.reduce((s,p)=>s+p.packets.length,0);
+      output.value=JSON.stringify({version:3,source:'Relaxmedic HCI local',archive:{raw_candidates:logs.rawCandidates??null,texts_examined:logs.textsExamined??null},connections:found,write_count:writes,packet_count:packets,logs:parsed},null,2);copy.disabled=false;
+      status.textContent=writes?'Comandos de escrita encontrados. Confira e copie o resultado abaixo.':!found?'Nenhuma conexão com esse endereço encontrada. Copie o diagnóstico sem dados pessoais.':packets?'Há quadros recebidos, mas nenhum comando de aplicação confirmado. Copie o resultado.':'Conexão confirmada, mas sem quadros utilizáveis. Copie o diagnóstico abaixo (somente contagens).';
     }catch(e){status.textContent=e.message||'Não foi possível ler o arquivo.';}
     finally{run.disabled=false;}
   };
