@@ -1,4 +1,4 @@
-const CACHE="evolucao-corporal-v11.94-bodyscan-immersive";
+const CACHE="evolucao-corporal-v11.94-bodyscan-ble-lab";
 const STATIC=["./bodyscan-launch.js?v=1.0.1","./bodyscan-360.html?v=1.0.1","./bodyscan-assets/reference-hologram-idle.png","./bodyscan-assets/reference-hologram-active.png","./adipometry.js?v=1.0.0","./adipometry.css?v=1.0.0","./dashboard-pages.js?v=1.0.0","./dashboard-pages.css?v=1.0.0","./app-navigation.js?v=1.0.0","./media-hold.js?v=1.0.0","./meal-image-editor.js?v=1.0.0","./device-access.js?v=1.0.0","./exercise-video.js?v=1.0.1","./media-library.js?v=1.3.0","./media-library.css?v=1.0.0","./cadastro.html","./cadastro.js?v=1.1.0","./student-registration.js?v=1.1.0","./intake-fields.js?v=1.0.0","./student-registration.css?v=1.0.0","./clinical-panel.js?v=1.1.0","./clinical-panel.css?v=1.1.0","./","./index.html","./styles.css?v=10.8.0","./payment-lock.css?v=1.0.0","./payment-notice.css?v=1.0.0","./payment-notice.svg","./theme-v11.css?v=11.11.3","./app.js?v=10.25.1","./presential-intake.js?v=1.2.1","./presential-intake.css?v=1.0.3","./exercise-media.css?v=10.20.0","./training-checkins.css?v=1.0.0","./theme-black-red.css?v=1.1.1","./billing-v11.js?v=11.1.0","./ui-neon-v11.js?v=11.14.0","./config.js","./chat-v1.js?v=1.0.8","./daily-checkin.js?v=1.0.4","./featured-exercise.js?v=10.21.0","./brand-background.jpg","./coach-a-neon.svg","./icon.svg","./coach-gym-neon.svg"];
 
 self.addEventListener("install",event=>{
@@ -25,6 +25,9 @@ self.addEventListener("fetch",event=>{
   if(req.destination==="video"||req.destination==="audio"||req.headers.has("range"))return;
 
   if(url.origin!==self.location.origin) return;
+
+  // The isolated BLE lab must never be cached as the production app index.
+  if(url.pathname.endsWith("/bodyscan-lab.html")||url.pathname.endsWith("/bodyscan-lab.mjs"))return;
 
   if(url.pathname.endsWith('/cadastro.html')){
     // Registration must never fall back to the application's login HTML.

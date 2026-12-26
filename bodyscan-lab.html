@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>BodyScan 360 | Teste Bluetooth</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080a0c;color:#f1f4f5;font:16px system-ui,sans-serif;min-height:100dvh}main{max-width:600px;margin:auto;padding:24px 20px max(24px,env(safe-area-inset-bottom));text-align:center}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}header strong{font-size:18px;color:#e9b957;letter-spacing:.06em}header small{font-size:11px;color:#aab8c3;text-align:right;letter-spacing:.05em}figure{margin:0;position:relative}figure img{display:block;width:100%;height:min(48dvh,470px);object-fit:contain;border-radius:18px}h1{font-size:22px;margin:14px 0 6px}p{margin:0;line-height:1.5;color:#afbfc9}section{background:#141b20;border:1px solid #2b3b44;border-radius:16px;padding:18px;margin-top:14px}#weight{font-size:48px;font-weight:650;letter-spacing:-2px;font-variant-numeric:tabular-nums}.unit{font-size:20px;color:#9caab2}#raw{font-weight:700;color:#70e4dd}#result{border-top:1px solid #30424c;margin-top:16px;padding-top:12px}.actions{display:flex;gap:10px;margin:18px 0 10px}button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:15px;flex:1;background:#e9b957;color:#121212}button.secondary{background:#26343d;color:#f1f4f5}button:disabled{opacity:.4}footer{color:#8b9ca5;font-size:12px;line-height:1.5}
+</style>
+</head>
+<body><main>
+<header><strong>EVOLUÇÃO CORPORAL</strong><small>BODYSCAN 360<br>TESTE BLUETOOTH</small></header>
+<figure><img id="body-image" src="bodyscan-assets/reference-hologram-idle.png" alt="Ilustração corporal do BodyScan 360"></figure>
+<h1 id="status" role="status">Pronto para conectar</h1>
+<p id="detail">Ligue a balança Relaxmedic e toque em Conectar.</p>
+<section aria-label="Leitura recebida">
+<p>Peso recebido da balança</p><div><span id="weight">—</span> <span class="unit">kg</span></div>
+<div id="result" hidden><p>Dados brutos de bioimpedância recebidos</p><div id="raw">—</div></div>
+</section>
+<div class="actions"><button type="button" id="connect">Conectar</button><button type="button" id="disconnect" class="secondary" disabled>Desconectar</button></div>
+<footer>Teste técnico local. Não salva avaliações, não calcula composição corporal e não modifica a balança. Nenhuma leitura é enviada ao servidor.</footer>
+</main><script type="module" src="bodyscan-lab.mjs"></script></body></html>
