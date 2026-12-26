@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {buildReport} from '../bodyscan-sync/bodyscan-lab.mjs';
+const baseline=buildReport(80,180);
+assert.equal(baseline.weight.source,'Bluetooth');
+assert.ok(Math.abs(baseline.bmi.value-24.691358)<1e-5);
+assert.equal(baseline.fat_percent,undefined);
+assert.equal(baseline.water_percent,undefined);
+const reported=buildReport(80,180,{fat_percent:20,water_percent:55,muscle_kg:42,bone_kg:3,visceral_fat_index:5,right_leg_kg:10});
+assert.equal(reported.lean_percent.value,80);
+assert.equal(reported.fat_mass.value,16);
+assert.match(reported.fat_percent.source,/Informado/);
+assert.match(reported.fat_mass.source,/Calculado/);
+assert.equal(reported.skeletal_muscle_percent,undefined);
+assert.equal(reported.left_leg_kg,undefined);
+for(const manual of [{fat_percent:101},{fat_percent:NaN},{fat_percent:'20'},{muscle_kg:81},{water_percent:-1},{unrecognized:1}])assert.throws(()=>buildReport(80,180,manual));
+assert.throws(()=>buildReport(0,180));assert.throws(()=>buildReport(80,0));
+console.log('Verified report: measured, calculated, manually supplied, invalid and missing values.');

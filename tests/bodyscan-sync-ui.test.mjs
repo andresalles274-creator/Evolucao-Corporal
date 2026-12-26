@@ -43,14 +43,20 @@ const payload=new Uint8Array(26);payload[0]=0xa3;payload[2]=1;payload[3]=17;payl
 for(let i=0;i<10;i++){payload[6+i*2]=1;payload[7+i*2]=20+i;}
 result.emit(frame(payload.slice(0,16),1,0,26));result.emit(frame(payload.slice(16),1,1,26));
 await wait(()=>read().measurement_receipt?.written===true);
-assert.equal(get('main').className,'result-view');assert.equal(get('dial-weight-value').textContent,'70,00');
+assert.equal(get('main').className,'result-view');assert.equal(get('value-weight').textContent,'70,00');
+assert.equal(get('value-bmi').textContent,'24,2');
+assert.equal(get('value-fat_percent').textContent,'—');
+get('manual-fat_percent').value='20';get('manual-water_percent').value='55';get('manual-form').dispatchEvent(new Event('submit',{cancelable:true}));
+assert.equal(get('value-fat_percent').textContent,'20');assert.equal(get('value-lean_percent').textContent,'80');assert.equal(get('value-fat_mass').textContent,'14');assert.equal(get('value-water_percent').textContent,'55');
+assert.match(get('source-fat_percent').textContent,/Informado/);
+assert.equal(get('value-skeletal_muscle_percent').textContent,'—');
 assert.equal(read().weight_kg,70);assert.equal(read().raw_count,10);assert.equal(read().complete,true);
 assert.equal(writer.writes.length,3);assert.equal(writer.writes[2][3],0xb0);assert.equal(writer.writes[2][4],1);
 get('disconnect').dispatchEvent(new Event('click'));
 assert.equal(get('confirm').checked,false);assert.equal(get('connect').disabled,false);
 assert.equal(get('main').className,'result-view');
 get('new-reading').dispatchEvent(new Event('click'));
-assert.equal(get('main').className,'');assert.equal(get('dial-weight-value').textContent,'—');
+assert.equal(get('main').className,'');assert.equal(get('value-weight').textContent,'—');
 // A different device capability signature cannot trigger writes.
 flags=0x80011000;get('confirm').checked=true;get('form').dispatchEvent(new Event('submit',{cancelable:true}));
 await wait(()=>get('status').textContent==='Envio bloqueado');

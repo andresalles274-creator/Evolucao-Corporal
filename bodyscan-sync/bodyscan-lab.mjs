@@ -101,6 +101,29 @@ export class ScaleDecoder {
   }
 }
 
+// BodyScan result model: only real BLE weight, arithmetic and explicitly entered
+// values from the same physical/RelaxFit reading. No proprietary BIA estimation.
+export const MANUAL_FIELDS={
+  fat_percent:100,water_percent:100,muscle_kg:300,bone_kg:300,
+  skeletal_muscle_percent:100,visceral_fat_index:100,bmr_kcal:10000,body_age:150,
+  right_arm_kg:300,left_arm_kg:300,trunk_kg:300,right_leg_kg:300,left_leg_kg:300
+};
+export function buildReport(weightKg,heightCm,manual={}){
+  if(!Number.isFinite(weightKg)||weightKg<=0||weightKg>300||!Number.isFinite(heightCm)||heightCm<100||heightCm>250)throw Error('Peso ou altura inválidos');
+  const metrics={
+    weight:{value:weightKg,source:'Bluetooth'},
+    bmi:{value:weightKg/(heightCm/100)**2,source:'Calculado: peso e altura do perfil'}
+  };
+  for(const [key,value] of Object.entries(manual)){
+    if(!Object.hasOwn(MANUAL_FIELDS,key)||typeof value!=='number'||!Number.isFinite(value)||value<0||value>MANUAL_FIELDS[key]||(key.endsWith('_kg')&&value>weightKg))throw Error('Confira os valores informados e suas unidades.');
+    metrics[key]={value,source:'Informado do visor / RelaxFit'};
+  }
+  if(Object.hasOwn(manual,'fat_percent')){
+    metrics.lean_percent={value:100-manual.fat_percent,source:'Calculado do % informado'};
+    metrics.fat_mass={value:weightKg*manual.fat_percent/100,source:'Calculado do % informado'};
+  }
+  return metrics;
+}
 
 if (typeof document !== "undefined") {
 const WRITE='0000ffb1-0000-1000-8000-00805f9b34fb';
@@ -109,6 +132,7 @@ const form=$('form'), connect=$('connect'), disconnect=$('disconnect');
 const inputs=['age','height','sex','mode','reference','confirm'].map($);
 const decoder=new ScaleDecoder();
 const expectedFlags=0xB3711623; // Model capability signature, not a device/user identifier.
+let profileHeight=null, manualValues={}, reportMetrics={}, measuredAt=null;
 let epoch=0, device=null, cleanup=[], wake=null, diagnostic={}, capabilities=null, ack=null, writing=false, attempted=false, readyToMeasure=false, result=null, receiptWriter=null;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const current=id=>id===epoch;
@@ -116,7 +140,27 @@ function update(){
   $('tech').value=JSON.stringify(diagnostic,null,2);
 }
 function setPresentation(phase){$('main').className=phase;}
-function setStatus(title,detail){$('status').textContent=title;$('detail').textContent=detail;}
+function setStatus(title,detail){$('status').textContent=title;$('detail').textContent=detail;$('scan-state').textContent=title;$('scan-instruction').textContent=detail;}
+const gaugeMax={weight:300,bmi:60,fat_percent:100,lean_percent:100,skeletal_muscle_percent:100,water_percent:100,fat_mass:300,muscle_kg:300,bone_kg:15};
+const compactFields=['visceral_fat_index','bmr_kcal','body_age'];
+const segmentFields=['right_arm_kg','left_arm_kg','trunk_kg','right_leg_kg','left_leg_kg'];
+const fmt=(n,k)=>n.toLocaleString('pt-BR',{minimumFractionDigits:k==='weight'?2:0,maximumFractionDigits:k==='weight'||k.endsWith('_kg')||k==='fat_mass'?2:1});
+function renderReport(){
+  for(const key of [...Object.keys(gaugeMax),...compactFields]){
+    const m=reportMetrics[key];
+    $('value-'+key).textContent=m?fmt(m.value,key):'—';
+    $('metric-'+key).className='biomarker'+(compactFields.includes(key)?' compact':'')+(m?'':' pending');
+    $('source-'+key).textContent=m?m.source:'Aguardando dados';
+    if(key in gaugeMax)$('pointer-'+key).style?.setProperty('--needle',m?((Math.min(gaugeMax[key],Math.max(0,m.value))/gaugeMax[key])*180-90)+'deg':'-90deg');
+  }
+  for(const key of segmentFields)$('value-'+key).textContent=reportMetrics[key]?fmt(reportMetrics[key].value,key)+' kg':'—';
+  $('segment-source').textContent=segmentFields.some(key=>reportMetrics[key])?'Valores preenchidos a partir do RelaxFit; campos vazios não informados.':'Valores segmentares pendentes.';
+  for(let i=0;i<10;i++)$('raw-'+i).textContent=result?String(Math.round(result.raw[i]*10)):'—';
+}
+function reportText(){
+  if(!result)return '';
+  return JSON.stringify({source:'BodyScan 360',measured_at:measuredAt,metrics:reportMetrics,raw_count:result.validCount,raw_values:result.raw.map(x=>Math.round(x*10))},null,2);
+}
 function mark(step,state){$('s-'+step).className='step'+(state?' '+state:'');}
 function showWeight(kg){$('weight').textContent=kg.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg';}
 function unlock(){inputs.forEach(e=>e.disabled=false);connect.disabled=false;disconnect.disabled=true;$('scan-stop').disabled=true;$('confirm').checked=false;}
@@ -136,9 +180,12 @@ async function stayAwake(id){
   try{const w=await navigator.wakeLock.request('screen');if(!current(id)){await w.release();return;}wake=w;w.addEventListener('release',()=>{if(wake===w)wake=null;});}catch{}
 }
 function reset(){
-  diagnostic={version:3,source:'Relaxmedic BLE',profile_command:'BA',profile_scope:'active_profile_no_slot',device_verified:false,identification_receipt:null,frames_written:0,ack:null,measurement_receipt:null,rx:{},weight_kg:null,raw_count:0,complete:false};
+  diagnostic={version:4,source:'Relaxmedic BLE',profile_command:'BA',profile_scope:'active_profile_no_slot',device_verified:false,identification_receipt:null,frames_written:0,ack:null,measurement_receipt:null,rx:{},rx_lengths:{},weight_kg:null,raw_count:0,complete:false};
   capabilities=null;ack=null;writing=false;attempted=false;readyToMeasure=false;result=null;
-  setPresentation('');$('scan-stop').textContent='Interromper / desconectar';$('dial-weight-value').textContent='—';$('weight-pointer').style?.setProperty('--needle','-90deg');
+  profileHeight=null;manualValues={};reportMetrics={};measuredAt=null;
+  for(const key of Object.keys(MANUAL_FIELDS))$('manual-'+key).value='';
+  $('manual-status').textContent='';$('save-status').textContent='';$('manual-details').open=false;renderReport();
+  setPresentation('');$('scan-stop').textContent='Interromper / desconectar';
   decoder.reset();$('weight').textContent='— kg';$('raw').textContent='Valores brutos: —';$('copy').textContent='Copiar diagnóstico técnico';
   mark('connect','current');mark('sync','');mark('result','');update();
 }
@@ -153,7 +200,7 @@ function onFrame(id,channel,bytes,sequence){
   if(bytes.length===20 && bytes[2]===0 && (bytes.slice(3,19).reduce((sum,b)=>sum+b,0)&31)===(bytes[19]&31)){
     const cmd=bytes[3].toString(16).padStart(2,"0");
     // Record the opcode and count only, not arbitrary payload content.
-    diagnostic.rx[cmd]=(diagnostic.rx[cmd]||0)+1;update();
+    diagnostic.rx[cmd]=(diagnostic.rx[cmd]||0)+1;const shape=cmd+':'+bytes[1];diagnostic.rx_lengths[shape]=(diagnostic.rx_lengths[shape]||0)+1;update();
   }
   const cap=decodeDeviceCapabilities(bytes);
   if(cap && !attempted){
@@ -181,8 +228,8 @@ function onFrame(id,channel,bytes,sequence){
   $('raw').textContent='Valores brutos: '+reading.validCount+' de 10';
   if(diagnostic.complete){
     result=reading;mark('result','current');
-    $('dial-weight-value').textContent=reading.kg.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-    $('weight-pointer').style?.setProperty('--needle',((Math.min(300,Math.max(0,reading.kg))/300)*180-90)+'deg');
+    measuredAt=new Date().toISOString();
+    reportMetrics=buildReport(reading.kg,profileHeight,manualValues);renderReport();
     $('scan-stop').textContent='Desconectar';setPresentation('result-view');
     window.scrollTo?.(0,0);
     setStatus('Confirmando medição','Mantenha a balança ligada. Aguarde a resposta técnica.');
@@ -221,7 +268,7 @@ form.addEventListener('submit',async e=>{
     sequence,timestamp:Math.floor(Date.now()/1000),offsetSeconds:-new Date().getTimezoneOffset()*60,
     features:{impedance:true,balance:false,heartRate:false,gravity:false,baby:false,smallItems:false}});
   }catch{setStatus('Revise o perfil','Confira idade, altura, sexo, modo e peso de referência.');return;}
-  const id=++epoch;dispose();reset();inputs.forEach(el=>el.disabled=true);connect.disabled=true;disconnect.disabled=false;$('scan-stop').disabled=false;
+  const id=++epoch;dispose();reset();profileHeight=heightCm;inputs.forEach(el=>el.disabled=true);connect.disabled=true;disconnect.disabled=false;$('scan-stop').disabled=false;
   setStatus('Procurando Relaxmedic','Selecione a balança na janela Bluetooth.');
   try{
     const chosen=await navigator.bluetooth.requestDevice({filters:[{name:'Relaxmedic',services:[SERVICE]}],optionalServices:[SERVICE]});
@@ -284,6 +331,34 @@ $('new-reading').addEventListener('click',()=>{
   end('Desconectada','Nenhum novo comando será enviado.');reset();
   setStatus('Pronto para conectar','Confirme o perfil, ligue a balança e toque em Conectar e sincronizar.');
   window.scrollTo?.(0,0);
+});
+$('manual-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!result||!$('manual-form').reportValidity())return;
+  const entered={};
+  for(const key of Object.keys(MANUAL_FIELDS)){
+    const input=$('manual-'+key);
+    if(input.value.trim()!=='')entered[key]=input.valueAsNumber;
+  }
+  try{
+    const next=buildReport(result.kg,profileHeight,entered);
+    manualValues=entered;reportMetrics=next;renderReport();
+    $('manual-status').textContent='Marcadores atualizados com os valores informados.';
+    $('save-status').textContent='';
+    $('manual-details').open=false;
+  }catch(err){$('manual-status').textContent=err.message;}
+});
+$('copy-result').addEventListener('click',async()=>{
+  if(!result)return;
+  try{await navigator.clipboard.writeText(reportText());$('save-status').textContent='Resultado copiado.'}
+  catch{$('save-status').textContent='Não foi possível copiar. Use Salvar resultado no tablet.'}
+});
+$('download-result').addEventListener('click',()=>{
+  if(!result)return;
+  const url=URL.createObjectURL(new Blob([reportText()],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='BodyScan-360-'+measuredAt.slice(0,10)+'.json';
+  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $('save-status').textContent='Download solicitado. Confira a pasta Downloads.';
 });
 $('copy').addEventListener('click',async()=>{
   update();try{await navigator.clipboard.writeText($('tech').value);$('copy').textContent='Diagnóstico copiado';}
