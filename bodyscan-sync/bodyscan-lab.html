@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="dark">
+<title>BodyScan 360 | Teste de sincronização</title>
+<style>
+:root{color-scheme:dark;--gold:#efca79;--ice:#a4eeff;--line:#324c60;--muted:#afc0cd}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 35%,#123044,#06111b 55%,#04090f);color:#f4f8fc;font:16px system-ui,sans-serif}main{max-width:780px;margin:auto;padding:20px clamp(14px,4vw,30px) 28px;display:grid;gap:14px}header{display:flex;align-items:center;justify-content:space-between;gap:10px}header strong{color:var(--gold);letter-spacing:.07em;font-size:15px}header small{display:block;font-size:11px;letter-spacing:.08em;color:var(--muted);margin-top:4px}.card{border:1px solid var(--line);background:#101e2a;border-radius:16px;padding:18px}h1{font-size:23px;margin:0 0 7px}h2{font-size:16px;margin:0 0 10px}p{line-height:1.45;margin:0 0 10px;color:var(--muted);font-size:14px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:15px 0}label{font-size:13px;color:#ddebf1;display:grid;gap:5px}input,select{min-width:0;width:100%;padding:11px;border:1px solid #526d80;border-radius:9px;background:#07131e;font:inherit;color:#f3f8fc;min-height:45px}.wide{grid-column:1/-1}.confirm{display:flex;align-items:flex-start;gap:10px;font-size:14px;border-top:1px solid var(--line);padding-top:13px;line-height:1.4}.confirm input{width:21px;height:21px;min-height:0;min-width:21px;margin:2px 0;accent-color:var(--gold)}button{border:0;border-radius:11px;font:inherit;font-weight:700;background:var(--gold);color:#151009;padding:13px;min-height:46px;cursor:pointer}.secondary{background:#162d3e;color:#e4f9ff;border:1px solid #416277}button:disabled{opacity:.42;cursor:default}.actions{display:flex;gap:8px;margin-top:14px}.actions button{flex:1}.body{height:clamp(140px,26dvh,265px);display:grid;place-items:center}.body img{height:100%;max-height:265px;max-width:100%;object-fit:contain;filter:drop-shadow(0 0 14px #35b8f060)}.status{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}#status{font-size:19px;font-weight:750;margin-bottom:5px}#weight{font-size:36px;font-weight:800;font-variant-numeric:tabular-nums;color:#fae4b7;letter-spacing:-.03em}#weight small{font-size:15px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}.step{font-size:11px;color:#acbac2;text-align:center}.step:before{content:'';display:block;height:5px;border-radius:3px;margin-bottom:5px;background:#384a56}.step.done:before{background:#79daca}.step.current:before{background:var(--gold)}.step.fail:before{background:#ef927b}#copy{width:100%;margin-top:8px}textarea{width:100%;min-height:135px;font:12px monospace;background:#07131e;border:1px solid var(--line);border-radius:9px;padding:10px;color:#dbeef3;margin-top:10px}summary{color:var(--ice);cursor:pointer;font-size:13px}footer{text-align:center;color:#b5c4d0;font-size:12px;line-height:1.4}a{color:var(--ice)}[hidden]{display:none!important}@media(max-width:360px){.fields{grid-template-columns:1fr}.status{grid-template-columns:1fr}}
+</style></head><body><main>
+<header><div><strong>EVOLUÇÃO CORPORAL</strong><small>BODYSCAN 360 · SINCRONIZAÇÃO EXPERIMENTAL</small></div><button type="button" id="full" class="secondary" style="font-size:12px;min-height:36px">Tela cheia</button></header>
+<section class="card"><h1>Perfil de teste</h1><p>Posição 8 · apelido EC Teste. Não usa os cadastros da consultoria nem envia a lista de usuários à balança.</p>
+<form id="form">
+<div class="fields">
+<label>Idade (anos)<input id="age" type="number" inputmode="numeric" min="18" max="120" step="1" required></label>
+<label>Altura (cm)<input id="height" type="number" inputmode="numeric" min="100" max="250" step="1" required></label>
+<label>Sexo<select id="sex" required><option value="">Selecione</option><option value="female">Feminino</option><option value="male">Masculino</option></select></label>
+<label>Modo<select id="mode" required><option value="">Selecione</option><option value="normal">Normal</option><option value="athlete">Atleta</option></select></label>
+<label class="wide">Peso da última medição (kg)<input id="reference" type="number" inputmode="decimal" min="1" max="300" step=".01" required></label>
+</div>
+<p>O peso informado serve apenas como referência técnica, não como meta clínica.</p>
+<label class="confirm"><input id="confirm" type="checkbox" required><span>Confirmo que posso usar a posição 8 para teste. Ela poderá ser gravada ou substituída na balança. Entendo que os cálculos corporais ainda não estão validados.</span></label>
+<div class="actions"><button id="connect" type="submit">Conectar e sincronizar</button><button id="disconnect" class="secondary" type="button" disabled>Desconectar</button></div>
+</form></section>
+<div class="body" aria-hidden="true"><img src="../bodyscan-assets/reference-hologram-idle.png" alt=""></div>
+<section class="card">
+<div class="status"><div><div id="status" role="status">Pronto para conectar</div><p id="detail">Preencha o perfil, confirme a posição 8, ligue a balança e toque em Conectar e sincronizar.</p></div><div id="weight">— <small>kg</small></div></div>
+<div class="steps"><div class="step current" id="s-connect">Conexão</div><div class="step" id="s-sync">Perfil</div><div class="step" id="s-result">Medição</div></div>
+<p id="raw">Valores brutos: —</p>
+<button id="copy" class="secondary" type="button">Copiar diagnóstico técnico</button>
+<details id="diagnostic"><summary>Ver diagnóstico</summary><textarea id="tech" readonly aria-label="Diagnóstico técnico"></textarea></details>
+</section>
+<footer>Teste local. Nenhum dado é enviado ao servidor. Não calcula gordura, músculo ou outras métricas. <a href="../bodyscan-lab.html?v=2.1.0">Voltar à leitura sem escrita</a>.</footer>
+</main><script type="module" src="bodyscan-lab.mjs?v=1"></script></body></html>
