@@ -11,12 +11,12 @@ class Char extends EventTarget{
   constructor(){super();this.properties={write:true};this.writes=[];}
   emit(b){this.value=new DataView(b.buffer,b.byteOffset,b.byteLength);this.dispatchEvent(new Event('characteristicvaluechanged'));}
   async startNotifications(){if(this.start)this.start();return this;}
-  async writeValueWithResponse(bytes){this.writes.push(bytes);if(this.writes.length===3)result.emit(frame([0xa0,1,0]));}
+  async writeValueWithResponse(bytes){this.writes.push(bytes);if(this.writes.length===2&&respond)result.emit(frame([0xa0,1,0]));}
 }
 const ids=new Map(), get=id=>{if(!ids.has(id))ids.set(id,new El());return ids.get(id)};
 globalThis.document=Object.assign(new EventTarget(),{getElementById:get,visibilityState:'visible'});
 globalThis.window=new EventTarget();
-let live,result,writer,dev,flags=0xB3711623,spoof=false;
+let live,result,writer,dev,flags=0xB3711623,respond=true;
 function device(){
   live=new Char();result=new Char();writer=new Char();dev=new EventTarget();
   result.start=()=>{const p=new Uint8Array(10);p[0]=0xa1;new DataView(p.buffer).setUint32(1,flags);result.emit(frame(p));};
@@ -28,20 +28,20 @@ await import('../bodyscan-sync/bodyscan-lab.mjs');
 for(const [id,value] of Object.entries({age:'30',height:'170',sex:'female',mode:'athlete',reference:'70'}))get(id).value=value;
 get('confirm').checked=true;
 const read=()=>JSON.parse(get('tech').value);
-const wait=async(check)=>{for(let i=0;i<100;i++){if(check())return;await new Promise(r=>setTimeout(r,10));}throw Error('timeout')};
+const wait=async(check)=>{for(let i=0;i<450;i++){if(check())return;await new Promise(r=>setTimeout(r,10));}throw Error('timeout')};
 get('form').dispatchEvent(new Event('submit',{cancelable:true}));
 await wait(()=>get('status').textContent==='Perfil confirmado!');
-assert.equal(writer.writes.length,3);assert.equal(read().device_verified,true);
+assert.equal(writer.writes.length,2);assert.equal(read().device_verified,true);
 assert.equal(writer.writes[0][3],0xb0);assert.equal(writer.writes[0][4],0);
-assert.equal(writer.writes[1][3],0xb8);assert.equal(writer.writes[1][0],1);assert.equal(read().identification_receipt.written,true);assert.equal(read().ack.accepted,true);
-assert.equal(read().frames_written,2);
+assert.equal(writer.writes[1][3],0xba);assert.equal(writer.writes[1][0],1);assert.equal(read().identification_receipt.written,true);assert.equal(read().ack.accepted,true);
+assert.equal(read().frames_written,1);
 // Synthetic real-format result fragmented in two packets.
 const payload=new Uint8Array(26);payload[0]=0xa3;payload[2]=1;payload[3]=17;payload[4]=112; // 70000 g
 for(let i=0;i<10;i++){payload[6+i*2]=1;payload[7+i*2]=20+i;}
 result.emit(frame(payload.slice(0,16),1,0,26));result.emit(frame(payload.slice(16),1,1,26));
 await wait(()=>read().measurement_receipt?.written===true);
 assert.equal(read().weight_kg,70);assert.equal(read().raw_count,10);assert.equal(read().complete,true);
-assert.equal(writer.writes.length,4);assert.equal(writer.writes[3][3],0xb0);assert.equal(writer.writes[3][4],1);
+assert.equal(writer.writes.length,3);assert.equal(writer.writes[2][3],0xb0);assert.equal(writer.writes[2][4],1);
 get('disconnect').dispatchEvent(new Event('click'));
 assert.equal(get('confirm').checked,false);assert.equal(get('connect').disabled,false);
 // A different device capability signature cannot trigger writes.
@@ -49,4 +49,11 @@ flags=0x80011000;get('confirm').checked=true;get('form').dispatchEvent(new Event
 await wait(()=>get('status').textContent==='Envio bloqueado');
 assert.equal(writer.writes.length,0);assert.equal(read().device_verified,false);
 assert.equal(get('confirm').checked,false);
-console.log('Mock BLE test passed: valid model, A1 receipt, 2 profile fragments, ACK, A3 receipt, weight/raw reading, disconnect and wrong-model blocking.');
+// No confirmation must not ask the person to weigh or issue a new command.
+flags=0xB3711623;respond=false;get('confirm').checked=true;get('form').dispatchEvent(new Event('submit',{cancelable:true}));
+await wait(()=>get('status').textContent==='Perfil enviado, sem confirmação');
+assert.equal(read().ack,null);assert.equal(writer.writes.length,2);assert.match(get('detail').textContent,/Não precisa subir/);
+result.emit(frame([0xa0,1,0]));
+await wait(()=>get('status').textContent==='Perfil confirmado!');
+get('disconnect').dispatchEvent(new Event('click'));
+console.log('Mock BLE test passed: BA, ACK, A3, wrong device, missing ACK, delayed ACK.');

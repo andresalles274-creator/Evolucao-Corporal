@@ -1,56 +1,38 @@
 // Experimental, independently implemented frame encoder. No hardware I/O.
 // Inputs must be explicitly chosen; never infer an occupied profile slot.
+// This active-profile variant has a 32-bit ID and no slot or user-list field.
+// A successful GATT write does not guarantee that the device accepted the profile.
 export function encodeActiveProfile({
-  age, heightCm, sex, mode, slot, userId, nickname, weightKg, targetKg,
-  sequence, timestamp, offsetSeconds, features
+  age, heightCm, sex, mode, userId, weightKg, sequence, timestamp, offsetSeconds, features
 }) {
   const requireInt = (value, min, max, name) => {
     if (!Number.isInteger(value) || value < min || value > max) throw Error(name);
   };
   requireInt(age, 18, 120, 'idade');
   requireInt(heightCm, 100, 250, 'altura');
-  requireInt(slot, 1, 8, 'posição');
   requireInt(userId, 1, 0xffffffff, 'ID de perfil');
   requireInt(sequence, 0, 255, 'sequência');
   requireInt(timestamp, 0, 0xffffffff, 'horário');
   requireInt(offsetSeconds, -50400, 50400, 'fuso');
   if (!['male','female'].includes(sex) || !['normal','athlete'].includes(mode)) throw Error('perfil');
-  for (const [v,label] of [[weightKg,'peso'],[targetKg,'peso de referência']]) {
-    if (!Number.isFinite(v) || v < 1 || v > 300) throw Error(label);
-  }
-  if (typeof nickname !== 'string') throw Error('apelido');
-  const name = new TextEncoder().encode(nickname.trim());
-  if (!name.length || name.length > 16) throw Error('apelido deve ter de 1 a 16 bytes');
-  if (!features || Object.keys(features).some(k=>!['impedance','balance','heartRate','gravity','baby','smallItems'].includes(k)) ||
-      ['impedance','balance','heartRate','gravity','baby','smallItems'].some(k=>typeof features[k]!=='boolean')) throw Error('funções');
-  const minutes = Math.floor(Math.abs(offsetSeconds)/60);
-  const timezone = minutes | (offsetSeconds < 0 ? 0x8000 : 0);
-  const input = new Uint8Array(20+name.length);
-  const view = new DataView(input.buffer);
-  input[0]=0xB8;
+  if (!Number.isFinite(weightKg) || weightKg < 1 || weightKg > 300) throw Error('peso');
+  const keys=['impedance','balance','heartRate','gravity','baby','smallItems'];
+  if (!features || Object.keys(features).some(k=>!keys.includes(k)) || keys.some(k=>typeof features[k]!=='boolean')) throw Error('funções');
+  const timezone=Math.floor(Math.abs(offsetSeconds)/60)|(offsetSeconds<0?0x8000:0);
+  const frame=new Uint8Array(20);
+  const body=frame.subarray(3,19);
+  const view=new DataView(body.buffer,body.byteOffset,body.byteLength);
+  frame.set([sequence,16,0]);
+  body[0]=0xBA;
   view.setUint32(1,timestamp,false);
   view.setUint16(5,timezone,false);
-  input[7]=slot;
-  input[8]=heightCm;
-  view.setUint16(9,Math.round(weightKg*100)|(mode==='athlete'?0x8000:0),false);
-  input[11]=age|(sex==='male'?0x80:0);
-  view.setUint16(12,Math.round(targetKg*100),false);
-  input[14]=(features.impedance?1:0)|(features.balance?2:0)|(features.heartRate?4:0)|
-    (features.gravity?8:0)|(features.baby?16:0)|(features.smallItems?32:0);
-  // UID uses 4 bytes, followed by 1 byte length and UTF-8 nickname.
-  const body = input;
-  view.setUint32(15,userId,false);
-  body[19]=name.length;
-  body.set(name,20);
-  const frames=[];
-  for(let i=0;i<Math.ceil(body.length/16);i++){
-    const frame=new Uint8Array(20);
-    frame[0]=sequence; frame[1]=body.length; frame[2]=i;
-    frame.set(body.subarray(i*16,(i+1)*16),3);
-    frame[19]=frame.subarray(3,19).reduce((sum,b)=>sum+b,0)&31;
-    frames.push(frame);
-  }
-  return frames;
+  view.setUint32(7,userId,false);
+  body[11]=heightCm;
+  view.setUint16(12,Math.floor(weightKg*100+1e-8)|(mode==='athlete'?0x8000:0),false);
+  body[14]=age|(sex==='male'?0x80:0);
+  body[15]=keys.reduce((bits,key,index)=>bits|(features[key]?1<<index:0),0);
+  frame[19]=body.reduce((sum,b)=>sum+b,0)&31; // kg unit
+  return [frame];
 }
 
 export function decodeDeviceCapabilities(frame) {
@@ -153,10 +135,15 @@ async function stayAwake(id){
   try{const w=await navigator.wakeLock.request('screen');if(!current(id)){await w.release();return;}wake=w;w.addEventListener('release',()=>{if(wake===w)wake=null;});}catch{}
 }
 function reset(){
-  diagnostic={version:2,source:'Relaxmedic BLE',test_slot:8,device_verified:false,identification_receipt:null,frames_written:0,ack:null,measurement_receipt:null,rx:{},weight_kg:null,raw_count:0,complete:false};
+  diagnostic={version:3,source:'Relaxmedic BLE',profile_command:'BA',profile_scope:'active_profile_no_slot',device_verified:false,identification_receipt:null,frames_written:0,ack:null,measurement_receipt:null,rx:{},weight_kg:null,raw_count:0,complete:false};
   capabilities=null;ack=null;writing=false;attempted=false;readyToMeasure=false;result=null;
   decoder.reset();$('weight').textContent='— kg';$('raw').textContent='Valores brutos: —';$('copy').textContent='Copiar diagnóstico técnico';
   mark('connect','current');mark('sync','');mark('result','');update();
+}
+function beginMeasurement(){
+  if(readyToMeasure || result)return;
+  readyToMeasure=true;decoder.reset();mark('sync','done');mark('result','current');
+  setStatus('Perfil confirmado!','Suba agora na balança e faça a medição normalmente.');
 }
 function onFrame(id,channel,bytes,sequence){
   if(!current(id))return;
@@ -174,7 +161,7 @@ function onFrame(id,channel,bytes,sequence){
   }
   if(attempted){
     const reply=decodeProfileAck(bytes,sequence);
-    if(reply){ack=reply;diagnostic.ack={state:reply.state,accepted:reply.accepted};update();if(readyToMeasure&&reply.accepted)mark('sync','done');}
+    if(reply){ack=reply;diagnostic.ack={state:reply.state,accepted:reply.accepted};update();if(!writing&&!readyToMeasure){if(reply.accepted)beginMeasurement();else{mark('sync','fail');end('Perfil não aceito','A balança respondeu com erro. Nenhum comando será repetido. Copie o diagnóstico.');}}}
   }
   if(!readyToMeasure || writing || result)return;
   const reading=decoder.receive(channel,bytes);
@@ -221,9 +208,9 @@ form.addEventListener('submit',async e=>{
   if(!form.reportValidity() || connect.disabled || !$('confirm').checked)return;
   if(!navigator.bluetooth){setStatus('Bluetooth indisponível','Abra a página no Google Chrome do tablet Android.');return;}
   const age=$('age').valueAsNumber,heightCm=$('height').valueAsNumber,sex=$('sex').value,mode=$('mode').value,weightKg=$('reference').valueAsNumber;
-  const sequence=1; // Sequence 0 acknowledges A1; sequence 1 is the single B8 profile.
+  const sequence=1; // Sequence 0 acknowledges A1; sequence 1 is the single BA active profile.
   let frames;
-  try{frames=encodeActiveProfile({age,heightCm,sex,mode,slot:8,userId:0x45430008,nickname:'EC Teste',weightKg,targetKg:weightKg,
+  try{frames=encodeActiveProfile({age,heightCm,sex,mode,userId:0x45430008,weightKg,
     sequence,timestamp:Math.floor(Date.now()/1000),offsetSeconds:-new Date().getTimezoneOffset()*60,
     features:{impedance:true,balance:false,heartRate:false,gravity:false,baby:false,smallItems:false}});
   }catch{setStatus('Revise o perfil','Confira idade, altura, sexo, modo e peso de referência.');return;}
@@ -254,7 +241,7 @@ form.addEventListener('submit',async e=>{
     setStatus('Validando a identificação','Não suba ainda. Aguarde a confirmação.');
     const got=await waitFor(id,()=>capabilities!==null,6000);if(!current(id))return;
     if(!got||!diagnostic.device_verified){mark('sync','fail');end('Envio bloqueado','Modelo não confirmado nesta conexão. Nenhum comando de perfil foi enviado.');return;}
-    // Follow the observed sequence: B0 acknowledgement of A1, B8 profile, B0 acknowledgement of A3.
+    // Follow the observed sequence: B0 acknowledgement of A1, BA active profile, B0 acknowledgement of A3.
     // The two B0 packets are transport receipts only; do not write any other commands.
     receiptWriter=writer;
     diagnostic.identification_receipt={received_sequence:capabilities.sequence,written:false};update();
@@ -263,7 +250,7 @@ form.addEventListener('submit',async e=>{
     if(!current(id))return;
     diagnostic.identification_receipt.written=true;update();
     attempted=true;writing=true;diagnostic.attempted=true;update();
-    setStatus('Enviando perfil de teste','Enviando somente a posição 8. Não desligue a balança.');
+    setStatus('Enviando perfil de teste','Enviando um único perfil ativo de teste, sem lista de usuários. Não desligue a balança.');
     for(const frame of frames){
       if(!current(id))return;
       await writer.writeValueWithResponse(frame);
@@ -271,12 +258,12 @@ form.addEventListener('submit',async e=>{
       diagnostic.frames_written++;update();
     }
     writing=false;diagnostic.packet_sent=true;update();
-    const responded=await waitFor(id,()=>ack!==null,2200);if(!current(id))return;
+    const responded=await waitFor(id,()=>ack!==null,3000);if(!current(id))return;
     if(responded&&!ack.accepted){
       mark('sync','fail');end('Perfil não aceito','A balança respondeu com erro. Não repetimos o comando. Envie o diagnóstico.');return;
     }
-    readyToMeasure=true;decoder.reset();mark('sync',ack?.accepted?'done':'current');mark('result','current');
-    setStatus(ack?.accepted?'Perfil confirmado!':'Perfil enviado, sem confirmação','Suba agora na balança e faça a medição normalmente.');
+    if(ack?.accepted)beginMeasurement();
+    else {mark('sync','fail');setStatus('Perfil enviado, sem confirmação','Não precisa subir. Copie o diagnóstico técnico. Se a confirmação chegar, avisaremos na tela.');}
   }catch(err){
     if(!current(id))return;
     writing=false;
