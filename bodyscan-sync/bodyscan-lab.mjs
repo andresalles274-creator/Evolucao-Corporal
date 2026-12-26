@@ -115,10 +115,11 @@ const current=id=>id===epoch;
 function update(){
   $('tech').value=JSON.stringify(diagnostic,null,2);
 }
+function setPresentation(phase){$('main').className=phase;}
 function setStatus(title,detail){$('status').textContent=title;$('detail').textContent=detail;}
 function mark(step,state){$('s-'+step).className='step'+(state?' '+state:'');}
 function showWeight(kg){$('weight').textContent=kg.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg';}
-function unlock(){inputs.forEach(e=>e.disabled=false);connect.disabled=false;disconnect.disabled=true;$('confirm').checked=false;}
+function unlock(){inputs.forEach(e=>e.disabled=false);connect.disabled=false;disconnect.disabled=true;$('scan-stop').disabled=true;$('confirm').checked=false;}
 function dispose(){
   for(const f of cleanup.splice(0))f();
   const d=device;device=null;receiptWriter=null;
@@ -127,7 +128,7 @@ function dispose(){
 }
 function end(title,detail){
   ++epoch; dispose(); diagnostic.disconnected=true; update(); unlock();
-  if(!result)setStatus(title,detail);
+  if(!result){setPresentation('');setStatus(title,detail);}
   else setStatus('Leitura recebida',detail+' O resultado foi mantido na tela.');
 }
 async function stayAwake(id){
@@ -137,12 +138,14 @@ async function stayAwake(id){
 function reset(){
   diagnostic={version:3,source:'Relaxmedic BLE',profile_command:'BA',profile_scope:'active_profile_no_slot',device_verified:false,identification_receipt:null,frames_written:0,ack:null,measurement_receipt:null,rx:{},weight_kg:null,raw_count:0,complete:false};
   capabilities=null;ack=null;writing=false;attempted=false;readyToMeasure=false;result=null;
+  setPresentation('');$('scan-stop').textContent='Interromper / desconectar';$('dial-weight-value').textContent='—';$('weight-pointer').style?.setProperty('--needle','-90deg');
   decoder.reset();$('weight').textContent='— kg';$('raw').textContent='Valores brutos: —';$('copy').textContent='Copiar diagnóstico técnico';
   mark('connect','current');mark('sync','');mark('result','');update();
 }
 function beginMeasurement(){
   if(readyToMeasure || result)return;
   readyToMeasure=true;decoder.reset();mark('sync','done');mark('result','current');
+  setPresentation('scan-ready');
   setStatus('Perfil confirmado!','Suba agora na balança e faça a medição normalmente.');
 }
 function onFrame(id,channel,bytes,sequence){
@@ -167,7 +170,7 @@ function onFrame(id,channel,bytes,sequence){
   const reading=decoder.receive(channel,bytes);
   if(!reading)return;
   if(reading.kind==='weight'){
-    if(reading.kg>1){showWeight(reading.kg);if(reading.stable){
+    if(reading.kg>1){setPresentation('scan-active');showWeight(reading.kg);if(reading.stable){
       diagnostic.weight_kg=reading.kg;update();setStatus('Peso estabilizado','Aguarde o final da análise na balança.');
     }else setStatus('Pesagem em andamento','Aguarde a estabilização.');}
     return;
@@ -178,6 +181,10 @@ function onFrame(id,channel,bytes,sequence){
   $('raw').textContent='Valores brutos: '+reading.validCount+' de 10';
   if(diagnostic.complete){
     result=reading;mark('result','current');
+    $('dial-weight-value').textContent=reading.kg.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    $('weight-pointer').style?.setProperty('--needle',((Math.min(300,Math.max(0,reading.kg))/300)*180-90)+'deg');
+    $('scan-stop').textContent='Desconectar';setPresentation('result-view');
+    window.scrollTo?.(0,0);
     setStatus('Confirmando medição','Mantenha a balança ligada. Aguarde a resposta técnica.');
     void confirmMeasurement(id,reading.sequence);
   }
@@ -214,7 +221,7 @@ form.addEventListener('submit',async e=>{
     sequence,timestamp:Math.floor(Date.now()/1000),offsetSeconds:-new Date().getTimezoneOffset()*60,
     features:{impedance:true,balance:false,heartRate:false,gravity:false,baby:false,smallItems:false}});
   }catch{setStatus('Revise o perfil','Confira idade, altura, sexo, modo e peso de referência.');return;}
-  const id=++epoch;dispose();reset();inputs.forEach(el=>el.disabled=true);connect.disabled=true;disconnect.disabled=false;
+  const id=++epoch;dispose();reset();inputs.forEach(el=>el.disabled=true);connect.disabled=true;disconnect.disabled=false;$('scan-stop').disabled=false;
   setStatus('Procurando Relaxmedic','Selecione a balança na janela Bluetooth.');
   try{
     const chosen=await navigator.bluetooth.requestDevice({filters:[{name:'Relaxmedic',services:[SERVICE]}],optionalServices:[SERVICE]});
@@ -272,6 +279,12 @@ form.addEventListener('submit',async e=>{
   }
 });
 disconnect.addEventListener('click',()=>end('Desconectada','Nenhum novo comando será enviado.'));
+$('scan-stop').addEventListener('click',()=>end('Desconectada',result?'Balança desconectada.':'Leitura interrompida. Nenhum novo comando será enviado.'));
+$('new-reading').addEventListener('click',()=>{
+  end('Desconectada','Nenhum novo comando será enviado.');reset();
+  setStatus('Pronto para conectar','Confirme o perfil, ligue a balança e toque em Conectar e sincronizar.');
+  window.scrollTo?.(0,0);
+});
 $('copy').addEventListener('click',async()=>{
   update();try{await navigator.clipboard.writeText($('tech').value);$('copy').textContent='Diagnóstico copiado';}
   catch{$('diagnostic').open=true;$('tech').focus();$('tech').select();$('copy').textContent='Selecione e copie';}

@@ -31,6 +31,9 @@ const read=()=>JSON.parse(get('tech').value);
 const wait=async(check)=>{for(let i=0;i<450;i++){if(check())return;await new Promise(r=>setTimeout(r,10));}throw Error('timeout')};
 get('form').dispatchEvent(new Event('submit',{cancelable:true}));
 await wait(()=>get('status').textContent==='Perfil confirmado!');
+assert.equal(get('main').className,'scan-ready');
+live.emit(frame([0xa2,3,0x25,1,17,112,0]));
+assert.equal(get('main').className,'scan-active');
 assert.equal(writer.writes.length,2);assert.equal(read().device_verified,true);
 assert.equal(writer.writes[0][3],0xb0);assert.equal(writer.writes[0][4],0);
 assert.equal(writer.writes[1][3],0xba);assert.equal(writer.writes[1][0],1);assert.equal(read().identification_receipt.written,true);assert.equal(read().ack.accepted,true);
@@ -40,10 +43,14 @@ const payload=new Uint8Array(26);payload[0]=0xa3;payload[2]=1;payload[3]=17;payl
 for(let i=0;i<10;i++){payload[6+i*2]=1;payload[7+i*2]=20+i;}
 result.emit(frame(payload.slice(0,16),1,0,26));result.emit(frame(payload.slice(16),1,1,26));
 await wait(()=>read().measurement_receipt?.written===true);
+assert.equal(get('main').className,'result-view');assert.equal(get('dial-weight-value').textContent,'70,00');
 assert.equal(read().weight_kg,70);assert.equal(read().raw_count,10);assert.equal(read().complete,true);
 assert.equal(writer.writes.length,3);assert.equal(writer.writes[2][3],0xb0);assert.equal(writer.writes[2][4],1);
 get('disconnect').dispatchEvent(new Event('click'));
 assert.equal(get('confirm').checked,false);assert.equal(get('connect').disabled,false);
+assert.equal(get('main').className,'result-view');
+get('new-reading').dispatchEvent(new Event('click'));
+assert.equal(get('main').className,'');assert.equal(get('dial-weight-value').textContent,'—');
 // A different device capability signature cannot trigger writes.
 flags=0x80011000;get('confirm').checked=true;get('form').dispatchEvent(new Event('submit',{cancelable:true}));
 await wait(()=>get('status').textContent==='Envio bloqueado');
