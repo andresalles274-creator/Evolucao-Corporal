@@ -10,16 +10,18 @@ cp ../bodyscan-assets/reference-hologram-{idle,active}.png assets/bodyscan-asset
 node --check assets/bodyscan-sync/bodyscan-lab.mjs
 node --check assets/bodyscan-sync/android-bridge.js
 node tests/frame.test.mjs
+node tests/ui.test.mjs
 "$TOOLS/aapt2" link -I "$PLATFORM" --manifest AndroidManifest.xml -A assets -o build/unsigned.apk
 javac -source 8 -target 8 -encoding UTF-8 -classpath "$PLATFORM" -d build/classes $(find src -name '*.java')
-javac -source 8 -target 8 -encoding UTF-8 -classpath build/classes -d build/tests tests/BridgeTest.java
+javac -source 8 -target 8 -encoding UTF-8 -classpath build/classes -d build/tests tests/BridgeTest.java tests/MetricsMapperTest.java
 java -classpath build/classes:build/tests BridgeTest
+java -classpath build/classes:build/tests com.evolucaocorporal.bodyscan.auxiliar.MetricsMapperTest
 "$TOOLS/d8" --min-api 31 --lib "$PLATFORM" --output build/dex $(find build/classes -name '*.class')
 (cd build/dex && zip -q ../unsigned.apk classes.dex)
 "$TOOLS/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
 keytool -genkeypair -keystore build/test.keystore -storepass android -keypass android -alias bodyscan-test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=BodyScan Local Test,O=Evolucao Corporal,C=BR"
-"$TOOLS/apksigner" sign --ks build/test.keystore --ks-pass pass:android --key-pass pass:android --out build/BodyScan360-Local-v0.3.apk build/aligned.apk
-"$TOOLS/apksigner" verify --verbose build/BodyScan360-Local-v0.3.apk
-"$TOOLS/aapt" dump badging build/BodyScan360-Local-v0.3.apk
-"$TOOLS/aapt" dump permissions build/BodyScan360-Local-v0.3.apk
-! unzip -l build/BodyScan360-Local-v0.3.apk | grep -E 'libICBodyFatAlgorithms|\.so$'
+"$TOOLS/apksigner" sign --ks build/test.keystore --ks-pass pass:android --key-pass pass:android --out build/BodyScan360-Premium-v0.4.apk build/aligned.apk
+"$TOOLS/apksigner" verify --verbose build/BodyScan360-Premium-v0.4.apk
+"$TOOLS/aapt" dump badging build/BodyScan360-Premium-v0.4.apk
+"$TOOLS/aapt" dump permissions build/BodyScan360-Premium-v0.4.apk
+! unzip -l build/BodyScan360-Premium-v0.4.apk | grep -E 'libICBodyFatAlgorithms|\.so$'
