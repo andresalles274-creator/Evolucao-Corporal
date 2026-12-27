@@ -5,6 +5,7 @@ import {createDeviceAccess} from "./device-access.js?v=1.0.0";
 import { createClinicalPanel } from "./clinical-panel.js?v=1.1.0";
 import { createMediaLibrary, videoSource, vimeoEmbed } from "./media-library.js?v=1.3.0";
 import { createPresentialIntake } from "./presential-intake.js?v=1.2.1";
+import { mountBodyScanRecords, captureReturn, saveInbox, hasInbox, discardInbox } from "./bodyscan-records.mjs?v=1.0.0";
 import { mountAdipometry } from "./adipometry.js?v=1.0.0";
 
 import {dashboardTabs,createDashboardSwipe} from "./dashboard-pages.js?v=1.0.0";
@@ -14,7 +15,7 @@ import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.25.1";
+const APP_VERSION="10.25.2";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -129,9 +130,21 @@ function toast(msg,err=false){
 }
 function loading(){return `<section class="auth"><div class="authbox" style="text-align:center"><h2>Carregando...</h2><p class="sub">Conectando ao banco de dados.</p></div></section>`}
 
+let bsSaving=false;
+async function processBodyScanReturn(){
+ if(bsSaving||!hasInbox()||!user||!isCoach)return;
+ const coachId=user.id;bsSaving=true;
+ try{
+  const row=await saveInbox({db:supabase,coachId,students:data.students,active:()=>isCoach&&user?.id===coachId});
+  if(row&&isCoach&&user?.id===coachId){toast("Avaliação BodyScan salva na ficha do aluno.");await chooseStudent(row.user_id,"measures");}
+ }catch(err){toast(err.message||"Não foi possível salvar a leitura.",true);}
+ finally{bsSaving=false;}
+}
+window.addEventListener("hashchange",()=>{if(captureReturn())void processBodyScanReturn();});
 async function init(){
  try{
  $("#app").innerHTML=loading();
+ captureReturn();
  const studentToken=new URLSearchParams(location.hash.slice(1)).get("student_access");
  if(studentToken)history.replaceState(null,"",location.pathname+location.search);
  ({data:{session}}=await supabase.auth.getSession()); user=session?.user||null;
@@ -164,11 +177,11 @@ async function init(){
    }
 
    await hydrate();
-   render();
+   render();void processBodyScanReturn();
    }catch(err){fatalScreen(err.message);}
   },0);
  });
- if(!recoveryMode && !location.hash.includes("type=recovery"))render();
+ if(!recoveryMode && !location.hash.includes("type=recovery")){render();void processBodyScanReturn();}
  }catch(err){console.error(err);fatalScreen(err?.message||String(err));}
 }
 async function hydrate(){
@@ -1360,6 +1373,13 @@ function drawRoute(){
  if(adHost){const target=isCoach?selectedStudentProfile:profile,id=target?.user_id;
   if(id)mountAdipometry(adHost,{db:supabase,student:target,editable:isCoach,defaults:{weight:last(data.measurements)?.weight},notify:toast,active:()=>!!user&&isCurrentDataTarget(id)&&!accountInactive&&(isCoach?route==="coach":route==="adipometry"&&!accessStatusUnknown&&!studentSessionPaused),onSaved:()=>loadTable("skinfolds",id)});
  }
+ const bsHost=$("#bodyScanRecords");
+ if(bsHost){const target=isCoach?selectedStudentProfile:profile,id=target?.user_id;
+  const active=()=>!!user&&isCurrentDataTarget(id)&&!accountInactive&&!accessStatusUnknown&&!studentSessionPaused&&["measures","student"].includes(route);
+  if(id){void mountBodyScanRecords(bsHost,{db:supabase,student:target,coachId:isCoach?user.id:null,active,reference:last(data.measurements)?.weight,notify:toast});
+   if(isCoach&&hasInbox()){const retry=document.createElement("button");retry.type="button";retry.className="btn btn-primary";retry.textContent="Reenviar leitura pendente";retry.onclick=()=>void processBodyScanReturn();bsHost.prepend(retry);const cancel=document.createElement("button");cancel.type="button";cancel.className="btn btn-ghost";cancel.textContent="Descartar leitura pendente";cancel.onclick=()=>{if(confirm("Descartar somente a leitura ainda não salva?")){discardInbox();render()}};bsHost.prepend(cancel);}
+  }
+ }
  void refreshExerciseMedia();
 }
 
@@ -1563,6 +1583,7 @@ function studentDashboard(){
  </div>
 
  ${coachStudentAttendance()}
+ <section class="card" id="bodyScanRecords"></section>
  <div class="card"><div class="eyebrow">Acesso rápido</div><h2>Acompanhamento</h2>${coachQuickActions()}
  <div class="quick-actions secondary-actions">
    <button class="quick-action" data-go="hormones"><span>⌁</span><strong>Uso hormonal</strong><small>${data.hormone_logs.length} registro(s)</small></button>
@@ -1667,7 +1688,7 @@ function measurePair(a,an,b,bn,m){return `<div class="row"><div class="field"><l
 function history(arr,table,dateCol,valCol,unit,labelCol=""){return `<div class="list">${arr.slice(0,20).map((x,i)=>`<button type="button" class="item history-row record-open" data-table="${table}" data-index="${i}"><div><strong>${fmt(x[dateCol])}</strong><br><small>${esc(labelCol?(x[labelCol]||"Registro"):(x.notes||"Toque para ver todos os dados"))}</small></div><div class="history-right"><strong>${x[valCol]??"—"} ${unit}</strong><span>Ver detalhes ›</span></div></button>`).join("")||"<p class='sub'>Nenhum registro ainda.</p>"}</div>`}
 
 function measures(){const m=last(data.measurements);return `${pageBack()}${coachStudentBanner()}<div class="section-head"><div><div class="eyebrow">Avaliação corporal</div><h1>Medidas</h1></div></div>
-<form id="measureForm" class="card"><div class="eyebrow">Nova avaliação</div><h2>Registre todas as medidas</h2>${studentSelect()}
+<section class="card" id="bodyScanRecords"></section><form id="measureForm" class="card"><div class="eyebrow">Nova avaliação</div><h2>Registre todas as medidas</h2>${studentSelect()}
 <div class="field"><label>Data</label><input type="date" name="assessment_date" value="${today()}" required></div>
 ${measurePair("Peso (kg)","weight","Cintura (cm)","waist",m)}${measurePair("Quadril (cm)","hip","Glúteo (cm)","glute",m)}${measurePair("Peitoral (cm)","chest","Braço direito (cm)","arm_right",m)}${measurePair("Braço esquerdo (cm)","arm_left","Antebraço direito (cm)","forearm_right",m)}${measurePair("Antebraço esquerdo (cm)","forearm_left","Coxa direita (cm)","thigh_right",m)}${measurePair("Coxa esquerda (cm)","thigh_left","Panturrilha direita (cm)","calf_right",m)}
 <div class="field"><label>Panturrilha esquerda (cm)</label><input type="number" step="0.1" name="calf_left" value="${esc(m?.calf_left??0)}"></div>
