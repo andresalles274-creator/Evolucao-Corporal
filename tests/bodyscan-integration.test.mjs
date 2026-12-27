@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createPair,captureReturn,normalizeResult,decodeInbox,saveInbox} from '../bodyscan-records.mjs';
+import {createPair,captureReturn,normalizeResult,decodeInbox,saveInbox,reportPdf} from '../bodyscan-records.mjs';
 const storage={map:new Map(),getItem(k){return this.map.get(k)||null},setItem(k,v){this.map.set(k,v)},removeItem(k){this.map.delete(k)}};
 const coachId=crypto.randomUUID(),studentId=crypto.randomUUID(),other=crypto.randomUUID(),student={user_id:studentId,age:40,height_cm:175,gender:'male',is_active:true,full_name:'Synthetic test'};
 const intent=createPair({coachId,student,mode:'athlete',reference:80},storage);
@@ -20,3 +20,6 @@ let inserted=null;
 const db={from(name){assert.equal(name,'bodyscan_assessments');return {insert(row){inserted=row;return {select(){return {single:async()=>({data:{id:row.id,user_id:row.user_id}})}}}}}}};
 const saved=await saveInbox({db,coachId,students:[student],storage});assert.equal(saved.id,p.id);assert.equal(inserted.user_id,studentId);assert.equal(storage.map.size,0);assert.equal(await saveInbox({db,coachId,students:[student],storage}),null);
 console.log('Pairing, profile lock, encrypted return, role binding, incomplete data and idempotent cleared inbox: passed.');
+
+for(const simple of [false,true]){const pdf=reportPdf(row,student,simple);assert.equal(Buffer.from(pdf).subarray(0,8).toString(),'%PDF-1.4');assert(Buffer.from(pdf).toString('latin1').endsWith('%%EOF\n'));}
+console.log('Both direct PDF layouts: passed.');
