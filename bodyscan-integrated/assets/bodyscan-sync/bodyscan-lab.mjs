@@ -183,7 +183,8 @@ function dispose(){
 function end(title,detail){
   ++epoch; dispose(); diagnostic.disconnected=true; update(); unlock();
   if(!result){setPresentation('');setStatus(title,detail);}
-  else setStatus('Leitura recebida',detail+' O resultado foi mantido na tela.');
+  else if(diagnostic.complete && diagnostic.measurement_receipt?.written){mark('result','done');setStatus('Leitura concluída','Dados completos e recibo confirmado. Balança desconectada; o resultado foi mantido na tela.');}
+  else setStatus('Leitura recebida; recibo pendente','Dados recebidos. A confirmação do pacote não foi concluída; o resultado foi mantido na tela.');
 }
 async function stayAwake(id){
   if(!navigator.wakeLock || wake || !current(id) || document.visibilityState!=='visible')return;
