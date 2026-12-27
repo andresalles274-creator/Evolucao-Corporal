@@ -51,7 +51,7 @@ try {
  assert($('value-right_arm_fat_kg').textContent==='0,90 kg','Missing right arm fat');
  assert($('value-right_leg_fat_kg').textContent==='—','Missing field invented');
  assert($('segment-source').textContent.startsWith('9 de 10'),'Wrong segment count');
- assert(document.documentElement.scrollWidth<=innerWidth,'Horizontal overflow');
+ assert(document.documentElement.scrollWidth<=innerWidth,'Horizontal overflow: '+innerWidth+'/'+document.documentElement.scrollWidth+' '+[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1).slice(0,10).map(el=>el.tagName+'#'+el.id+'.'+el.className).join(' '));
  $('download-result').click();assert($('report-dialog').open,'Report not opened');
  $('copy-report').click();await wait(()=>window.copyForTest!==null);
  const data=JSON.parse(window.copyForTest);
