@@ -102,3 +102,39 @@ main.scan-active #hologram .active-body{opacity:.93;mask-image:linear-gradient(t
  main.scan-active #hologram .active-body{opacity:0}
  main.scan-active #hologram .scan-beam{opacity:.35}
 }
+
+/* Relatórios: prévia clara para impressão, preservando a assinatura EC. */
+.report-shortcut{font-size:13px;min-height:38px;padding:8px 12px;white-space:nowrap}
+#report-dialog{width:min(96%,850px);max-height:92dvh;padding:14px;overflow:auto}
+.report-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.report-toolbar h2{margin:0;font-size:clamp(17px,3.1vw,24px)}
+.report-toolbar button{font-size:12px;min-height:34px;padding:7px 12px}
+.report-name{margin:10px 0}.report-name input{min-height:40px;font-size:15px}
+.report-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#07131d;border:1px solid #2d4d61;border-radius:11px;margin:12px 0}
+.report-tabs button{background:transparent;color:#c0d4df;min-height:38px;padding:6px;font-size:13px}
+.report-tabs button[aria-selected="true"]{background:var(--gold);color:#15202a}
+.report-sheet{color:#142431;background:#f5f8fa;border-radius:12px;overflow:hidden;font-size:12px}
+.paper-header{background:#102633;color:white;padding:16px 13px;border-bottom:4px solid #c9a76a}
+.paper-brand{font-size:10px;font-weight:750;letter-spacing:.13em;color:#f0d59c}
+.paper-title{font-weight:750;font-size:clamp(19px,3.5vw,29px);margin:4px 0}
+.paper-sub{font-size:12px;color:#d2e1e7;overflow-wrap:anywhere}
+.paper-content{padding:12px}.paper-section{font-weight:750;font-size:15px;margin:10px 0 8px;color:#18374b}
+.paper-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.paper-metric{background:white;border:1px solid #d9e3e9;border-radius:6px;padding:8px;min-width:0}
+.paper-metric span{display:block;font-size:10px;color:#455f6f;overflow-wrap:anywhere}
+.paper-metric strong{display:block;font-size:clamp(14px,2.5vw,22px);line-height:1.2;white-space:nowrap;color:#0f3344}
+.paper-metric small{color:#617687;font-size:9px}
+.paper-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(10px,1.8vw,13px)}
+.paper-table th,.paper-table td{padding:8px 4px;border-bottom:1px solid #d6e0e5;text-align:right;overflow-wrap:anywhere}
+.paper-table th:first-child,.paper-table td:first-child{text-align:left;width:42%}
+.paper-table th{background:#e3edf2;color:#244c60}.paper-table td{color:#1c394b}
+.paper-note{color:#455f6f;font-size:10px;line-height:1.5;margin:12px 0 2px}
+.paper-simple .paper-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.paper-simple .paper-metric{border:0;border-bottom:1px solid #d9e3e9;border-radius:0;background:transparent;padding:8px}
+.paper-simple .paper-metric strong{font-size:15px}
+.report-share{position:sticky;bottom:0;background:#101d28;padding:10px 0 3px;margin-top:8px}
+.report-share button{width:100%}.report-share p{font-size:12px;margin:5px 0}
+.report-tech{margin-top:4px}.report-tech button{margin-top:7px;width:100%}
+@media(max-width:480px){.paper-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.report-toolbar button{padding:6px 9px}.paper-content{padding:9px}}
+
+.paper-metric strong{white-space:normal;overflow-wrap:anywhere}
