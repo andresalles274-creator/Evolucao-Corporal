@@ -19,6 +19,7 @@ const mock=`
   setTimeout(()=>{
    if(action==='calculate')BSNative.receive(id,true,{algorithm:36,standard:0,metrics});
    else if(action==='fullscreen'){full=!full;BSNative.receive(id,true,{active:full});}
+   else if(action==='sharePdf'){window.pdfForTest=p;BSNative.receive(id,true,{});}
    else if(action==='copy'){window.copyForTest=p.text;BSNative.receive(id,true,{});}
    else {BSNative.receive(id,true,{});
     if(action==='subscribe'&&p.uuid===result)setTimeout(()=>emit(live,frame(10,0,[0xa1,0xb3,0x71,0x16,0x23],0)),30);
@@ -60,11 +61,21 @@ try {
  assert($('segment-source').textContent.startsWith('9 de 10'),'Wrong segment count');
  assert(document.documentElement.scrollWidth<=innerWidth,'Horizontal overflow: '+innerWidth+'/'+document.documentElement.scrollWidth+' '+[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1).slice(0,10).map(el=>el.tagName+'#'+el.id+'.'+el.className).join(' '));
  $('download-result').click();assert($('report-dialog').open,'Report not opened');
+ assert($('report-standard').getAttribute('aria-selected')==='true','Standard report missing');
+ assert($('report-sheet').querySelectorAll('.paper-metric').length===14,'Missing report metrics');
+ $('report-name').value='Aluno teste <b>'; $('report-name').dispatchEvent(new Event('input'));
+ assert($('report-sheet').textContent.includes('Aluno teste <b>')&&!$('report-sheet').querySelector('b'),'Name not safely rendered');
+ $('report-simple').click();assert($('report-sheet').classList.contains('paper-simple'),'Simple tab missing');
+ $('share-report').click();await wait(()=>window.pdfForTest);
+ assert(window.pdfForTest.layout==='simple'&&window.pdfForTest.name==='Aluno teste <b>'&&window.pdfForTest.metrics.weight.value===80,'Wrong PDF data');
+ assert(!window.pdfForTest.raw_values&&!window.pdfForTest.metrics.right_leg_fat_kg,'Missing field or raw data in PDF');
+ $('report-standard').click();assert(!$('report-sheet').classList.contains('paper-simple'),'Cannot switch back to standard');
  $('copy-report').click();await wait(()=>window.copyForTest!==null);
  const data=JSON.parse(window.copyForTest);
  assert(data.metrics.left_arm_fat_kg.value===.8&&!data.metrics.right_leg_fat_kg,'Wrong exported report');
  $('close-report').click();$('full').click();await wait(()=>$('full').textContent==='Sair da tela cheia');
  $('new-reading').click();await wait(()=>$('value-left_arm_fat_kg').textContent==='—');
+ assert($('report-name').value==='','Name retained after reset');
  assert(!document.body.dataset.testError,document.body.dataset.testError);
  document.body.dataset.testStatus='passed';
 }catch(error){document.body.dataset.testStatus='failed';document.body.dataset.testError=String(error)}
