@@ -49,7 +49,7 @@ public final class MainActivity extends Activity {
         LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(24),dp(42),dp(24),dp(26));scroll.addView(l);setContentView(scroll);
         l.addView(text("EVOLUÇÃO CORPORAL",15,gold));
         l.addView(text("BodyScan 360",30,white));
-        l.addView(text("Auxiliar • Teste local 0.1",17,muted));
+        l.addView(text("Auxiliar • Teste local 0.2",17,muted));
         l.addView(text("Verifique a compatibilidade do módulo de cálculo. Não é necessário subir na balança.",18,white));
         auto=button("Testar RelaxFit instalado",()->startTest(""),gold,0xff1e1c12);l.addView(auto);
         pick=button("Selecionar ZIP do backup",()->{
