@@ -1,7 +1,7 @@
 name: BodyScan Premium local trial APK
 on:
   push:
-    branches: [bodyscan-premium-v04]
+    branches: [bodyscan-scan-v05]
     paths: ['bodyscan-integrated/**', '.github/workflows/bodyscan-premium-v04.yml']
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
         run: bash bodyscan-integrated/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: BodyScan360-Premium-v0.4
-          path: bodyscan-integrated/build/BodyScan360-Premium-v0.4.apk
+          name: BodyScan360-Premium-v0.5
+          path: bodyscan-integrated/build/BodyScan360-Premium-v0.5.apk
           if-no-files-found: error
           retention-days: 7
