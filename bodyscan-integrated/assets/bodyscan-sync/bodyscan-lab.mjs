@@ -132,7 +132,28 @@ const form=$('form'), connect=$('connect'), disconnect=$('disconnect');
 const inputs=['age','height','sex','mode','reference','confirm'].map($);
 const decoder=new ScaleDecoder();
 const expectedFlags=0xB3711623; // Model capability signature, not a device/user identifier.
-let localProfile=null;
+let localProfile=null, integration=null, engineFinished=false;
+function integrationReady(){
+ const b=$('return-integration');
+ b.disabled=!(integration&&result&&diagnostic.device_verified&&diagnostic.complete&&diagnostic.ack?.accepted&&diagnostic.measurement_receipt?.written&&engineFinished&&!diagnostic.local_engine?.error&&diagnostic.local_engine?.metric_count>0&&!Object.keys(manualValues).length);
+}
+function bindIntegratedProfile(){
+ if(!integration)return;
+ const p=integration.profile;
+ for(const [id,val] of Object.entries({age:p.age,height:p.height,sex:p.sex,mode:p.mode,reference:integration.reference}))$(id).value=val;
+ $('age').readOnly=true;$('height').readOnly=true;$('reference').readOnly=true;$('sex').disabled=true;$('mode').disabled=true;
+ $('profile-title').textContent='Avaliação vinculada';
+ $('integration-info').hidden=false;$('integration-info').textContent='Aluno selecionado: '+integration.name+' · Confira o perfil e confirme a leitura.';
+ $('integration-actions').hidden=false;$('report-name').value=integration.name;
+}
+void (async()=>{try{const p=await window.BSNative?.integrationContext();if(p?.active){integration=p;bindIntegratedProfile();integrationReady()}}catch{}})();
+$('return-integration').addEventListener('click',async()=>{
+ integrationReady();const button=$('return-integration');if(button.disabled)return;
+ button.disabled=true;
+ try{await window.BSNative.returnIntegration({...JSON.parse(reportText()),profile:localProfile,complete:diagnostic.complete,device_verified:diagnostic.device_verified,ack:diagnostic.ack.accepted,receipt:diagnostic.measurement_receipt.written,engine:engineFinished});$('save-status').textContent='Retorno enviado ao Chrome. Confira a confirmação de gravação na Evolução Corporal.'}
+ catch{$('save-status').textContent='Não foi possível retornar ao painel. Abra o Chrome e tente novamente.'}
+ finally{integrationReady()}
+});
 let profileHeight=null, manualValues={}, reportMetrics={}, measuredAt=null;
 let epoch=0, device=null, cleanup=[], wake=null, diagnostic={}, capabilities=null, ack=null, writing=false, attempted=false, readyToMeasure=false, result=null, receiptWriter=null;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -208,7 +229,7 @@ function openStudentReport(){if(!result)return;$('report-share-status').textCont
 
 function mark(step,state){$('s-'+step).className='step'+(state?' '+state:'');}
 function showWeight(kg){$('weight').textContent=kg.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg';}
-function unlock(){inputs.forEach(e=>e.disabled=false);connect.disabled=false;disconnect.disabled=true;$('scan-stop').disabled=true;$('confirm').checked=false;}
+function unlock(){inputs.forEach(e=>e.disabled=false);bindIntegratedProfile();connect.disabled=false;disconnect.disabled=true;$('scan-stop').disabled=true;$('confirm').checked=false;}
 function dispose(){
   for(const f of cleanup.splice(0))f();
   const d=device;device=null;receiptWriter=null;
@@ -229,10 +250,10 @@ function reset(){
   diagnostic={version:5,source:'Relaxmedic BLE',profile_command:'BA',profile_scope:'active_profile_no_slot',device_verified:false,identification_receipt:null,frames_written:0,ack:null,measurement_receipt:null,rx:{},rx_lengths:{},weight_kg:null,raw_count:0,complete:false};
   document.querySelector('.result-note').textContent='Peso e IMC automáticos; composição local em validação. Os indicadores pendentes não recebem valores inventados.';
   capabilities=null;ack=null;writing=false;attempted=false;readyToMeasure=false;result=null;
-  profileHeight=null;manualValues={};reportMetrics={};measuredAt=null;
+  profileHeight=null;manualValues={};reportMetrics={};measuredAt=null;engineFinished=false;integrationReady();
   for(const key of Object.keys(MANUAL_FIELDS))$('manual-'+key).value='';
   $('manual-status').textContent='';$('save-status').textContent='';$('manual-details').open=false;renderReport();
-  $('report-name').value='';$('report-share-status').textContent='';
+  $('report-name').value=integration?.name||'';$('report-share-status').textContent='';
   if($('report-dialog').open)$('report-dialog').close();
   setPresentation('');$('scan-stop').textContent='Interromper / desconectar';
   decoder.reset();$('weight').textContent='— kg';$('raw').textContent='Valores brutos: —';$('copy').textContent='Copiar diagnóstico técnico';
@@ -298,7 +319,7 @@ async function calculateLocal(reading,profile){
     for(const [key,value] of Object.entries(out.metrics||{})){
       if(Number.isFinite(value)&&value>0)reportMetrics[key]={value,source:'Motor local RelaxFit · em validação'};
     }
-    renderReport();update();
+    renderReport();update();engineFinished=true;integrationReady();
     note.textContent='Composição calculada localmente pelo motor RelaxFit, ainda em validação. Compare com o aplicativo oficial antes de utilizar em avaliações. Campos não confirmados permanecem vazios.';
   }catch(err){if(result!==reading)return;diagnostic.local_engine={error:String(err.message||err),algorithm_wire:reading.algorithmWire,validated:false};update();note.textContent='Peso e IMC recebidos. Motor local: '+String(err.message||err)+'. Os demais marcadores permanecem pendentes.';}
 }
@@ -308,7 +329,7 @@ async function confirmMeasurement(id,receivedSequence){
   try{
     await receiptWriter.writeValueWithResponse(encodeReceipt(2,receivedSequence));
     if(!current(id))return;
-    diagnostic.measurement_receipt.written=true;update();mark('result','done');
+    diagnostic.measurement_receipt.written=true;update();mark('result','done');integrationReady();
     setStatus('Dados recebidos!',ack?.accepted?'Perfil confirmado e recibo da leitura enviado. Confira o visor físico.':'Recibo da leitura enviado. Aceitação do perfil não confirmada. Confira o visor físico.');
   }catch{
     if(!current(id))return;
@@ -407,7 +428,7 @@ $('manual-form').addEventListener('submit',e=>{
   }
   try{
     const next=buildReport(result.kg,profileHeight,entered);
-    manualValues=entered;reportMetrics=next;renderReport();
+    manualValues=entered;reportMetrics=next;renderReport();integrationReady();
     $('manual-status').textContent='Marcadores atualizados com os valores informados.';
     $('save-status').textContent='';
     $('manual-details').open=false;
