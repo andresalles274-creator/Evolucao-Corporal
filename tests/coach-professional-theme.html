@@ -1,0 +1,80 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="../"><title>Theme regression – fictional data only</title>
+<link rel="stylesheet" href="./styles.css?v=10.8.0">
+<link rel="stylesheet" href="./dashboard-pages.css?v=1.0.0">
+<link rel="stylesheet" href="./theme-v11.css?v=11.11.3">
+<link rel="stylesheet" href="./exercise-media.css?v=10.20.0">
+<link rel="stylesheet" href="./training-checkins.css?v=1.0.0">
+<link rel="stylesheet" href="./payment-lock.css?v=1.0.0">
+<link rel="stylesheet" href="./payment-notice.css?v=1.0.0">
+<link rel="stylesheet" href="./theme-black-red.css?v=1.2.4">
+<link rel="stylesheet" href="./adipometry.css?v=1.0.0">
+<link rel="stylesheet" href="./bodyscan-records.css?v=1.0.0">
+<link rel="stylesheet" href="./clinical-panel.css?v=1.1.0">
+<link rel="stylesheet" href="./presential-intake.css?v=1.0.3">
+<link rel="stylesheet" href="./media-library.css?v=1.0.0">
+<link rel="stylesheet" href="./coach-professional-theme.css?v=1.0.0">
+<body><div id="app"><div class="app"><header class="topbar"><div class="brand-wrap"><span class="brand">Painel do Coach</span></div></header><main id="content"></main></div></div>
+<script type="module">
+import {createClinicalPanel} from './clinical-panel.js';
+import {createPresentialIntake} from './presential-intake.js';
+const root=document.getElementById('content'), mode=new URLSearchParams(location.search).get('mode');
+const profiles=[{user_id:'fictional-01',full_name:'Aluno de demonstração com nome completo extenso',goal:'Acompanhamento de demonstração',age:35,height_cm:175,is_active:true,created_at:'2026-01-01'},{user_id:'fictional-02',full_name:'Segundo aluno fictício',goal:'Acompanhamento',age:42,height_cm:170,is_active:false,created_at:'2026-01-01'}];
+let reads=0;
+const db={from(table){reads++; const query={select(){return this},eq(){return this},order(){return this},limit(){return this},maybeSingle(){return Promise.resolve({data:null,error:null})},then(resolve){return Promise.resolve({data:table==='profiles'?profiles:[],error:null}).then(resolve)}};return query}};
+const assert=(test,description)=>{if(!test)throw new Error(description)};
+const afterPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+if(!mode){
+  document.body.className='';
+  root.style.cssText='display:grid;grid-template-columns:1fr;gap:12px;max-width:none';
+  const variants=[['clinical',360],['clinical',800],['presential',360],['presential',800]];
+  const outcomes=[];
+  window.addEventListener('message',ev=>{
+    if(ev.origin!==location.origin||!ev.data?.themeFixture)return;
+    outcomes.push(ev.data);
+    document.body.dataset.results=JSON.stringify(outcomes);
+    if(outcomes.length===variants.length)document.body.dataset.test=outcomes.every(x=>x.ok)?'PASS':'FAIL';
+  });
+  for(const [type,width] of variants){
+    const frame=document.createElement('iframe');frame.width=width;frame.height=820;frame.style.cssText='border:1px solid #777;max-width:initial';frame.src=new URL('?mode='+type+'&width='+width,location.href).href;root.append(frame);
+  }
+}else{
+ try{
+  document.body.className=mode+'-mode';
+  let header,panel,control;
+  if(mode==='clinical'){
+    await createClinicalPanel({db,esc:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;'),fmt:s=>s||'',today:()=> '2026-01-01',authorized:()=> 'synthetic-coach',notify:()=>{},exit:()=>{},openStudent:()=>{}}).mount(root);
+    header=root.querySelector('.cp-heading');panel=root.querySelector('.cp-card');control=root.querySelector('.cp-primary');
+    assert(root.querySelector('[name="full_name"]').value===profiles[0].full_name,'registered data loaded');
+    assert(root.querySelectorAll('[data-cp-tab]').length===6,'all six tabs present');
+    assert(getComputedStyle(root.querySelector('[data-cp-tab].selected')).color==='rgb(20, 16, 10)','selected tab dark text');
+    root.querySelector('[data-cp-tab="medidas"]').click();
+    assert(root.querySelector('#cp-measure').hidden,'new measure remains hidden until requested');
+    root.querySelector('[data-cp-new-measure]').click();
+    assert(!root.querySelector('#cp-measure').hidden,'measure button opens original form');
+    root.querySelector('[data-cp-tab="cadastro"]').click();
+    assert(root.querySelector('[name="full_name"]').value===profiles[0].full_name,'profile view restored');
+    header=root.querySelector('.cp-heading');panel=root.querySelector('.cp-card');control=root.querySelector('.cp-primary');
+  }else{
+    await createPresentialIntake({db,students:()=>profiles,authorized:()=> 'synthetic-coach',exit:()=>{},notify:()=>{}}).mount(root);
+    header=root.querySelector('.pi-head');panel=root.querySelector('.pi-main');control=root.querySelector('#pi-save');
+    assert(root.querySelector('#pi-form')&&root.querySelector('#pi-upload'),'intake and upload controls present');
+    assert(root.querySelector('select[name="__student"]').options.length===3,'linked-student options present');
+    assert(root.querySelector('#pi-bodyscan .pi-bodyscan-live'),'BodyScan original launcher retained');
+    assert(root.querySelector('#pi-upload input[type="file"]').disabled,'attachment disabled before saving');
+    const details=root.querySelector('.pi-sections details');details.querySelector('summary').click();
+    assert(!details.open,'intake section closes');details.querySelector('summary').click();assert(details.open,'intake section reopens');
+  }
+  await afterPaint();
+  assert(header&&panel&&control,'original controls exist');
+  const bg=getComputedStyle(header,'::before').backgroundImage;
+  assert(bg.includes('hero-functional-Cb5Kcdiz.jpg'),'same photograph as home: '+bg);
+  assert(getComputedStyle(header,'::before').filter==='hue-rotate(-65deg) saturate(0.85) brightness(0.78)','same photo color treatment');
+  assert(getComputedStyle(panel).borderTopColor==='rgb(255, 179, 0)','gold rail');
+  assert(getComputedStyle(panel).backgroundImage.includes('radial-gradient'),'graphite textured panel');
+  assert(getComputedStyle(control).backgroundImage.includes('linear-gradient'),'gold primary control');
+  assert(document.documentElement.scrollWidth<=document.documentElement.clientWidth+2,'horizontal overflow '+document.documentElement.scrollWidth+'/'+document.documentElement.clientWidth);
+  assert(reads>0,'fixture reads exercised');
+  window.parent.postMessage({themeFixture:true,ok:true,mode,width:innerWidth},location.origin);
+ }catch(error){window.parent.postMessage({themeFixture:true,ok:false,mode,width:innerWidth,error:error.message},location.origin);}
+}
+</script></body></html>
