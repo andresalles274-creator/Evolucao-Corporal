@@ -20,8 +20,8 @@ java -classpath build/classes:build/tests com.evolucaocorporal.bodyscan.auxiliar
 (cd build/dex && zip -q ../unsigned.apk classes.dex)
 "$TOOLS/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
 keytool -genkeypair -keystore build/test.keystore -storepass android -keypass android -alias bodyscan-test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=BodyScan Local Test,O=Evolucao Corporal,C=BR"
-"$TOOLS/apksigner" sign --ks build/test.keystore --ks-pass pass:android --key-pass pass:android --out build/BodyScan360-Premium-v0.5.apk build/aligned.apk
-"$TOOLS/apksigner" verify --verbose build/BodyScan360-Premium-v0.5.apk
-"$TOOLS/aapt" dump badging build/BodyScan360-Premium-v0.5.apk
-"$TOOLS/aapt" dump permissions build/BodyScan360-Premium-v0.5.apk
-! unzip -l build/BodyScan360-Premium-v0.5.apk | grep -E 'libICBodyFatAlgorithms|\.so$'
+"$TOOLS/apksigner" sign --ks build/test.keystore --ks-pass pass:android --key-pass pass:android --out build/BodyScan360-Premium-v0.6.apk build/aligned.apk
+"$TOOLS/apksigner" verify --verbose build/BodyScan360-Premium-v0.6.apk
+"$TOOLS/aapt" dump badging build/BodyScan360-Premium-v0.6.apk
+"$TOOLS/aapt" dump permissions build/BodyScan360-Premium-v0.6.apk
+! unzip -l build/BodyScan360-Premium-v0.6.apk | grep -E 'libICBodyFatAlgorithms|\.so$'
