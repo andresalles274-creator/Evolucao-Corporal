@@ -14,6 +14,7 @@
    calculate:v=>rpc('calculate',v),
    copy:v=>rpc('copy',{text:v}),
    fullscreen:()=>rpc('fullscreen'),
+   sharePdf:v=>rpc('sharePdf',v),
    receive(id,success,value){const p=pending.get(id);if(!p)return;pending.delete(id);clearTimeout(p.timer);success?p.resolve(value):p.reject(new Error(value));},
    event(type,data){
      if(!device)return;
