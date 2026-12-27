@@ -1,7 +1,7 @@
 name: BodyScan auxiliary smoke test APK
 on:
   push:
-    branches: [bodyscan-android-auxiliar-test]
+    branches: [bodyscan-android-auxiliar-v02]
     paths:
       - 'bodyscan-android-test/**'
       - '.github/workflows/bodyscan-auxiliar-test.yml'
@@ -17,7 +17,7 @@ jobs:
         run: bash bodyscan-android-test/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: BodyScan360-Auxiliar-v0.1
-          path: bodyscan-android-test/build/BodyScan360-Auxiliar-v0.1.apk
+          name: BodyScan360-Auxiliar-v0.2
+          path: bodyscan-android-test/build/BodyScan360-Auxiliar-v0.2.apk
           if-no-files-found: error
           retention-days: 7
