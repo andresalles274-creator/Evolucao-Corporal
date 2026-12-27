@@ -53,7 +53,7 @@ if(!mode){
     assert(!root.querySelector('#cp-measure').hidden,'measure button opens original form');
     root.querySelector('[data-cp-tab="cadastro"]').click();
     assert(root.querySelector('[name="full_name"]').value===profiles[0].full_name,'profile view restored');
-    panel=root.querySelector('.cp-card');control=root.querySelector('.cp-primary');
+    header=root.querySelector('.cp-heading');panel=root.querySelector('.cp-card');control=root.querySelector('.cp-primary');
   }else{
     await createPresentialIntake({db,students:()=>profiles,authorized:()=> 'synthetic-coach',exit:()=>{},notify:()=>{}}).mount(root);
     header=root.querySelector('.pi-head');panel=root.querySelector('.pi-main');control=root.querySelector('#pi-save');
