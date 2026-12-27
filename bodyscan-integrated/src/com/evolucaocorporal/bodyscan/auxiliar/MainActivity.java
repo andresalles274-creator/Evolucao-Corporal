@@ -111,6 +111,14 @@ public final class MainActivity extends Activity {
                     case "disconnect": closeGatt();send(id,true,new JSONObject());break;
                     case "calculate": calculate(id,params);break;
                     case "fullscreen": send(id,true,new JSONObject().put("active",setBodyScanImmersive(!immersive)));break;
+                    case "sharePdf": {
+                        Uri pdf=StudentReportPdf.create(MainActivity.this,j);
+                        Intent share=new Intent(Intent.ACTION_SEND);
+                        share.setType("application/pdf");share.putExtra(Intent.EXTRA_STREAM,pdf);
+                        share.setClipData(ClipData.newUri(getContentResolver(),"Relatório BodyScan 360",pdf));
+                        share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(share,"Compartilhar relatório"));send(id,true,new JSONObject());break;
+                    }
                     case "copy": ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("BodyScan resultado local",j.getString("text")));send(id,true,new JSONObject());break;
                     default:send(id,false,"Ação não permitida.");
                 }
