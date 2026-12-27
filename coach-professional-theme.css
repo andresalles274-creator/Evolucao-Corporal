@@ -182,3 +182,14 @@ html body.presential-mode .app #content .pi-panel .pi-uploads{border-color:#b28d
   html body.clinical-mode .app #content .cp-tabs button{flex-basis:calc(50% - 8px)}
   html body.clinical-mode .app #content .cp-card{padding:12px!important}
 }
+
+/* Keep long names and the status selector readable in portrait tablet layouts. */
+@media(min-width:621px) and (max-width:850px){
+  html body.clinical-mode .app #content .cp-layout{grid-template-columns:minmax(230px,31%) minmax(0,1fr);gap:13px}
+  html body.clinical-mode .app #content .cp-list-tools{padding:13px}
+  html body.clinical-mode .app #content .cp-list-tools select{font-size:14px!important;padding-right:24px!important}
+  html body.clinical-mode .app #content .clinical-panel .cp-student{padding:10px!important;gap:8px}
+  html body.clinical-mode .app #content .cp-initial{width:34px;height:34px}
+  html body.clinical-mode .app #content .cp-student strong{font-size:14px!important;line-height:1.33}
+  html body.clinical-mode .app #content .cp-student small{font-size:12px!important}
+}
