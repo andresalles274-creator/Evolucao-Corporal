@@ -10,12 +10,15 @@ test -x "$TOOLS/aapt2"
 mkdir -p build/classes build/dex
 "$TOOLS/aapt2" link -I "$PLATFORM" --manifest AndroidManifest.xml -o build/unsigned.apk
 javac -source 8 -target 8 -encoding UTF-8 -classpath "$PLATFORM" -d build/classes $(find src -name '*.java')
+mkdir -p build/tests
+javac -source 8 -target 8 -encoding UTF-8 -classpath build/classes -d build/tests tests/BridgeTest.java
+java -classpath build/classes:build/tests BridgeTest
 "$TOOLS/d8" --min-api 26 --lib "$PLATFORM" --output build/dex $(find build/classes -name '*.class')
 (cd build/dex && zip -q ../unsigned.apk classes.dex)
 "$TOOLS/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
 keytool -genkeypair -keystore build/test.keystore -storepass android -keypass android -alias bodyscan-test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=BodyScan Local Test,O=Evolucao Corporal,C=BR"
-"$TOOLS/apksigner" sign --ks build/test.keystore --ks-pass pass:android --key-pass pass:android --out build/BodyScan360-Auxiliar-v0.1.apk build/aligned.apk
-"$TOOLS/apksigner" verify --verbose build/BodyScan360-Auxiliar-v0.1.apk
-"$TOOLS/aapt" dump badging build/BodyScan360-Auxiliar-v0.1.apk
-"$TOOLS/aapt" dump permissions build/BodyScan360-Auxiliar-v0.1.apk
-! unzip -l build/BodyScan360-Auxiliar-v0.1.apk | grep -E 'libICBodyFatAlgorithms|\.so$'
+"$TOOLS/apksigner" sign --ks build/test.keystore --ks-pass pass:android --key-pass pass:android --out build/BodyScan360-Auxiliar-v0.2.apk build/aligned.apk
+"$TOOLS/apksigner" verify --verbose build/BodyScan360-Auxiliar-v0.2.apk
+"$TOOLS/aapt" dump badging build/BodyScan360-Auxiliar-v0.2.apk
+"$TOOLS/aapt" dump permissions build/BodyScan360-Auxiliar-v0.2.apk
+! unzip -l build/BodyScan360-Auxiliar-v0.2.apk | grep -E 'libICBodyFatAlgorithms|\.so$'
