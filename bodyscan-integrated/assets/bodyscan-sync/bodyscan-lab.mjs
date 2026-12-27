@@ -1,0 +1,394 @@
+// Experimental, independently implemented frame encoder. No hardware I/O.
+// Inputs must be explicitly chosen; never infer an occupied profile slot.
+// This active-profile variant has a 32-bit ID and no slot or user-list field.
+// A successful GATT write does not guarantee that the device accepted the profile.
+export function encodeActiveProfile({
+  age, heightCm, sex, mode, userId, weightKg, sequence, timestamp, offsetSeconds, features
+}) {
+  const requireInt = (value, min, max, name) => {
+    if (!Number.isInteger(value) || value < min || value > max) throw Error(name);
+  };
+  requireInt(age, 18, 120, 'idade');
+  requireInt(heightCm, 100, 250, 'altura');
+  requireInt(userId, 1, 0xffffffff, 'ID de perfil');
+  requireInt(sequence, 0, 255, 'sequência');
+  requireInt(timestamp, 0, 0xffffffff, 'horário');
+  requireInt(offsetSeconds, -50400, 50400, 'fuso');
+  if (!['male','female'].includes(sex) || !['normal','athlete'].includes(mode)) throw Error('perfil');
+  if (!Number.isFinite(weightKg) || weightKg < 1 || weightKg > 300) throw Error('peso');
+  const keys=['impedance','balance','heartRate','gravity','baby','smallItems'];
+  if (!features || Object.keys(features).some(k=>!keys.includes(k)) || keys.some(k=>typeof features[k]!=='boolean')) throw Error('funções');
+  const timezone=Math.floor(Math.abs(offsetSeconds)/60)|(offsetSeconds<0?0x8000:0);
+  const frame=new Uint8Array(20);
+  const body=frame.subarray(3,19);
+  const view=new DataView(body.buffer,body.byteOffset,body.byteLength);
+  frame.set([sequence,16,0]);
+  body[0]=0xBA;
+  view.setUint32(1,timestamp,false);
+  view.setUint16(5,timezone,false);
+  view.setUint32(7,userId,false);
+  body[11]=heightCm;
+  view.setUint16(12,Math.floor(weightKg*100+1e-8)|(mode==='athlete'?0x8000:0),false);
+  body[14]=age|(sex==='male'?0x80:0);
+  body[15]=keys.reduce((bits,key,index)=>bits|(features[key]?1<<index:0),0);
+  frame[19]=body.reduce((sum,b)=>sum+b,0)&31; // kg unit
+  return [frame];
+}
+
+export function decodeDeviceCapabilities(frame) {
+  if (!(frame instanceof Uint8Array) || frame.length!==20 || frame[1]!==10 || frame[2]!==0 || frame[3]!==0xA1 ||
+     (frame.slice(3,19).reduce((s,b)=>s+b,0)&31)!==(frame[19]&31)) return null;
+  const flags=new DataView(frame.buffer,frame.byteOffset,frame.byteLength).getUint32(4,false);
+  return {supportsUserInfo: Boolean(flags & 0x1000), maxUsers:(flags>>>13)&31, protocolV2:Boolean(flags>>>31), flags, sequence:frame[0]};
+}
+
+export function decodeProfileAck(frame, sequence) {
+  if (!(frame instanceof Uint8Array) || frame.length!==20 || frame[1]!==3 || frame[2]!==0 || frame[3]!==0xA0 ||
+     (frame.slice(3,19).reduce((s,b)=>s+b,0)&31)!==(frame[19]&31) || frame[4]!==sequence) return null;
+  return {sequence, state:frame[5], accepted:frame[5]===0};
+}
+
+// Transport-level acknowledgement of a validated inbound package. It has no
+// profile fields and does not change a stored user, measurement or setting.
+export function encodeReceipt(sequence, receivedSequence) {
+  for (const n of [sequence,receivedSequence]) if (!Number.isInteger(n)||n<0||n>255) throw Error('sequência');
+  const f=new Uint8Array(20);
+  f.set([sequence,3,0,0xB0,receivedSequence,0]);
+  f[19]=f.slice(3,19).reduce((sum,b)=>sum+b,0)&31;
+  return f;
+}
+export const SERVICE = '0000ffb0-0000-1000-8000-00805f9b34fb';
+export const LIVE = '0000ffb2-0000-1000-8000-00805f9b34fb';
+export const RESULT = '0000ffb3-0000-1000-8000-00805f9b34fb';
+
+export function decodeFrame(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length !== 20) return null;
+  const checksum = bytes.slice(3, 19).reduce((sum, byte) => sum + byte, 0) & 31;
+  if (checksum !== bytes[19]) return null;
+  return { sequence:bytes[0], length: bytes[1], fragment: bytes[2], payload: bytes.slice(3, 19) };
+}
+
+const gramsAt = (p, i) => (p[i] * 65536 + p[i + 1] * 256 + p[i + 2]);
+const plausible = grams => grams >= 0 && grams <= 300000;
+
+export class ScaleDecoder {
+  pending = null;
+  reset() { this.pending = null; }
+  receive(channel, bytes, now = Date.now()) {
+    if (this.pending && now - this.pending.at > 2500) this.pending = null;
+    const f = decodeFrame(bytes);
+    if (!f) return null;
+    const p = f.payload;
+    if (channel === LIVE && f.length === 7 && f.fragment === 0 && p[0] === 0xA2) {
+      const grams = gramsAt(p, 3);
+      if (!plausible(grams) || ![1, 3].includes(p[1])) return null;
+      return { kind: 'weight', kg: grams / 1000, stable: p[1] === 3 };
+    }
+    if (channel !== RESULT || f.length !== 26) return null;
+    if (f.fragment === 0 && p[0] === 0xA3) {
+      this.pending = { bytes: p, at: now, sequence:f.sequence };
+      return null;
+    }
+    if (f.fragment !== 1 || !this.pending || this.pending.sequence!==f.sequence) return null;
+    const payload = new Uint8Array(26);
+    payload.set(this.pending.bytes);
+    payload.set(p.slice(0, 10), 16);
+    this.pending = null;
+    const grams = ((payload[2]&3)*65536 + payload[3]*256 + payload[4]);
+    if (!plausible(grams) || grams === 0) return null;
+    const raw = Array.from({length: 10}, (_, i) => (payload[6 + i * 2] * 256 + payload[7 + i * 2]) / 10);
+    return {kind:'result', sequence:f.sequence, algorithmWire:payload[1], kg: grams / 1000, raw, validCount: raw.filter(x => x > 0).length};
+  }
+}
+
+// BodyScan result model: only real BLE weight, arithmetic and explicitly entered
+// values from the same physical/RelaxFit reading. No proprietary BIA estimation.
+export const MANUAL_FIELDS={
+  fat_percent:100,water_percent:100,muscle_kg:300,bone_kg:300,
+  skeletal_muscle_percent:100,visceral_fat_index:100,bmr_kcal:10000,body_age:150,
+  right_arm_kg:300,left_arm_kg:300,trunk_kg:300,right_leg_kg:300,left_leg_kg:300
+};
+export function buildReport(weightKg,heightCm,manual={}){
+  if(!Number.isFinite(weightKg)||weightKg<=0||weightKg>300||!Number.isFinite(heightCm)||heightCm<100||heightCm>250)throw Error('Peso ou altura inválidos');
+  const metrics={
+    weight:{value:weightKg,source:'Bluetooth'},
+    bmi:{value:weightKg/(heightCm/100)**2,source:'Calculado: peso e altura do perfil'}
+  };
+  for(const [key,value] of Object.entries(manual)){
+    if(!Object.hasOwn(MANUAL_FIELDS,key)||typeof value!=='number'||!Number.isFinite(value)||value<0||value>MANUAL_FIELDS[key]||(key.endsWith('_kg')&&value>weightKg))throw Error('Confira os valores informados e suas unidades.');
+    metrics[key]={value,source:'Informado do visor / RelaxFit'};
+  }
+  if(Object.hasOwn(manual,'fat_percent')){
+    metrics.lean_percent={value:100-manual.fat_percent,source:'Calculado do % informado'};
+    metrics.fat_mass={value:weightKg*manual.fat_percent/100,source:'Calculado do % informado'};
+  }
+  return metrics;
+}
+
+if (typeof document !== "undefined") {
+const WRITE='0000ffb1-0000-1000-8000-00805f9b34fb';
+const $=id=>document.getElementById(id);
+const form=$('form'), connect=$('connect'), disconnect=$('disconnect');
+const inputs=['age','height','sex','mode','reference','confirm'].map($);
+const decoder=new ScaleDecoder();
+const expectedFlags=0xB3711623; // Model capability signature, not a device/user identifier.
+let localProfile=null;
+let profileHeight=null, manualValues={}, reportMetrics={}, measuredAt=null;
+let epoch=0, device=null, cleanup=[], wake=null, diagnostic={}, capabilities=null, ack=null, writing=false, attempted=false, readyToMeasure=false, result=null, receiptWriter=null;
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const current=id=>id===epoch;
+function update(){
+  $('tech').value=JSON.stringify(diagnostic,null,2);
+}
+function setPresentation(phase){$('main').className=phase;}
+function setStatus(title,detail){$('status').textContent=title;$('detail').textContent=detail;$('scan-state').textContent=title;$('scan-instruction').textContent=detail;}
+const gaugeMax={weight:300,bmi:60,fat_percent:100,lean_percent:100,skeletal_muscle_percent:100,water_percent:100,fat_mass:300,muscle_kg:300,bone_kg:15};
+const compactFields=['visceral_fat_index','bmr_kcal','body_age','subcutaneous_fat_percent','protein_percent'];
+const segmentFields=['right_arm_kg','left_arm_kg','trunk_kg','right_leg_kg','left_leg_kg'];
+const fmt=(n,k)=>n.toLocaleString('pt-BR',{minimumFractionDigits:k==='weight'?2:0,maximumFractionDigits:k==='weight'||k.endsWith('_kg')||k==='fat_mass'?2:1});
+function renderReport(){
+  for(const key of [...Object.keys(gaugeMax),...compactFields]){
+    const m=reportMetrics[key];
+    $('value-'+key).textContent=m?fmt(m.value,key):'—';
+    $('metric-'+key).className='biomarker'+(compactFields.includes(key)?' compact':'')+(m?'':' pending');
+    $('source-'+key).textContent=m?m.source:'Aguardando dados';
+    if(key in gaugeMax)$('pointer-'+key).style?.setProperty('--needle',m?((Math.min(gaugeMax[key],Math.max(0,m.value))/gaugeMax[key])*180-90)+'deg':'-90deg');
+  }
+  for(const key of segmentFields)$('value-'+key).textContent=reportMetrics[key]?fmt(reportMetrics[key].value,key)+' kg':'—';
+  $('segment-source').textContent=segmentFields.some(key=>reportMetrics[key])?'Resultados locais em validação; campos vazios não confirmados.':'Valores segmentares pendentes.';
+  for(let i=0;i<10;i++)$('raw-'+i).textContent=result?String(Math.round(result.raw[i]*10)):'—';
+}
+function reportText(){
+  if(!result)return '';
+  return JSON.stringify({source:'BodyScan 360',measured_at:measuredAt,algorithm_wire:result.algorithmWire,validation:'experimental; comparar com RelaxFit',metrics:reportMetrics,raw_count:result.validCount,raw_values:result.raw.map(x=>Math.round(x*10))},null,2);
+}
+function mark(step,state){$('s-'+step).className='step'+(state?' '+state:'');}
+function showWeight(kg){$('weight').textContent=kg.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg';}
+function unlock(){inputs.forEach(e=>e.disabled=false);connect.disabled=false;disconnect.disabled=true;$('scan-stop').disabled=true;$('confirm').checked=false;}
+function dispose(){
+  for(const f of cleanup.splice(0))f();
+  const d=device;device=null;receiptWriter=null;
+  if(d?.gatt?.connected)d.gatt.disconnect();
+  if(wake){const w=wake;wake=null;void w.release().catch(()=>{});}
+}
+function end(title,detail){
+  ++epoch; dispose(); diagnostic.disconnected=true; update(); unlock();
+  if(!result){setPresentation('');setStatus(title,detail);}
+  else setStatus('Leitura recebida',detail+' O resultado foi mantido na tela.');
+}
+async function stayAwake(id){
+  if(!navigator.wakeLock || wake || !current(id) || document.visibilityState!=='visible')return;
+  try{const w=await navigator.wakeLock.request('screen');if(!current(id)){await w.release();return;}wake=w;w.addEventListener('release',()=>{if(wake===w)wake=null;});}catch{}
+}
+function reset(){
+  diagnostic={version:4,source:'Relaxmedic BLE',profile_command:'BA',profile_scope:'active_profile_no_slot',device_verified:false,identification_receipt:null,frames_written:0,ack:null,measurement_receipt:null,rx:{},rx_lengths:{},weight_kg:null,raw_count:0,complete:false};
+  document.querySelector('.result-note').textContent='Peso e IMC automáticos; composição local em validação. Os indicadores pendentes não recebem valores inventados.';
+  capabilities=null;ack=null;writing=false;attempted=false;readyToMeasure=false;result=null;
+  profileHeight=null;manualValues={};reportMetrics={};measuredAt=null;
+  for(const key of Object.keys(MANUAL_FIELDS))$('manual-'+key).value='';
+  $('manual-status').textContent='';$('save-status').textContent='';$('manual-details').open=false;renderReport();
+  setPresentation('');$('scan-stop').textContent='Interromper / desconectar';
+  decoder.reset();$('weight').textContent='— kg';$('raw').textContent='Valores brutos: —';$('copy').textContent='Copiar diagnóstico técnico';
+  mark('connect','current');mark('sync','');mark('result','');update();
+}
+function beginMeasurement(){
+  if(readyToMeasure || result)return;
+  readyToMeasure=true;decoder.reset();mark('sync','done');mark('result','current');
+  setPresentation('scan-ready');
+  setStatus('Perfil confirmado!','Suba agora na balança e faça a medição normalmente.');
+}
+function onFrame(id,channel,bytes,sequence){
+  if(!current(id))return;
+  if(bytes.length===20 && bytes[2]===0 && (bytes.slice(3,19).reduce((sum,b)=>sum+b,0)&31)===(bytes[19]&31)){
+    const cmd=bytes[3].toString(16).padStart(2,"0");
+    // Record the opcode and count only, not arbitrary payload content.
+    diagnostic.rx[cmd]=(diagnostic.rx[cmd]||0)+1;const shape=cmd+':'+bytes[1];diagnostic.rx_lengths[shape]=(diagnostic.rx_lengths[shape]||0)+1;update();
+  }
+  const cap=decodeDeviceCapabilities(bytes);
+  if(cap && !attempted){
+    capabilities=cap;
+    diagnostic.capabilities={supportsUserInfo:cap.supportsUserInfo,maxUsers:cap.maxUsers,protocolV2:cap.protocolV2,sequence:cap.sequence};
+    diagnostic.device_verified=cap.flags===expectedFlags&&cap.supportsUserInfo&&cap.maxUsers===8&&cap.protocolV2;
+    update();
+  }
+  if(attempted){
+    const reply=decodeProfileAck(bytes,sequence);
+    if(reply){ack=reply;diagnostic.ack={state:reply.state,accepted:reply.accepted};update();if(!writing&&!readyToMeasure){if(reply.accepted)beginMeasurement();else{mark('sync','fail');end('Perfil não aceito','A balança respondeu com erro. Nenhum comando será repetido. Copie o diagnóstico.');}}}
+  }
+  if(!readyToMeasure || writing || result)return;
+  const reading=decoder.receive(channel,bytes);
+  if(!reading)return;
+  if(reading.kind==='weight'){
+    if(reading.kg>1){setPresentation('scan-active');showWeight(reading.kg);if(reading.stable){
+      diagnostic.weight_kg=reading.kg;update();setStatus('Peso estabilizado','Aguarde o final da análise na balança.');
+    }else setStatus('Pesagem em andamento','Aguarde a estabilização.');}
+    return;
+  }
+  showWeight(reading.kg);diagnostic.weight_kg=reading.kg;
+  diagnostic.raw_count=reading.validCount;diagnostic.raw_values=reading.raw.map(x=>Math.round(x*10));
+  diagnostic.algorithm_wire=reading.algorithmWire;diagnostic.complete=reading.validCount===10;update();
+  $('raw').textContent='Valores brutos: '+reading.validCount+' de 10';
+  if(diagnostic.complete){
+    result=reading;mark('result','current');
+    measuredAt=new Date().toISOString();
+    reportMetrics=buildReport(reading.kg,profileHeight,manualValues);renderReport();
+    $('scan-stop').textContent='Desconectar';setPresentation('result-view');
+    window.scrollTo?.(0,0);
+    setStatus('Confirmando medição','Mantenha a balança ligada. Aguarde a resposta técnica.');
+    void confirmMeasurement(id,reading.sequence);
+    void calculateLocal(reading,localProfile);
+  }
+}
+
+async function calculateLocal(reading,profile){
+  if(!window.BSNative || !profile)return;
+  const note=document.querySelector('.result-note');
+  note.textContent='Processando composição pelo motor local. Não é avaliação validada.';
+  try{
+    const out=await window.BSNative.calculate({...profile,weight:reading.kg,wire:reading.algorithmWire,raw:reading.raw});
+    if(result!==reading)return;
+    diagnostic.local_engine={algorithm:out.algorithm,standard:out.standard,metric_count:Object.keys(out.metrics||{}).length,validated:false};
+    for(const [key,value] of Object.entries(out.metrics||{})){
+      if(Number.isFinite(value)&&value>0)reportMetrics[key]={value,source:'Motor local RelaxFit · em validação'};
+    }
+    renderReport();update();
+    note.textContent='Composição calculada localmente pelo motor RelaxFit, ainda em validação. Compare com o aplicativo oficial antes de utilizar em avaliações. Campos não confirmados permanecem vazios.';
+  }catch(err){if(result!==reading)return;diagnostic.local_engine={error:String(err.message||err),algorithm_wire:reading.algorithmWire,validated:false};update();note.textContent='Peso e IMC recebidos. Motor local: '+String(err.message||err)+'. Os demais marcadores permanecem pendentes.';}
+}
+async function confirmMeasurement(id,receivedSequence){
+  if(!current(id)||!receiptWriter)return;
+  diagnostic.measurement_receipt={received_sequence:receivedSequence,written:false};update();
+  try{
+    await receiptWriter.writeValueWithResponse(encodeReceipt(2,receivedSequence));
+    if(!current(id))return;
+    diagnostic.measurement_receipt.written=true;update();mark('result','done');
+    setStatus('Dados recebidos!',ack?.accepted?'Perfil confirmado e recibo da leitura enviado. Confira o visor físico.':'Recibo da leitura enviado. Aceitação do perfil não confirmada. Confira o visor físico.');
+  }catch{
+    if(!current(id))return;
+    diagnostic.measurement_receipt.error=true;update();mark('result','fail');
+    setStatus('Dados recebidos; recibo pendente','A leitura foi recebida, mas não conseguimos confirmar seu pacote. Confira o visor físico.');
+  }
+}
+
+async function waitFor(id,condition,limit){
+  const start=Date.now();
+  while(current(id)&&!condition()&&Date.now()-start<limit)await pause(50);
+  return current(id)&&condition();
+}
+form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!form.reportValidity() || connect.disabled || !$('confirm').checked)return;
+  if(!navigator.bluetooth){setStatus('Bluetooth indisponível','Abra a página no Google Chrome do tablet Android.');return;}
+  const age=$('age').valueAsNumber,heightCm=$('height').valueAsNumber,sex=$('sex').value,mode=$('mode').value,weightKg=$('reference').valueAsNumber;
+  const sequence=1; // Sequence 0 acknowledges A1; sequence 1 is the single BA active profile.
+  let frames;
+  try{frames=encodeActiveProfile({age,heightCm,sex,mode,userId:0x45430008,weightKg,
+    sequence,timestamp:Math.floor(Date.now()/1000),offsetSeconds:-new Date().getTimezoneOffset()*60,
+    features:{impedance:true,balance:false,heartRate:false,gravity:false,baby:false,smallItems:false}});
+  }catch{setStatus('Revise o perfil','Confira idade, altura, sexo, modo e peso de referência.');return;}
+  const id=++epoch;dispose();reset();profileHeight=heightCm;localProfile={age,height:heightCm,sex,mode};inputs.forEach(el=>el.disabled=true);connect.disabled=true;disconnect.disabled=false;$('scan-stop').disabled=false;
+  setStatus('Procurando Relaxmedic','Selecione a balança na janela Bluetooth.');
+  try{
+    const chosen=await navigator.bluetooth.requestDevice({filters:[{name:'Relaxmedic',services:[SERVICE]}],optionalServices:[SERVICE]});
+    if(!current(id))return;
+    device=chosen;
+    const lost=()=>{if(current(id))end('Conexão encerrada',attempted?'O envio ou a medição pode ter sido interrompido. Não houve reenvio automático.':'Nenhum perfil foi enviado. Ligue a balança e tente novamente.');};
+    chosen.addEventListener('gattserverdisconnected',lost);cleanup.push(()=>chosen.removeEventListener('gattserverdisconnected',lost));
+    setStatus('Conectando','Aguarde a identificação da balança.');
+    const server=await chosen.gatt.connect();
+    if(!current(id)){if(chosen.gatt.connected&&device!==chosen)chosen.gatt.disconnect();return;}
+    const service=await server.getPrimaryService(SERVICE);
+    if(!current(id))return;
+    const writer=await service.getCharacteristic(WRITE);
+    if(!current(id))return;
+    if(!writer.properties.write||typeof writer.writeValueWithResponse!=='function')throw Error('Canal de escrita com confirmação indisponível.');
+    for(const channel of [LIVE,RESULT]){
+      const char=await service.getCharacteristic(channel);
+      if(!current(id))return;
+      const handler=event=>{const v=event.target.value;onFrame(id,channel,new Uint8Array(v.buffer,v.byteOffset,v.byteLength),sequence);};
+      char.addEventListener('characteristicvaluechanged',handler);cleanup.push(()=>char.removeEventListener('characteristicvaluechanged',handler));
+      await char.startNotifications();if(!current(id))return;
+    }
+    mark('connect','done');mark('sync','current');void stayAwake(id);
+    setStatus('Validando a identificação','Não suba ainda. Aguarde a confirmação.');
+    const got=await waitFor(id,()=>capabilities!==null,6000);if(!current(id))return;
+    if(!got||!diagnostic.device_verified){mark('sync','fail');end('Envio bloqueado','Modelo não confirmado nesta conexão. Nenhum comando de perfil foi enviado.');return;}
+    // Follow the observed sequence: B0 acknowledgement of A1, BA active profile, B0 acknowledgement of A3.
+    // The two B0 packets are transport receipts only; do not write any other commands.
+    receiptWriter=writer;
+    diagnostic.identification_receipt={received_sequence:capabilities.sequence,written:false};update();
+    setStatus('Confirmando identificação','Aguarde o início da sincronização.');
+    await writer.writeValueWithResponse(encodeReceipt(0,capabilities.sequence));
+    if(!current(id))return;
+    diagnostic.identification_receipt.written=true;update();
+    attempted=true;writing=true;diagnostic.attempted=true;update();
+    setStatus('Enviando perfil de teste','Enviando um único perfil ativo de teste, sem lista de usuários. Não desligue a balança.');
+    for(const frame of frames){
+      if(!current(id))return;
+      await writer.writeValueWithResponse(frame);
+      if(!current(id))return;
+      diagnostic.frames_written++;update();
+    }
+    writing=false;diagnostic.packet_sent=true;update();
+    const responded=await waitFor(id,()=>ack!==null,3000);if(!current(id))return;
+    if(responded&&!ack.accepted){
+      mark('sync','fail');end('Perfil não aceito','A balança respondeu com erro. Não repetimos o comando. Envie o diagnóstico.');return;
+    }
+    if(ack?.accepted)beginMeasurement();
+    else {mark('sync','fail');setStatus('Perfil enviado, sem confirmação','Não precisa subir. Copie o diagnóstico técnico. Se a confirmação chegar, avisaremos na tela.');}
+  }catch(err){
+    if(!current(id))return;
+    writing=false;
+    diagnostic.error=err?.name==='NotFoundError'?'Seleção cancelada':attempted?'Erro durante o envio':diagnostic.identification_receipt?'Erro no recibo da identificação':'Erro de conexão ou canal indisponível';
+    mark('sync','fail');end(attempted?'Envio interrompido':'Conexão não concluída',attempted?'O comando pode ter sido recebido parcialmente. Não será repetido automaticamente.':'Nenhum perfil foi enviado. Feche RelaxFit e nRF Connect, ligue a balança e tente novamente.');
+  }
+});
+disconnect.addEventListener('click',()=>end('Desconectada','Nenhum novo comando será enviado.'));
+$('scan-stop').addEventListener('click',()=>end('Desconectada',result?'Balança desconectada.':'Leitura interrompida. Nenhum novo comando será enviado.'));
+$('new-reading').addEventListener('click',()=>{
+  end('Desconectada','Nenhum novo comando será enviado.');reset();
+  setStatus('Pronto para conectar','Confirme o perfil, ligue a balança e toque em Conectar e sincronizar.');
+  window.scrollTo?.(0,0);
+});
+$('manual-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!result||!$('manual-form').reportValidity())return;
+  const entered={};
+  for(const key of Object.keys(MANUAL_FIELDS)){
+    const input=$('manual-'+key);
+    if(input.value.trim()!=='')entered[key]=input.valueAsNumber;
+  }
+  try{
+    const next=buildReport(result.kg,profileHeight,entered);
+    manualValues=entered;reportMetrics=next;renderReport();
+    $('manual-status').textContent='Marcadores atualizados com os valores informados.';
+    $('save-status').textContent='';
+    $('manual-details').open=false;
+  }catch(err){$('manual-status').textContent=err.message;}
+});
+$('copy-result').addEventListener('click',async()=>{
+  if(!result)return;
+  try{await window.BSNative.copy(reportText());$('save-status').textContent='Resultado copiado.'}
+  catch{$('save-status').textContent='Não foi possível copiar. Use Salvar resultado no tablet.'}
+});
+$('download-result').addEventListener('click',()=>{
+  if(!result)return;
+  if(window.BSNative){void window.BSNative.copy(reportText()).then(()=>$('save-status').textContent='Resultado técnico copiado. Cole em uma nota ou arquivo local.').catch(()=>$('save-status').textContent='Não foi possível copiar.');return;}
+  const url=URL.createObjectURL(new Blob([reportText()],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='BodyScan-360-'+measuredAt.slice(0,10)+'.json';
+  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $('save-status').textContent='Download solicitado. Confira a pasta Downloads.';
+});
+$('copy').addEventListener('click',async()=>{
+  update();try{await window.BSNative.copy($('tech').value);$('copy').textContent='Diagnóstico copiado';}
+  catch{$('diagnostic').open=true;$('tech').focus();$('tech').select();$('copy').textContent='Selecione e copie';}
+});
+$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{}});
+document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'Sair da tela cheia':'Tela cheia');
+document.addEventListener('visibilitychange',()=>{if(device?.gatt?.connected)void stayAwake(epoch);});
+window.addEventListener('pagehide',()=>{++epoch;dispose();});
+window.addEventListener('pageshow',e=>{if(e.persisted)end('Desconectada','Reabra a conexão para outro teste.');});
+reset();
+
+}
+
