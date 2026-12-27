@@ -166,11 +166,46 @@ function renderReport(){
   $('segment-source').textContent=filled?filled+' de 10 valores segmentares disponíveis · estimativas locais em validação.':'Valores segmentares pendentes.';
   $('result-meta').textContent=measuredAt?'Leitura real · '+new Date(measuredAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Leitura real · origem informada em cada marcador';
   for(let i=0;i<10;i++)$('raw-'+i).textContent=result?String(Math.round(result.raw[i]*10)):'—';
+  if(result&&$('report-dialog').open)renderStudentReport();
 }
 function reportText(){
   if(!result)return '';
   return JSON.stringify({source:'BodyScan 360',measured_at:measuredAt,algorithm_wire:result.algorithmWire,validation:'experimental; comparar com RelaxFit',metrics:reportMetrics,raw_count:result.validCount,raw_values:result.raw.map(x=>Math.round(x*10))},null,2);
 }
+const reportFields=[["weight","Peso corporal","kg"],["fat_percent","Gordura corporal","%"],["muscle_kg","Massa muscular","kg"],["lean_percent","Massa magra","%"],["skeletal_muscle_percent","Músculo esquelético","%"],["water_percent","Água corporal","%"],["bmi","IMC","kg/m²"],["fat_mass","Massa de gordura","kg"],["bone_kg","Massa óssea","kg"],["visceral_fat_index","Gordura visceral","índice"],["subcutaneous_fat_percent","Gordura subcutânea","%"],["protein_percent","Proteína","%"],["bmr_kcal","Metabolismo basal","kcal/dia"],["body_age","Idade corporal","anos"]];
+const reportSegments=[["Braço direito","right_arm_kg","right_arm_fat_kg"],["Braço esquerdo","left_arm_kg","left_arm_fat_kg"],["Tronco","trunk_kg","trunk_fat_kg"],["Perna direita","right_leg_kg","right_leg_fat_kg"],["Perna esquerda","left_leg_kg","left_leg_fat_kg"]];
+let reportLayout='standard';
+const shortSource=m=>!m?'—':m.source==='Bluetooth'?'Bluetooth':m.source.startsWith('Calculado')?'Cálculo':m.source.startsWith('Informado')?'Informado':'Estimativa';
+function pdfPayload(){
+ const selected={};
+ for(const key of [...reportFields.map(f=>f[0]),...segmentFields]){const m=reportMetrics[key];if(m&&Number.isFinite(m.value))selected[key]={value:m.value,source:shortSource(m)};}
+ return {layout:reportLayout,name:$('report-name').value.trim().slice(0,60),date:new Date(measuredAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),profile:localProfile,metrics:selected};
+}
+function paperNode(tag,cls,value){const node=document.createElement(tag);if(cls)node.className=cls;if(value!==undefined)node.textContent=value;return node;}
+function renderStudentReport(){
+ if(!result)return;
+ const data=pdfPayload(),sheet=$('report-sheet');
+ sheet.replaceChildren();sheet.className='report-sheet'+(reportLayout==='simple'?' paper-simple':'');
+ const header=paperNode('div','paper-header');
+ header.append(paperNode('div','paper-brand','EVOLUÇÃO CORPORAL | BODYSCAN 360'),paperNode('div','paper-title',reportLayout==='standard'?'Relatório de composição corporal':'Resumo da avaliação'));
+ const profile=data.profile||{};
+ header.append(paperNode('div','paper-sub',(data.name?data.name+' · ':'')+data.date),
+ paperNode('div','paper-sub',profile.age+' anos · '+profile.height+' cm · '+(profile.sex==='female'?'Feminino':'Masculino')+' · '+(profile.mode==='athlete'?'Atleta':'Normal')));
+ sheet.append(header);
+ const body=paperNode('div','paper-content'),grid=paperNode('div','paper-grid');
+ body.append(paperNode('div','paper-section','Composição corporal'));
+ for(const [key,label,unit] of reportFields){const m=data.metrics[key],card=paperNode('div','paper-metric');
+ card.append(paperNode('span','',label),paperNode('strong','',m?fmt(m.value,key)+' '+unit:'—'),paperNode('small','',m?m.source:'Não disponível'));grid.append(card);}
+ body.append(grid,paperNode('div','paper-section','Análise segmentar (kg)'));
+ const table=paperNode('table','paper-table'),head=paperNode('tr','');for(const label of ['Região','Músculo','Gordura'])head.append(paperNode('th','',label));table.append(head);
+ for(const [label,muscle,fat] of reportSegments){const row=paperNode('tr','');row.append(paperNode('td','',label));for(const key of [muscle,fat]){const m=data.metrics[key];row.append(paperNode('td','',m?fmt(m.value,key)+' · '+m.source:'—'));}table.append(row);}
+ body.append(table,paperNode('p','paper-note','Estimativas locais de composição em validação. Não é diagnóstico nem define metas de saúde. Campos ausentes permanecem vazios. Compartilhe somente com autorização da pessoa avaliada.'));
+ sheet.append(body);
+ $('report-preview').value=reportText();
+}
+function selectReportLayout(layout){reportLayout=layout;$('report-standard').setAttribute('aria-selected',String(layout==='standard'));$('report-simple').setAttribute('aria-selected',String(layout==='simple'));$('report-sheet').setAttribute('aria-labelledby',layout==='standard'?'report-standard':'report-simple');renderStudentReport();}
+function openStudentReport(){if(!result)return;$('report-share-status').textContent='';selectReportLayout('standard');$('report-dialog').showModal();}
+
 function mark(step,state){$('s-'+step).className='step'+(state?' '+state:'');}
 function showWeight(kg){$('weight').textContent=kg.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg';}
 function unlock(){inputs.forEach(e=>e.disabled=false);connect.disabled=false;disconnect.disabled=true;$('scan-stop').disabled=true;$('confirm').checked=false;}
@@ -197,6 +232,8 @@ function reset(){
   profileHeight=null;manualValues={};reportMetrics={};measuredAt=null;
   for(const key of Object.keys(MANUAL_FIELDS))$('manual-'+key).value='';
   $('manual-status').textContent='';$('save-status').textContent='';$('manual-details').open=false;renderReport();
+  $('report-name').value='';$('report-share-status').textContent='';
+  if($('report-dialog').open)$('report-dialog').close();
   setPresentation('');$('scan-stop').textContent='Interromper / desconectar';
   decoder.reset();$('weight').textContent='— kg';$('raw').textContent='Valores brutos: —';$('copy').textContent='Copiar diagnóstico técnico';
   mark('connect','current');mark('sync','');mark('result','');update();
@@ -381,10 +418,17 @@ $('copy-result').addEventListener('click',async()=>{
   try{await window.BSNative.copy(reportText());$('save-status').textContent='Resultado copiado.'}
   catch{$('save-status').textContent='Não foi possível copiar. Abra Ver relatório e selecione o texto.'}
 });
-$('download-result').addEventListener('click',()=>{
-  if(!result)return;
-  $('report-preview').value=reportText();
-  $('report-dialog').showModal();
+$('download-result').addEventListener('click',openStudentReport);
+$('open-reports').addEventListener('click',openStudentReport);
+$('report-standard').addEventListener('click',()=>selectReportLayout('standard'));
+$('report-simple').addEventListener('click',()=>selectReportLayout('simple'));
+$('report-name').addEventListener('input',renderStudentReport);
+$('share-report').addEventListener('click',async()=>{
+ if(!result||!window.BSNative?.sharePdf)return;
+ const button=$('share-report');button.disabled=true;
+ try{await window.BSNative.sharePdf(pdfPayload());$('report-share-status').textContent='PDF pronto. Escolha o destinatário no menu do Android.';}
+ catch{$('report-share-status').textContent='Não foi possível abrir o compartilhamento. Tente novamente.';}
+ finally{button.disabled=false;}
 });
 $('close-report').addEventListener('click',()=>$('report-dialog').close());
 $('copy-report').addEventListener('click',async()=>{
