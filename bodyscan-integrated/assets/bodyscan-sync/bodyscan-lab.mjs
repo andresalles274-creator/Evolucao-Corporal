@@ -154,7 +154,10 @@ function renderReport(){
     $('source-'+key).textContent=m?m.source:'Aguardando dados';
     if(key in gaugeMax){
       const deg=m?Math.min(gaugeMax[key],Math.max(0,m.value))/gaugeMax[key]*180:0;
-      $('pointer-'+key).style.setProperty('--needle',(deg-90)+'deg');
+      const a=(deg+180)*Math.PI/180;
+      const pointer=$('pointer-'+key);
+      pointer.style.setProperty('--marker-x',(50+50*Math.cos(a))+'%');
+      pointer.style.setProperty('--marker-y',((50+50*Math.sin(a))*1.96)+'%');
       $('metric-'+key).style.setProperty('--progress',deg+'deg');
     }
   }
