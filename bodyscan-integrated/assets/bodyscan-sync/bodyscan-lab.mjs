@@ -142,20 +142,26 @@ function update(){
 }
 function setPresentation(phase){$('main').className=phase;}
 function setStatus(title,detail){$('status').textContent=title;$('detail').textContent=detail;$('scan-state').textContent=title;$('scan-instruction').textContent=detail;}
-const gaugeMax={weight:300,bmi:60,fat_percent:100,lean_percent:100,skeletal_muscle_percent:100,water_percent:100,fat_mass:300,muscle_kg:300,bone_kg:15};
-const compactFields=['visceral_fat_index','bmr_kcal','body_age','subcutaneous_fat_percent','protein_percent'];
-const segmentFields=['right_arm_kg','left_arm_kg','trunk_kg','right_leg_kg','left_leg_kg'];
-const fmt=(n,k)=>n.toLocaleString('pt-BR',{minimumFractionDigits:k==='weight'?2:0,maximumFractionDigits:k==='weight'||k.endsWith('_kg')||k==='fat_mass'?2:1});
+const gaugeMax={weight:300,fat_percent:100,lean_percent:100,skeletal_muscle_percent:100,water_percent:100,muscle_kg:300};
+const compactFields=['bmi','fat_mass','bone_kg','visceral_fat_index','bmr_kcal','body_age','subcutaneous_fat_percent','protein_percent'];
+const segmentFields=['right_arm_kg','left_arm_kg','trunk_kg','right_leg_kg','left_leg_kg','right_arm_fat_kg','left_arm_fat_kg','trunk_fat_kg','right_leg_fat_kg','left_leg_fat_kg'];
+const fmt=(n,k)=>{const kg=k==='weight'||k.endsWith('_kg')||k==='fat_mass';const pct=k.endsWith('_percent')||k==='bmi';return n.toLocaleString('pt-BR',{minimumFractionDigits:kg?2:pct?1:0,maximumFractionDigits:kg?2:pct?1:0});};
 function renderReport(){
   for(const key of [...Object.keys(gaugeMax),...compactFields]){
     const m=reportMetrics[key];
     $('value-'+key).textContent=m?fmt(m.value,key):'—';
     $('metric-'+key).className='biomarker'+(compactFields.includes(key)?' compact':'')+(m?'':' pending');
     $('source-'+key).textContent=m?m.source:'Aguardando dados';
-    if(key in gaugeMax)$('pointer-'+key).style?.setProperty('--needle',m?((Math.min(gaugeMax[key],Math.max(0,m.value))/gaugeMax[key])*180-90)+'deg':'-90deg');
+    if(key in gaugeMax){
+      const deg=m?Math.min(gaugeMax[key],Math.max(0,m.value))/gaugeMax[key]*180:0;
+      $('pointer-'+key).style.setProperty('--needle',(deg-90)+'deg');
+      $('metric-'+key).style.setProperty('--progress',deg+'deg');
+    }
   }
   for(const key of segmentFields)$('value-'+key).textContent=reportMetrics[key]?fmt(reportMetrics[key].value,key)+' kg':'—';
-  $('segment-source').textContent=segmentFields.some(key=>reportMetrics[key])?'Resultados locais em validação; campos vazios não confirmados.':'Valores segmentares pendentes.';
+  const filled=segmentFields.filter(key=>reportMetrics[key]).length;
+  $('segment-source').textContent=filled?filled+' de 10 valores segmentares disponíveis · estimativas locais em validação.':'Valores segmentares pendentes.';
+  $('result-meta').textContent=measuredAt?'Leitura real · '+new Date(measuredAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Leitura real · origem informada em cada marcador';
   for(let i=0;i<10;i++)$('raw-'+i).textContent=result?String(Math.round(result.raw[i]*10)):'—';
 }
 function reportText(){
@@ -181,7 +187,7 @@ async function stayAwake(id){
   try{const w=await navigator.wakeLock.request('screen');if(!current(id)){await w.release();return;}wake=w;w.addEventListener('release',()=>{if(wake===w)wake=null;});}catch{}
 }
 function reset(){
-  diagnostic={version:4,source:'Relaxmedic BLE',profile_command:'BA',profile_scope:'active_profile_no_slot',device_verified:false,identification_receipt:null,frames_written:0,ack:null,measurement_receipt:null,rx:{},rx_lengths:{},weight_kg:null,raw_count:0,complete:false};
+  diagnostic={version:5,source:'Relaxmedic BLE',profile_command:'BA',profile_scope:'active_profile_no_slot',device_verified:false,identification_receipt:null,frames_written:0,ack:null,measurement_receipt:null,rx:{},rx_lengths:{},weight_kg:null,raw_count:0,complete:false};
   document.querySelector('.result-note').textContent='Peso e IMC automáticos; composição local em validação. Os indicadores pendentes não recebem valores inventados.';
   capabilities=null;ack=null;writing=false;attempted=false;readyToMeasure=false;result=null;
   profileHeight=null;manualValues={};reportMetrics={};measuredAt=null;
@@ -247,7 +253,7 @@ async function calculateLocal(reading,profile){
   try{
     const out=await window.BSNative.calculate({...profile,weight:reading.kg,wire:reading.algorithmWire,raw:reading.raw});
     if(result!==reading)return;
-    diagnostic.local_engine={algorithm:out.algorithm,standard:out.standard,metric_count:Object.keys(out.metrics||{}).length,validated:false};
+    diagnostic.local_engine={algorithm:out.algorithm,standard:out.standard,metric_count:Object.keys(out.metrics||{}).length,segment_count:segmentFields.filter(key=>Number.isFinite(out.metrics?.[key])&&out.metrics[key]>0).length,validated:false};
     for(const [key,value] of Object.entries(out.metrics||{})){
       if(Number.isFinite(value)&&value>0)reportMetrics[key]={value,source:'Motor local RelaxFit · em validação'};
     }
@@ -369,22 +375,31 @@ $('manual-form').addEventListener('submit',e=>{
 $('copy-result').addEventListener('click',async()=>{
   if(!result)return;
   try{await window.BSNative.copy(reportText());$('save-status').textContent='Resultado copiado.'}
-  catch{$('save-status').textContent='Não foi possível copiar. Use Salvar resultado no tablet.'}
+  catch{$('save-status').textContent='Não foi possível copiar. Abra Ver relatório e selecione o texto.'}
 });
 $('download-result').addEventListener('click',()=>{
   if(!result)return;
-  if(window.BSNative){void window.BSNative.copy(reportText()).then(()=>$('save-status').textContent='Resultado técnico copiado. Cole em uma nota ou arquivo local.').catch(()=>$('save-status').textContent='Não foi possível copiar.');return;}
-  const url=URL.createObjectURL(new Blob([reportText()],{type:'application/json'}));
-  const link=document.createElement('a');link.href=url;link.download='BodyScan-360-'+measuredAt.slice(0,10)+'.json';
-  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  $('save-status').textContent='Download solicitado. Confira a pasta Downloads.';
+  $('report-preview').value=reportText();
+  $('report-dialog').showModal();
+});
+$('close-report').addEventListener('click',()=>$('report-dialog').close());
+$('copy-report').addEventListener('click',async()=>{
+  if(!result)return;
+  $('report-preview').value=reportText();
+  try{await window.BSNative.copy(reportText());$('copy-report').textContent='Copiado';}
+  catch{$('report-preview').focus();$('report-preview').select();}
 });
 $('copy').addEventListener('click',async()=>{
   update();try{await window.BSNative.copy($('tech').value);$('copy').textContent='Diagnóstico copiado';}
   catch{$('diagnostic').open=true;$('tech').focus();$('tech').select();$('copy').textContent='Selecione e copie';}
 });
-$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{}});
-document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'Sair da tela cheia':'Tela cheia');
+$('full').addEventListener('click',async()=>{
+  try{
+    if(window.BSNative?.fullscreen){const state=await window.BSNative.fullscreen();$('full').textContent=state.active?'Sair da tela cheia':'Tela cheia';}
+    else if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();
+  }catch{}
+});
+document.addEventListener('fullscreenchange',()=>{if(!window.BSNative?.fullscreen)$('full').textContent=document.fullscreenElement?'Sair da tela cheia':'Tela cheia';});
 document.addEventListener('visibilitychange',()=>{if(device?.gatt?.connected)void stayAwake(epoch);});
 window.addEventListener('pagehide',()=>{++epoch;dispose();});
 window.addEventListener('pageshow',e=>{if(e.persisted)end('Desconectada','Reabra a conexão para outro teste.');});
