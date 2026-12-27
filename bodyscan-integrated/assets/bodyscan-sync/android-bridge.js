@@ -12,6 +12,8 @@
  }
  window.BSNative= {
    calculate:v=>rpc('calculate',v),
+   integrationContext:()=>rpc('integrationContext'),
+   returnIntegration:v=>rpc('returnIntegration',v),
    copy:v=>rpc('copy',{text:v}),
    fullscreen:()=>rpc('fullscreen'),
    sharePdf:v=>rpc('sharePdf',v),
