@@ -82,11 +82,11 @@ public final class MainActivity extends Activity {
         });
         setContentView(root);
         root.requestApplyInsets();
-        setImmersive(false);
+        setBodyScanImmersive(false);
         web.loadUrl("https://"+HOST+"/bodyscan-sync/bodyscan-lab.html");
         BluetoothManager bm=(BluetoothManager)getSystemService(BLUETOOTH_SERVICE);adapter=bm==null?null:bm.getAdapter();
     }
-    private boolean setImmersive(boolean enable){
+    private boolean setBodyScanImmersive(boolean enable){
         WindowInsetsController c=getWindow().getInsetsController();
         if(c==null)return immersive;
         c.setSystemBarsAppearance(0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
@@ -110,7 +110,7 @@ public final class MainActivity extends Activity {
                     case "write": write(id,j.getJSONArray("bytes"));break;
                     case "disconnect": closeGatt();send(id,true,new JSONObject());break;
                     case "calculate": calculate(id,params);break;
-                    case "fullscreen": send(id,true,new JSONObject().put("active",setImmersive(!immersive)));break;
+                    case "fullscreen": send(id,true,new JSONObject().put("active",setBodyScanImmersive(!immersive)));break;
                     case "copy": ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("BodyScan resultado local",j.getString("text")));send(id,true,new JSONObject());break;
                     default:send(id,false,"Ação não permitida.");
                 }
