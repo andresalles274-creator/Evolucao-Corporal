@@ -1,0 +1,29 @@
+name: Professional coach theme regression
+on:
+  push:
+    branches: [feature/coach-professional-theme]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check version and safety
+        run: |
+          node --check app.js
+          node --check sw.js
+          node tests/bodyscan-integration.test.mjs
+      - name: Exercise real panels at phone and tablet widths
+        run: |
+          python3 -m http.server 8787 --bind 127.0.0.1 >/tmp/ec-fixture.log 2>&1 &
+          trap 'kill $!' EXIT
+          google-chrome --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=20000 --window-size=1120,900 --dump-dom http://127.0.0.1:8787/tests/coach-professional-theme.html > /tmp/professional-theme.html
+          python3 - <<'PY'
+          import re,html
+          text=open('/tmp/professional-theme.html').read()
+          match=re.search(r'data-results="([^"]*)"',text)
+          print(html.unescape(match.group(1)) if match else 'No fixture results')
+          assert 'data-test="PASS"' in text, 'Responsive theme regression failed'
+          PY
