@@ -120,15 +120,7 @@ public final class EngineService extends Service {
         HashMap<String,Object> res=ICBodyFatAlgorithms.native_calc(m);
         if(res==null||!positive(res.get("bmi"))||Math.abs(((Number)res.get("bmi")).doubleValue()-weight/Math.pow(height/100.0,2))>.2)
             throw new IllegalStateException("IMC de controle divergente.");
-        JSONObject out=new JSONObject(),metrics=new JSONObject();
-        String[][] keys={{"bfr","fat_percent"},{"water","water_percent"},{"sm","skeletal_muscle_percent"},{"bone","bone_kg"},{"vfal","visceral_fat_index"},{"bmr","bmr_kcal"},{"age","body_age"},{"leftArmMuscleMass","left_arm_kg"},{"rightArmMuscleMass","right_arm_kg"},{"trunkMuscleMass","trunk_kg"},{"leftLegMuscleMass","left_leg_kg"},{"rightLegMuscleMass","right_leg_kg"},{"subcutfat","subcutaneous_fat_percent"},{"protein","protein_percent"}};
-        for(String[] pair:keys)if(positive(res.get(pair[0]))) {
-            double n=((Number)res.get(pair[0])).doubleValue();
-            if((pair[1].endsWith("_percent")&&n>100)||(pair[1].endsWith("_kg")&&n>weight))continue;
-            metrics.put(pair[1],n);
-        }
-        if(positive(res.get("muscle"))){double v=((Number)res.get("muscle")).doubleValue();if(v<=100)metrics.put("muscle_kg",weight*v/100);}
-        if(metrics.has("fat_percent")){double v=metrics.getDouble("fat_percent");metrics.put("lean_percent",100-v);metrics.put("fat_mass",weight*v/100);}
+        JSONObject out=new JSONObject(),metrics=new JSONObject(MetricsMapper.map(res,weight));
         out.put("algorithm_wire",wire);out.put("algorithm",alg);out.put("standard",0);out.put("metrics",metrics);
         out.put("verified",false);out.put("validation","Motor local; comparar com RelaxFit antes de uso em avaliações.");
         return out.toString();
