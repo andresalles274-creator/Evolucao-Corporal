@@ -86,3 +86,19 @@ main>*{min-width:0}
 /* Position the visible dot directly on the arc; rotating a full square caused scroll overflow. */
 .dial-pointer{left:var(--marker-x,0%);top:var(--marker-y,98%);width:9px;height:9px;aspect-ratio:auto;transform:translate(-50%,-50%);background:var(--accent);border:2px solid #e6f8ff;border-radius:50%;filter:drop-shadow(0 0 4px var(--accent))}
 .dial-pointer::before{content:none}
+
+/* Holografia EC: iluminação ilustrativa sincronizada à fase real de medição.
+   Uma camada dourada revela a anatomia abaixo do feixe, voltando ao azul
+   conforme a varredura avança. Não representa informação clínica por região. */
+#hologram .idle-body{filter:brightness(.86) saturate(1.1) drop-shadow(0 0 7px #2fabed65)}
+#hologram .active-body{opacity:0;filter:sepia(1) saturate(4.4) hue-rotate(349deg) brightness(.94) drop-shadow(0 0 8px #ffa53270)}
+main.scan-active #hologram .art{animation:scan-position 4.6s ease-in-out infinite alternate}
+main.scan-active #hologram .active-body{opacity:.93;mask-image:linear-gradient(to bottom,transparent calc(var(--sweep) - 11%),rgba(0,0,0,.42) calc(var(--sweep) - 3%),#000 calc(var(--sweep) + 4%),#000 100%)}
+#hologram .scan-beam{height:2px;background:linear-gradient(90deg,transparent 2%,#f3a84c55 22%,#ffe3a5d9 40%,#fff9e4 50%,#ffe3a5d9 60%,#f3a84c55 78%,transparent 98%);box-shadow:0 0 12px 2px #ffc15a8c,0 0 24px 3px #fc9d3338}
+#hologram .scan-beam::before{background:radial-gradient(ellipse at center,#fff9df 0%,#ffe4a0de 13%,#fbb65a99 27%,#f7a7463d 48%,transparent 70%);filter:blur(5px);width:clamp(34px,10vw,76px);height:clamp(36px,11vw,84px)}
+.segment-art img{filter:brightness(.92) saturate(1.03) drop-shadow(0 0 9px #1c7bba50)}
+@media(prefers-reduced-motion:reduce){
+ main.scan-active #hologram .art{animation:none;--sweep:50%}
+ main.scan-active #hologram .active-body{opacity:0}
+ main.scan-active #hologram .scan-beam{opacity:.35}
+}
