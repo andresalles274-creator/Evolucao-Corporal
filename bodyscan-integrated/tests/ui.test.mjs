@@ -46,7 +46,14 @@ try {
  $('confirm').checked=true;$('form').requestSubmit();
  await wait(()=>document.querySelector('main.scan-active'));
  assert(document.querySelector('.scan-beam')&&getComputedStyle(document.querySelector('.scan-beam')).opacity!=='0','Scan animation absent');
+ const warm=getComputedStyle(document.querySelector('#hologram .active-body'));
+ assert(warm.filter.includes('sepia(1)')&&warm.maskImage.includes('linear-gradient'),'Gold scan layer absent');
+ assert(getComputedStyle(document.querySelector('#hologram .art')).animationDuration==='4.6s','Scan timing wrong');
  await wait(()=>$('value-fat_percent').textContent==='25,0');
+ await wait(()=>$('status').textContent==='Dados recebidos!');
+ $('scan-stop').click();
+ assert($('status').textContent==='Leitura concluída','Complete scan incorrectly marked interrupted');
+ assert(getComputedStyle(document.querySelector('#hologram .active-body')).opacity==='0','Scan still active after result');
  assert($('value-weight').textContent==='80,00','Wrong weight');
  assert($('value-right_arm_fat_kg').textContent==='0,90 kg','Missing right arm fat');
  assert($('value-right_leg_fat_kg').textContent==='—','Missing field invented');
