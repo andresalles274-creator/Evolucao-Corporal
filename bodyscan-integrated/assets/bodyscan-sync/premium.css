@@ -82,3 +82,7 @@ main>*{min-width:0}
 .scan-actions button,.result-actions button{min-width:0;overflow-wrap:anywhere}
 @media(max-width:640px){.result-heading{flex-wrap:wrap}.result-actions{flex-wrap:wrap}.result-actions button{flex:1 1 140px}.raw-results summary{overflow-wrap:anywhere}}
 @media(max-width:360px){.status{grid-template-columns:minmax(0,1fr)}}
+
+/* Position the visible dot directly on the arc; rotating a full square caused scroll overflow. */
+.dial-pointer{left:var(--marker-x,0%);top:var(--marker-y,98%);width:9px;height:9px;aspect-ratio:auto;transform:translate(-50%,-50%);background:var(--accent);border:2px solid #e6f8ff;border-radius:50%;filter:drop-shadow(0 0 4px var(--accent))}
+.dial-pointer::before{content:none}
