@@ -108,12 +108,16 @@ public final class EngineService extends Service {
         ArrayList<Double> imps=new ArrayList<>();
         for(int i=0;i<values.length;i++){imps.add(values[i]);if(i<5)m.put("imp"+(i+1),values[i]);}
         m.put("imps",imps);m.put("impCount",imps.size());
+        ICBodyFatAlgorithms.keyCalls.set(0); ICBodyFatAlgorithms.typeCalls.set(0);
         HashMap<String,Object> result=ICBodyFatAlgorithms.native_calc(m);
         if(result==null)return "MÓDULO CARREGADO\nJNI retornou sem resultado.";
         String[] total={"bmi","bfr","muscle","subcutfat","vfal","bone","water","protein","sm","bmr","age"};
         String[] segment={"leftArmMuscleMass","rightArmMuscleMass","trunkMuscleMass","leftLegMuscleMass","rightLegMuscleMass","leftArmBodyfatMass","rightArmBodyfatMass","trunkBodyfatMass","leftLegBodyfatMass","rightLegBodyfatMass"};
         int count=0,seg=0;for(String k:total)if(positive(result.get(k)))count++;
         for(String k:segment)if(positive(result.get(k)))seg++;
-        return "MÓDULO CARREGADO • SHA-256 OK\nJNI executado: SIM\nCampos retornados: "+result.size()+"\nMarcadores totais positivos: "+count+"/"+total.length+"\nMarcadores segmentares positivos: "+seg+"/"+segment.length+"\nTeste sintético WLA18 (17)\nNão é uma avaliação corporal. O algoritmo da balança ainda precisa ser confirmado.";
+        Object bmi=result.get("bmi");
+        boolean bmiMatch=bmi instanceof Number && Math.abs(((Number)bmi).doubleValue()-70.0/1.7/1.7)<0.15;
+        String status=(bmiMatch && count>=8 && seg>=5)?"TESTE SINTÉTICO RESPONDEU":"VALIDAÇÃO AINDA PENDENTE";
+        return status+"\nMÓDULO CARREGADO • SHA-256 OK\nJNI executado: SIM\nCallbacks de chaves: "+ICBodyFatAlgorithms.keyCalls.get()+"\nCallbacks de tipos: "+ICBodyFatAlgorithms.typeCalls.get()+"\nIMC de controle correto: "+(bmiMatch?"SIM":"NÃO")+"\nCampos retornados: "+result.size()+"\nMarcadores totais positivos: "+count+"/"+total.length+"\nMarcadores segmentares positivos: "+seg+"/"+segment.length+"\nTeste sintético WLA18 (17)\nNão é uma avaliação corporal. O algoritmo da balança ainda precisa ser confirmado.";
     }
 }
