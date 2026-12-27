@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="dark">
+<title>BodyScan 360 Premium | Teste local</title>
+<style>
+:root{color-scheme:dark;--gold:#efca79;--ice:#a4eeff;--line:#324c60;--muted:#afc0cd}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 35%,#123044,#06111b 55%,#04090f);color:#f4f8fc;font:16px system-ui,sans-serif}main{max-width:780px;margin:auto;padding:20px clamp(14px,4vw,30px) 28px;display:grid;gap:14px}header{display:flex;align-items:center;justify-content:space-between;gap:10px}header strong{color:var(--gold);letter-spacing:.07em;font-size:15px}header small{display:block;font-size:11px;letter-spacing:.08em;color:var(--muted);margin-top:4px}.card{border:1px solid var(--line);background:#101e2a;border-radius:16px;padding:18px}h1{font-size:23px;margin:0 0 7px}h2{font-size:16px;margin:0 0 10px}p{line-height:1.45;margin:0 0 10px;color:var(--muted);font-size:14px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:15px 0}label{font-size:13px;color:#ddebf1;display:grid;gap:5px}input,select{min-width:0;width:100%;padding:11px;border:1px solid #526d80;border-radius:9px;background:#07131e;font:inherit;color:#f3f8fc;min-height:45px}.wide{grid-column:1/-1}.confirm{display:flex;align-items:flex-start;gap:10px;font-size:14px;border-top:1px solid var(--line);padding-top:13px;line-height:1.4}.confirm input{width:21px;height:21px;min-height:0;min-width:21px;margin:2px 0;accent-color:var(--gold)}button{border:0;border-radius:11px;font:inherit;font-weight:700;background:var(--gold);color:#151009;padding:13px;min-height:46px;cursor:pointer}.secondary{background:#162d3e;color:#e4f9ff;border:1px solid #416277}button:disabled{opacity:.42;cursor:default}.actions{display:flex;gap:8px;margin-top:14px}.actions button{flex:1}.body{height:clamp(140px,26dvh,265px);display:grid;place-items:center}.body img{height:100%;max-height:265px;max-width:100%;object-fit:contain;filter:drop-shadow(0 0 14px #35b8f060)}.status{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}#status{font-size:19px;font-weight:750;margin-bottom:5px}#weight{font-size:36px;font-weight:800;font-variant-numeric:tabular-nums;color:#fae4b7;letter-spacing:-.03em}#weight small{font-size:15px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}.step{font-size:11px;color:#acbac2;text-align:center}.step:before{content:'';display:block;height:5px;border-radius:3px;margin-bottom:5px;background:#384a56}.step.done:before{background:#79daca}.step.current:before{background:var(--gold)}.step.fail:before{background:#ef927b}#copy{width:100%;margin-top:8px}textarea{width:100%;min-height:135px;font:12px monospace;background:#07131e;border:1px solid var(--line);border-radius:9px;padding:10px;color:#dbeef3;margin-top:10px}summary{color:var(--ice);cursor:pointer;font-size:13px}footer{text-align:center;color:#b5c4d0;font-size:12px;line-height:1.4}a{color:var(--ice)}[hidden]{display:none!important}@media(max-width:360px){.fields{grid-template-columns:1fr}.status{grid-template-columns:1fr}}
+
+/* Approved BodyScan 360 visual treatment, driven by real BLE states. */
+body{background:#05070a}
+main{max-width:920px}
+#hologram{height:clamp(200px,34dvh,350px);display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#10283d,transparent 75%)}
+#hologram .art{isolation:isolate;position:relative;aspect-ratio:440/750;height:100%;max-width:100%;max-height:100%}
+#hologram .anatomy{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;pointer-events:none}
+.idle-body{filter:drop-shadow(0 0 5px #43baff80) drop-shadow(0 0 20px #1676c235)}
+.active-body{opacity:0;filter:drop-shadow(0 0 8px #66e4ff85) drop-shadow(0 0 18px #20b1f53d)}
+.rings{position:absolute;left:50%;bottom:2%;width:83%;height:7%;transform:translateX(-50%);border:1px solid #4f9cd14c;border-radius:50%;box-shadow:0 0 25px #376c9b3e;opacity:.6}
+.scan-beam{position:absolute;top:5%;left:-10%;right:-10%;height:1.5px;background:linear-gradient(90deg,transparent,#40b8ec32 10%,#70e5ffb0 28%,#cefbff 46%,#fff 50%,#cefbff 54%,#70e5ffb0 72%,#40b8ec32 90%,transparent);box-shadow:0 0 10px 2px #48d5ff8a,0 0 30px 4px #1e9eea45;z-index:5;opacity:0}
+.scan-beam:before{content:'';position:absolute;left:50%;top:50%;width:106px;height:154px;transform:translate(-50%,-50%);background:radial-gradient(ellipse at center,white 0%,#eaffff 8%,#98f3ff 16%,#5ae1ffd0 24%,#29acfb70 38%,transparent 70%);filter:blur(5px);mix-blend-mode:screen}
+.scan-actions{display:flex;gap:8px}
+#scan-stop,#new-reading,#results{display:none}
+main.scan-ready,main.scan-active{max-width:none;width:100%;height:100dvh;display:flex;flex-direction:column;padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:8px;overflow:hidden}
+main.scan-ready header,main.scan-active header{flex:0 0 auto}
+main.scan-ready #profile,main.scan-active #profile,main.result-view #profile,main.result-view #hologram{display:none}
+main.scan-ready #hologram,main.scan-active #hologram{flex:1 1 auto;min-height:0;height:auto;overflow:hidden;width:100%;margin:0;background:radial-gradient(ellipse at center,#102539 0%,#070d17 53%,#05070a 83%)}
+main.scan-ready #status-card,main.scan-active #status-card{flex:0 0 auto;margin:0}
+main.scan-ready #scan-stop,main.scan-active #scan-stop{display:block;width:100%;min-height:36px;font-size:12px}
+main.scan-ready .tech-actions,main.scan-active .tech-actions,main.scan-ready footer,main.scan-active footer{display:none}
+main.scan-active .scan-beam{opacity:1;animation:sweep 3s ease-in-out infinite alternate}
+main.scan-active .active-body{opacity:1;animation:illumination 3s ease-in-out infinite alternate}
+@keyframes sweep{from{top:5%}to{top:95%}}
+@keyframes illumination{from{clip-path:inset(0 0 90% 0)}to{clip-path:inset(73% 0 0 0)}}
+main.result-view #results{display:block;margin-top:20px}
+main.result-view #new-reading,main.result-view #scan-stop{display:block;flex:1}
+main.result-view .scan-actions{margin:12px 0 0}main.result-view #scan-stop:disabled{display:none}
+.result-heading h1{font-size:clamp(25px,5vw,40px);font-weight:550;letter-spacing:-.04em;margin:0}
+.result-heading p{font-size:13px;color:#94aabb;margin:6px 0 16px}
+.dial-grid,.extra-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.extra-metrics{margin-top:11px}
+.biomarker{background:linear-gradient(150deg,#101821,#090d13);border:1px solid #273b4a;border-radius:16px;padding:16px 10px 10px;text-align:center;min-width:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.biomarker h3{font-size:clamp(12px,2.1vw,16px);font-weight:550;color:#d5e0e8;margin:0 0 15px}
+.dial-visual{width:min(100%,225px);aspect-ratio:2.1;position:relative;isolation:isolate;margin:0 auto 9px}
+.dial-spectrum{position:absolute;width:100%;aspect-ratio:1;top:0;left:0;border-radius:50%;clip-path:inset(-13px -13px 50% -13px);background:conic-gradient(from 270deg,#ef6273 0deg 23deg,#eaa653 23deg 49deg,#dad45f 49deg 77deg,#70d69b 77deg 114deg,#56c7d3 114deg 147deg,#799bea 147deg 180deg,transparent 180deg)}
+.dial-spectrum:after{content:'';position:absolute;inset:4.8%;border-radius:50%;background:linear-gradient(150deg,#101821,#090d13);z-index:1}
+.dial-spectrum:before{content:'';position:absolute;inset:-5%;border-radius:50%;background:repeating-conic-gradient(from 270deg,#9daec5aa 0deg .65deg,transparent .65deg 7.5deg);mask-image:radial-gradient(circle closest-side,transparent 92%,#000 92.5%,#000 99.2%,transparent 100%)}
+.dial-pointer{position:absolute;inset:0;transform:rotate(var(--needle,-90deg));z-index:3}
+.dial-pointer:before{content:'';position:absolute;left:50%;top:-3%;width:5px;height:10%;transform:translateX(-50%);background:#f8edc4;clip-path:polygon(0 0,100% 0,65% 100%,35% 100%)}
+.dial-number{position:absolute;left:0;right:0;top:48%;z-index:4;font-size:clamp(24px,4.5vw,43px);line-height:1;font-weight:560;letter-spacing:-.055em;color:#edf5f8;white-space:nowrap}
+.dial-number small{display:inline;font-size:.42em;color:#8faec2;letter-spacing:0;margin-left:4px}
+.dial-scale{position:absolute;left:0;right:0;top:calc(100% + 2px);display:flex;justify-content:space-between;color:#8aa0b0;font-size:10px}
+.biomarker p{color:#8d9dab;font-size:12px;margin:14px 0 0}
+.pending .dial-spectrum{background:conic-gradient(from 270deg,#263b49 0deg 180deg,transparent 180deg)}
+.pending .dial-number{color:#8294a1}
+.compact-value{font-size:30px;color:#8294a1}
+.gauge-disclaimer{font-size:12px;color:#a0b4c3;line-height:1.5;margin:14px 0}
+.segment-art{position:relative;height:clamp(300px,53dvh,600px);max-width:600px;margin:12px auto}
+.segment-art img{position:absolute;inset:0 12%;width:76%;height:100%;object-fit:contain;filter:drop-shadow(0 0 10px #32baff35)}
+.segment-chip{position:absolute;background:#101e2be8;border:1px solid #4b6f88;border-radius:10px;padding:8px;font-size:11px;color:#c3d7e7;z-index:2}
+.segment-chip b{display:block;color:#8d9dab;font-size:17px}
+.seg-a,.seg-c,.seg-d{left:0}.seg-b,.seg-e{right:0;text-align:right}.seg-a,.seg-b{top:23%}.seg-c{top:45%}.seg-d,.seg-e{top:73%}
+.seg-a:after,.seg-c:after,.seg-d:after,.seg-b:before,.seg-e:before{content:'';position:absolute;top:50%;width:clamp(10px,6vw,48px);height:1px;background:#648dad}
+.seg-a:after,.seg-c:after,.seg-d:after{left:100%}.seg-b:before,.seg-e:before{right:100%}
+.segments p{margin:0;text-align:center;color:#8d9dab;font-size:12px}
+@media(max-height:620px){main.scan-ready header,main.scan-active header{display:none}}
+@media(prefers-reduced-motion:reduce){main.scan-active .scan-beam,main.scan-active .active-body{animation:none}.scan-beam{top:50%}.active-body{clip-path:none;opacity:.5}}
+
+
+/* V5 — exact reference stage proportions, side labels and aligned physical image/beam. */
+header strong{letter-spacing:.14em}header small{color:#c4d3df}
+#hologram{border:1px solid #273944;border-radius:24px;padding:12px clamp(8px,2vw,24px);isolation:isolate;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+main:not(.scan-ready):not(.scan-active) #hologram{height:clamp(340px,48dvh,520px)}
+main.scan-ready #hologram,main.scan-active #hologram{flex:1 1 0;min-height:0;height:auto;border:1px solid #273944;padding:12px clamp(8px,2vw,24px);background:radial-gradient(ellipse at 50% 51%,#102539 0%,#080f19 48%,#05070a 85%)}
+.stage-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;font-size:clamp(9px,1.65vw,13px);color:#9db1c2;letter-spacing:.13em}
+.stage-state{display:flex;align-items:center;gap:6px;font-size:clamp(9px,1.6vw,13px);letter-spacing:0;white-space:nowrap}
+.stage-state i{width:7px;height:7px;border-radius:50%;background:#7fdccb}
+.scan-active .stage-state i{background:#6ae3ff;box-shadow:0 0 10px #66e4ff;animation:stage-pulse 1.5s ease-in-out infinite}
+@keyframes stage-pulse{50%{opacity:.45}}
+.stage-intro{flex:0 0 auto;text-align:center}
+.stage-intro h2{font-size:clamp(19px,3.8vw,32px);font-weight:620;margin:0 0 3px;letter-spacing:-.035em}
+.stage-intro p{font-size:clamp(10px,1.7vw,14px);margin:0;color:#93a7b8}
+.scan-layout{flex:1 1 0;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.35fr) minmax(0,1fr);gap:2px;align-items:stretch;width:100%}
+.scan-visual{container-type:size;display:grid;place-items:center;min-height:0;min-width:0;overflow:visible}
+#hologram .art{width:min(100%,calc(100cqh * 0.5866667));height:auto;aspect-ratio:880/1500;max-width:100%;max-height:100%;margin:auto;--sweep:5%}
+#hologram .anatomy{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;transform:translateX(-2.556818%);pointer-events:none}
+#hologram .art::before{content:'';position:absolute;left:4%;top:12%;bottom:7%;width:9px;background:repeating-linear-gradient(to bottom,#668ca766 0 1px,transparent 1px 3.6%);opacity:.6;z-index:-1}
+#hologram .art::after{content:'';position:absolute;left:4%;right:4%;top:3%;height:7px;background:repeating-linear-gradient(to right,#668ca766 0 1px,transparent 1px 6.5%);border-top:1px solid #668ca740;opacity:.6;z-index:-1}
+#hologram .rings{left:50%;width:80%;bottom:2.8%;height:5.8%;opacity:.4}
+.scan-layout .side-rail{min-width:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:0}
+.side-rail .rail-item{display:flex;min-width:0;flex-direction:column;gap:4px;color:#9aabb9;line-height:1.25}
+.rail-item span{font-size:clamp(8px,1.35vw,13px);color:#8395a4;font-weight:400}
+.rail-item b{font-size:clamp(10px,1.8vw,16px);color:#bdd0de;font-weight:450;overflow-wrap:anywhere}
+.rail-item i{height:1px;width:clamp(21px,5vw,52px);background:linear-gradient(90deg,#739ab8aa,#3d536555);margin-top:2px}
+.right .rail-item{text-align:right;align-items:flex-end}
+.stage-foot{flex:0 0 auto;color:#8fa1b1;letter-spacing:.09em;font-size:clamp(8px,1.45vw,12px);padding-top:3px}
+@property --sweep{syntax:'<percentage>';inherits:true;initial-value:5%}
+#hologram .scan-beam{left:4%;right:4%;top:var(--sweep);opacity:0}
+#hologram .scan-beam::before{width:clamp(38px,11vw,82px);height:clamp(68px,16vw,130px);left:50%;transform:translate(-50%,-50%)}
+main.scan-active #hologram .art{animation:scan-position 3.2s ease-in-out infinite alternate}
+@keyframes scan-position{from{--sweep:5%}to{--sweep:96%}}
+main.scan-active #hologram .scan-beam{animation:none;opacity:1}
+main.scan-active #hologram .active-body{animation:none;opacity:1;mask-image:linear-gradient(to bottom,transparent 0%,transparent calc(var(--sweep) - 18%),#000 calc(var(--sweep) - 5%),#000 var(--sweep),transparent calc(var(--sweep) + 4%))}
+main.scan-ready #status-card,main.scan-active #status-card{padding:11px 13px}
+main.scan-ready #status-card p,main.scan-active #status-card p{font-size:12px;margin-bottom:5px}
+main.scan-ready .steps,main.scan-active .steps{margin:7px 0}
+main.scan-ready #status,main.scan-active #status{font-size:17px}
+main.scan-ready #weight,main.scan-active #weight{font-size:clamp(24px,4.5vw,36px)}
+/* Pointer is outside the clipped half-circle so it is not clipped by the arc. */
+.dial-pointer{position:absolute;top:0;left:0;width:100%;height:auto;aspect-ratio:1;transform:rotate(var(--needle,-90deg));z-index:5;pointer-events:none}
+.dial-pointer::before{top:-2.5%;height:10%;width:7px;background:#fff4c9;clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 0 2px #000)}
+.pending .dial-pointer,.pending .dial-scale{display:none}
+.pending .dial-spectrum{background:conic-gradient(from 270deg,#263b49 0deg 180deg,transparent 180deg)}
+#manual-details[hidden]{display:none!important}.result-note{padding:12px 14px;margin-bottom:12px;border:1px solid #30485a;background:#101b26;border-radius:12px;color:#afc0cd;font-size:12px;line-height:1.5}
+.manual-results{margin-bottom:13px;padding:13px}
+.manual-results summary{font-size:14px;font-weight:600}
+.manual-results form{margin-top:13px}
+.manual-results form button{width:100%}
+#manual-status{margin:8px 0 0}
+.extra-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.compact-value small{display:block;font-size:11px}
+.compact-value{font-size:clamp(20px,4.5vw,34px)}
+.raw-results{margin-top:12px}.raw-results ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-left:24px;font:13px monospace;color:#b4dbe8}
+.result-actions{display:flex;gap:8px;margin-top:12px}.result-actions button{flex:1;font-size:13px}
+.save-status{margin-top:8px}
+@media(max-width:440px){.extra-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.result-actions{flex-direction:column}.stage-head{letter-spacing:.05em}.stage-intro p{line-height:1.25}.rail-item span{font-size:8px}.rail-item b{font-size:10px}.stage-foot{font-size:8px}#hologram{border-radius:17px}}
+@media(max-height:620px){.stage-intro p,.stage-foot{display:none}}
+@media(prefers-reduced-motion:reduce){main.scan-active #hologram .art,main.scan-active .stage-state i{animation:none}main.scan-active #hologram .art{--sweep:50%}}
+
+</style><link rel="stylesheet" href="premium.css"></head><body><main id="main">
+<header class="premium-header"><div class="brand"><div class="brand-mark" aria-hidden="true">EC</div><div><strong>EVOLUÇÃO CORPORAL</strong><div class="brand-title">BodyScan 360</div><small>PREMIUM · V0.7 INTEGRAÇÃO EXPERIMENTAL</small></div></div><button type="button" id="full" class="secondary">Tela cheia</button></header>
+<section class="card" id="profile"><h1 id="profile-title">Perfil de teste</h1><p id="integration-info" hidden></p><p>Leitura Bluetooth e motor local em validação. No modo integrado utiliza o perfil escolhido no painel do coach; não envia a lista de usuários à balança. Este comando não permite selecionar a posição 8.</p>
+<form id="form">
+<div class="fields">
+<label>Idade (anos)<input id="age" type="number" inputmode="numeric" min="18" max="120" step="1" required></label>
+<label>Altura (cm)<input id="height" type="number" inputmode="numeric" min="100" max="250" step="1" required></label>
+<label>Sexo<select id="sex" required><option value="">Selecione</option><option value="female">Feminino</option><option value="male">Masculino</option></select></label>
+<label>Modo<select id="mode" required><option value="">Selecione</option><option value="normal">Normal</option><option value="athlete">Atleta</option></select></label>
+<label class="wide">Peso da última medição (kg)<input id="reference" type="number" inputmode="decimal" min="1" max="300" step=".01" required></label>
+</div>
+<p>O peso informado serve apenas como referência técnica, não como meta clínica.</p>
+<label class="confirm"><input id="confirm" type="checkbox" required><span>Autorizo o teste do perfil ativo com ID de teste. A balança poderá trocar ou gravar o perfil ativo; não há garantia de que uma posição existente seja preservada. Entendo que os cálculos corporais ainda não estão validados.</span></label>
+<div class="actions"><button id="connect" type="submit">Conectar e sincronizar</button><button id="disconnect" class="secondary" type="button" disabled>Desconectar</button></div>
+</form></section>
+<section class="body" id="hologram" aria-label="Visualização anatômica ilustrativa">
+<div class="stage-head"><span>ANÁLISE CORPORAL</span><span class="stage-state"><i></i><span id="scan-state">Pronto para conectar</span></span></div>
+<div class="stage-intro"><h2>Leitura corporal</h2><p id="scan-instruction">Aguarde a conexão com a balança.</p></div>
+<div class="scan-layout">
+<div class="side-rail left"><div class="rail-item"><span>SEGMENTO</span><b>Braço direito</b><i></i></div><div class="rail-item"><span>SEGMENTO</span><b>Tronco</b><i></i></div><div class="rail-item"><span>SEGMENTO</span><b>Perna direita</b><i></i></div></div>
+<div class="scan-visual"><div class="art"><div class="rings"></div><img class="anatomy idle-body" src="../bodyscan-assets/reference-hologram-idle.png" alt="Ilustração anatômica frontal"><img class="anatomy active-body" src="../bodyscan-assets/reference-hologram-idle.png" alt="" aria-hidden="true"><div class="scan-beam"></div></div></div>
+<div class="side-rail right"><div class="rail-item"><span>SEGMENTO</span><b>Braço esquerdo</b><i></i></div><div class="rail-item"><span>COMPOSIÇÃO</span><b>Corpo total</b><i></i></div><div class="rail-item"><span>SEGMENTO</span><b>Perna esquerda</b><i></i></div></div>
+</div><div class="stage-foot">VISUALIZAÇÃO ANATÔMICA ILUSTRATIVA</div>
+</section>
+<section class="card" id="status-card">
+<div class="status"><div><div id="status" role="status">Pronto para conectar</div><p id="detail">Preencha o perfil, autorize o teste, ligue a balança e toque em Conectar e sincronizar. Suba somente se aparecer Perfil confirmado.</p></div><div id="weight">— <small>kg</small></div></div>
+<div class="steps"><div class="step current" id="s-connect">Conexão</div><div class="step" id="s-sync">Perfil</div><div class="step" id="s-result">Medição</div></div>
+<p id="raw">Valores brutos: —</p>
+<div class="scan-actions"><button id="scan-stop" class="secondary" type="button">Interromper / desconectar</button><button id="new-reading" type="button">Nova leitura</button></div>
+<div class="tech-actions"><button id="copy" class="secondary" type="button">Copiar diagnóstico técnico</button>
+<details id="diagnostic"><summary>Ver diagnóstico</summary><textarea id="tech" readonly aria-label="Diagnóstico técnico"></textarea></details></div>
+</section>
+<section id="results" aria-label="Resultados da medição">
+<div class="result-heading"><div><h1>Composição corporal</h1><p id="result-meta">Leitura real · origem informada em cada marcador</p></div><button id="open-reports" type="button" class="secondary report-shortcut">Relatórios</button></div>
+<div class="result-note"><strong>Peso e IMC automáticos.</strong> Os demais valores de composição não vieram prontos no pacote Bluetooth. Se estiverem no visor ou relatório RelaxFit da mesma leitura, você pode registrá-los abaixo. Eles ficarão identificados como informados, não como recebidos pelo Bluetooth.</div>
+<details class="card manual-results" id="manual-details" hidden><summary>Complementar com resultados do visor / RelaxFit</summary><form id="manual-form"><p>Preencha somente os valores que você realmente conferiu nesta medição. Deixe os demais em branco.</p><div class="fields"><label>Gordura corporal (%)<input id="manual-fat_percent" type="number" inputmode="decimal" min="0" max="100" step=".1" placeholder="—"></label><label>Água corporal (%)<input id="manual-water_percent" type="number" inputmode="decimal" min="0" max="100" step=".1" placeholder="—"></label><label>Massa muscular (kg)<input id="manual-muscle_kg" type="number" inputmode="decimal" min="0" max="300" step=".01" placeholder="—"></label><label>Massa óssea (kg)<input id="manual-bone_kg" type="number" inputmode="decimal" min="0" max="300" step=".01" placeholder="—"></label><label>Músculo esquelético (%)<input id="manual-skeletal_muscle_percent" type="number" inputmode="decimal" min="0" max="100" step=".1" placeholder="—"></label><label>Gordura visceral (índice)<input id="manual-visceral_fat_index" type="number" inputmode="decimal" min="0" max="100" step=".1" placeholder="—"></label><label>Metabolismo basal (kcal/dia)<input id="manual-bmr_kcal" type="number" inputmode="decimal" min="0" max="10000" step="1" placeholder="—"></label><label>Idade corporal (anos)<input id="manual-body_age" type="number" inputmode="decimal" min="0" max="150" step="1" placeholder="—"></label><label>Braço direito (massa muscular, kg)<input id="manual-right_arm_kg" type="number" inputmode="decimal" min="0" max="300" step=".01" placeholder="—"></label><label>Braço esquerdo (massa muscular, kg)<input id="manual-left_arm_kg" type="number" inputmode="decimal" min="0" max="300" step=".01" placeholder="—"></label><label>Tronco (massa muscular, kg)<input id="manual-trunk_kg" type="number" inputmode="decimal" min="0" max="300" step=".01" placeholder="—"></label><label>Perna direita (massa muscular, kg)<input id="manual-right_leg_kg" type="number" inputmode="decimal" min="0" max="300" step=".01" placeholder="—"></label><label>Perna esquerda (massa muscular, kg)<input id="manual-left_leg_kg" type="number" inputmode="decimal" min="0" max="300" step=".01" placeholder="—"></label></div><button type="submit">Aplicar aos marcadores</button><p id="manual-status" role="status"></p></form></details>
+<div class="dial-grid"><article class="biomarker pending" id="metric-weight"><h3>Peso corporal</h3><div class="dial-visual"><div class="dial-spectrum"></div><div class="dial-pointer" id="pointer-weight"></div><div class="dial-number"><span id="value-weight">—</span><small>kg</small></div><div class="dial-scale"><span>0</span><span>300</span></div></div><p id="source-weight">Aguardando dados</p></article><article class="biomarker pending" id="metric-fat_percent"><h3>Gordura corporal</h3><div class="dial-visual"><div class="dial-spectrum"></div><div class="dial-pointer" id="pointer-fat_percent"></div><div class="dial-number"><span id="value-fat_percent">—</span><small>%</small></div><div class="dial-scale"><span>0</span><span>100</span></div></div><p id="source-fat_percent">Aguardando dados</p></article><article class="biomarker pending" id="metric-lean_percent"><h3>Massa magra</h3><div class="dial-visual"><div class="dial-spectrum"></div><div class="dial-pointer" id="pointer-lean_percent"></div><div class="dial-number"><span id="value-lean_percent">—</span><small>%</small></div><div class="dial-scale"><span>0</span><span>100</span></div></div><p id="source-lean_percent">Aguardando dados</p></article><article class="biomarker pending" id="metric-skeletal_muscle_percent"><h3>Músculo esquelético</h3><div class="dial-visual"><div class="dial-spectrum"></div><div class="dial-pointer" id="pointer-skeletal_muscle_percent"></div><div class="dial-number"><span id="value-skeletal_muscle_percent">—</span><small>%</small></div><div class="dial-scale"><span>0</span><span>100</span></div></div><p id="source-skeletal_muscle_percent">Aguardando dados</p></article><article class="biomarker pending" id="metric-water_percent"><h3>Água corporal</h3><div class="dial-visual"><div class="dial-spectrum"></div><div class="dial-pointer" id="pointer-water_percent"></div><div class="dial-number"><span id="value-water_percent">—</span><small>%</small></div><div class="dial-scale"><span>0</span><span>100</span></div></div><p id="source-water_percent">Aguardando dados</p></article><article class="biomarker pending" id="metric-muscle_kg"><h3>Massa muscular</h3><div class="dial-visual"><div class="dial-spectrum"></div><div class="dial-pointer" id="pointer-muscle_kg"></div><div class="dial-number"><span id="value-muscle_kg">—</span><small>kg</small></div><div class="dial-scale"><span>0</span><span>300</span></div></div><p id="source-muscle_kg">Aguardando dados</p></article></div>
+<h2 class="section-heading">Indicadores complementares</h2>
+<div class="extra-metrics"><article class="biomarker compact pending" id="metric-bmi"><h3>IMC</h3><div class="compact-value"><span id="value-bmi">—</span> <small>kg/m²</small></div><p id="source-bmi">Aguardando dados</p></article><article class="biomarker compact pending" id="metric-fat_mass"><h3>Massa de gordura</h3><div class="compact-value"><span id="value-fat_mass">—</span> <small>kg</small></div><p id="source-fat_mass">Aguardando dados</p></article><article class="biomarker compact pending" id="metric-bone_kg"><h3>Massa óssea</h3><div class="compact-value"><span id="value-bone_kg">—</span> <small>kg</small></div><p id="source-bone_kg">Aguardando dados</p></article><article class="biomarker compact pending" id="metric-visceral_fat_index"><h3>Gordura visceral</h3><div class="compact-value"><span id="value-visceral_fat_index">—</span> <small>índice</small></div><p id="source-visceral_fat_index">Aguardando dados</p></article><article class="biomarker compact pending" id="metric-subcutaneous_fat_percent"><h3>Gordura subcutânea</h3><div class="compact-value"><span id="value-subcutaneous_fat_percent">—</span> <small>%</small></div><p id="source-subcutaneous_fat_percent">Aguardando dados</p></article><article class="biomarker compact pending" id="metric-protein_percent"><h3>Proteína</h3><div class="compact-value"><span id="value-protein_percent">—</span> <small>%</small></div><p id="source-protein_percent">Aguardando dados</p></article><article class="biomarker compact pending" id="metric-bmr_kcal"><h3>Metabolismo basal</h3><div class="compact-value"><span id="value-bmr_kcal">—</span> <small>kcal/dia</small></div><p id="source-bmr_kcal">Aguardando dados</p></article><article class="biomarker compact pending" id="metric-body_age"><h3>Idade corporal</h3><div class="compact-value"><span id="value-body_age">—</span> <small>anos</small></div><p id="source-body_age">Aguardando dados</p></article></div>
+<div class="section-title"><h2 class="section-heading">Análise corporal segmentar</h2><span>Valores em kg</span></div>
+<section class="card segments" aria-label="Análise segmentar de músculo e gordura"><div class="segment-art"><img src="../bodyscan-assets/reference-hologram-idle.png" alt="Ilustração anatômica, não é um exame de imagem"><div class="segment-rings"></div><article class="segment-chip seg-a"><h3>Braço direito</h3><span class="seg-caption">Músculo</span><b id="value-right_arm_kg">—</b><div class="seg-fat"><span>Gordura</span><b id="value-right_arm_fat_kg">—</b></div></article><article class="segment-chip seg-b"><h3>Braço esquerdo</h3><span class="seg-caption">Músculo</span><b id="value-left_arm_kg">—</b><div class="seg-fat"><span>Gordura</span><b id="value-left_arm_fat_kg">—</b></div></article><article class="segment-chip seg-c"><h3>Tronco</h3><span class="seg-caption">Músculo</span><b id="value-trunk_kg">—</b><div class="seg-fat"><span>Gordura</span><b id="value-trunk_fat_kg">—</b></div></article><article class="segment-chip seg-d"><h3>Perna direita</h3><span class="seg-caption">Músculo</span><b id="value-right_leg_kg">—</b><div class="seg-fat"><span>Gordura</span><b id="value-right_leg_fat_kg">—</b></div></article><article class="segment-chip seg-e"><h3>Perna esquerda</h3><span class="seg-caption">Músculo</span><b id="value-left_leg_kg">—</b><div class="seg-fat"><span>Gordura</span><b id="value-left_leg_fat_kg">—</b></div></article></div><p id="segment-source">Valores segmentares pendentes.</p></section>
+<p class="gauge-disclaimer">Escalas apenas visuais; não classificam saúde ou normalidade. Dados de composição são estimativas em validação, não um diagnóstico. Campos ausentes não são preenchidos artificialmente.</p>
+<details class="card raw-results"><summary>10 valores brutos recebidos pelo Bluetooth</summary><ol id="raw-list"><li>Canal 1: <span id="raw-0">—</span></li><li>Canal 2: <span id="raw-1">—</span></li><li>Canal 3: <span id="raw-2">—</span></li><li>Canal 4: <span id="raw-3">—</span></li><li>Canal 5: <span id="raw-4">—</span></li><li>Canal 6: <span id="raw-5">—</span></li><li>Canal 7: <span id="raw-6">—</span></li><li>Canal 8: <span id="raw-7">—</span></li><li>Canal 9: <span id="raw-8">—</span></li><li>Canal 10: <span id="raw-9">—</span></li></ol><p>Valores técnicos; não correspondem diretamente aos percentuais de composição corporal.</p></details>
+<div class="result-actions" id="integration-actions" hidden><button type="button" id="return-integration" disabled>Salvar avaliação no aluno</button></div><div class="result-actions"><button type="button" id="copy-result" class="secondary">Copiar resultados preenchidos</button><button type="button" id="download-result">Ver relatórios</button></div><p id="save-status" role="status" class="save-status"></p>
+<dialog id="report-dialog" aria-labelledby="report-title">
+<div class="report-toolbar"><h2 id="report-title">Relatórios da avaliação</h2><button id="close-report" class="secondary" type="button">Fechar</button></div>
+<label class="report-name">Nome do aluno (opcional)<input id="report-name" maxlength="60" placeholder="Nome para constar no PDF" autocomplete="off"></label>
+<div class="report-tabs" role="tablist" aria-label="Modelo do relatório"><button role="tab" id="report-standard" type="button" aria-selected="true" aria-controls="report-sheet">Layout padrão</button><button role="tab" id="report-simple" type="button" aria-selected="false" aria-controls="report-sheet">Layout simples</button></div>
+<div id="report-sheet" role="tabpanel" aria-labelledby="report-standard" class="report-sheet"></div>
+<div class="report-share"><button id="share-report" type="button">Compartilhar PDF</button><p id="report-share-status" role="status"></p></div>
+<details class="report-tech"><summary>Dados técnicos (JSON)</summary><textarea id="report-preview" readonly aria-label="Resultados técnicos da leitura"></textarea><button id="copy-report" class="secondary" type="button">Copiar dados técnicos</button></details>
+</dialog>
+</section>
+<footer>Teste local. Nenhum dado é enviado ao servidor. Cálculos experimentais: compare com RelaxFit. Resultados não são salvos automaticamente. .</footer>
+</main><script src="android-bridge.js"></script><script type="module" src="bodyscan-lab.mjs"></script></body></html>
+
