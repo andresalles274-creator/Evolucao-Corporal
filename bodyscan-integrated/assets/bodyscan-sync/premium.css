@@ -72,3 +72,13 @@ main.scan-ready,main.scan-active{padding:12px;gap:8px}
 main.scan-ready .premium-header,main.scan-active .premium-header{padding:0 0 6px}
 @media(max-width:640px){.dial-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.extra-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.local-badge{font-size:9px;padding:6px 7px}.result-heading h1{font-size:25px}.section-title .section-heading{font-size:20px}.seg-d,.seg-e{top:68%}.segment-art{height:clamp(390px,98vw,580px)}}
 @media(max-width:360px){.brand-mark{display:none}.brand-title{font-size:20px}.result-heading{flex-wrap:wrap}.segment-chip{padding:5px;width:31.5%}.segment-art{height:390px}.seg-a,.seg-b{top:12%}.seg-c{top:40%}.seg-d,.seg-e{top:68%}}
+/* Prevent intrinsic grid/flex minimum widths from pushing the panel outside
+   the usable Android viewport; wrap labels instead of clipping content. */
+main{width:100%;min-width:0;grid-template-columns:minmax(0,1fr)}
+main>*{min-width:0}
+#results,.card,.result-heading>div,.brand>div:last-child{min-width:0}
+.status{grid-template-columns:minmax(0,1fr) auto}
+#detail,.result-note,summary,.biomarker h3,.biomarker p{overflow-wrap:anywhere}
+.scan-actions button,.result-actions button{min-width:0;overflow-wrap:anywhere}
+@media(max-width:640px){.result-heading{flex-wrap:wrap}.result-actions{flex-wrap:wrap}.result-actions button{flex:1 1 140px}.raw-results summary{overflow-wrap:anywhere}}
+@media(max-width:360px){.status{grid-template-columns:minmax(0,1fr)}}
