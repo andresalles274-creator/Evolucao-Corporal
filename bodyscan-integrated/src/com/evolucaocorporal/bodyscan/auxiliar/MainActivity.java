@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.*;
 import android.webkit.*;
 import android.view.*;
+import android.widget.FrameLayout;
 import java.util.*;
 import java.io.*;
 import org.json.*;
@@ -18,7 +19,7 @@ public final class MainActivity extends Activity {
     private static final UUID SERVICE=uuid("ffb0"),WRITE=uuid("ffb1"),LIVE=uuid("ffb2"),RESULT=uuid("ffb3"),CCCD=uuid("2902");
     private static UUID uuid(String s){return UUID.fromString("0000"+s+"-0000-1000-8000-00805f9b34fb");}
     private final Handler main=new Handler(Looper.getMainLooper());
-    private WebView web;private BluetoothAdapter adapter;private BluetoothLeScanner scanner;
+    private WebView web;private FrameLayout root;private boolean immersive=false;private BluetoothAdapter adapter;private BluetoothLeScanner scanner;
     private BluetoothDevice chosen;private BluetoothGatt gatt;
     private long scanId=0,connectId=0,opId=0,calcId=0;private String opKind="";
     private final LinkedHashMap<String,BluetoothDevice> found=new LinkedHashMap<>();
@@ -43,6 +44,11 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // The window draws edge-to-edge on modern Android. Apply actual system-bar
+        // insets to a parent layout rather than WebView padding (ignored by HTML).
+        getWindow().setDecorFitsSystemWindows(false);
+        getWindow().setStatusBarColor(0xff090e16);
+        getWindow().setNavigationBarColor(0xff090e16);
         web=new WebView(this);web.setBackgroundColor(0xff080f19);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);
@@ -57,6 +63,7 @@ public final class MainActivity extends Activity {
                 switch(path){
                     case "/bodyscan-sync/bodyscan-lab.html":mime="text/html";break;
                     case "/bodyscan-sync/bodyscan-lab.mjs":case "/bodyscan-sync/android-bridge.js":mime="application/javascript";break;
+                    case "/bodyscan-sync/premium.css":mime="text/css";break;
                     case "/bodyscan-assets/reference-hologram-idle.png":case "/bodyscan-assets/reference-hologram-active.png":mime="image/png";break;
                     default:return denied();
                 }
@@ -65,10 +72,29 @@ public final class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient());
-        setContentView(web);
-        web.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars());v.setPadding(b.left,b.top,b.right,b.bottom);return i;});
+        root=new FrameLayout(this);
+        root.setBackgroundColor(0xff090e16);
+        root.addView(web,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
+        root.setOnApplyWindowInsetsListener((v,i)->{
+            android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            v.setPadding(b.left,b.top,b.right,b.bottom);
+            return WindowInsets.CONSUMED;
+        });
+        setContentView(root);
+        root.requestApplyInsets();
+        setImmersive(false);
         web.loadUrl("https://"+HOST+"/bodyscan-sync/bodyscan-lab.html");
         BluetoothManager bm=(BluetoothManager)getSystemService(BLUETOOTH_SERVICE);adapter=bm==null?null:bm.getAdapter();
+    }
+    private boolean setImmersive(boolean enable){
+        WindowInsetsController c=getWindow().getInsetsController();
+        if(c==null)return immersive;
+        c.setSystemBarsAppearance(0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        if(enable)c.hide(WindowInsets.Type.systemBars());else c.show(WindowInsets.Type.systemBars());
+        immersive=enable;
+        if(root!=null)root.requestApplyInsets();
+        return immersive;
     }
     private WebResourceResponse denied(){return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
     private void send(long id,boolean ok,Object obj){if(id<=0||web==null)return;String value=obj instanceof JSONObject||obj instanceof JSONArray?obj.toString():JSONObject.quote(String.valueOf(obj));web.evaluateJavascript("window.BSNative&&window.BSNative.receive("+id+","+ok+","+value+")",null);}
@@ -84,6 +110,7 @@ public final class MainActivity extends Activity {
                     case "write": write(id,j.getJSONArray("bytes"));break;
                     case "disconnect": closeGatt();send(id,true,new JSONObject());break;
                     case "calculate": calculate(id,params);break;
+                    case "fullscreen": send(id,true,new JSONObject().put("active",setImmersive(!immersive)));break;
                     case "copy": ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("BodyScan resultado local",j.getString("text")));send(id,true,new JSONObject());break;
                     default:send(id,false,"Ação não permitida.");
                 }
