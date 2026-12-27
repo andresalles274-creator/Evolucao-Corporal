@@ -95,11 +95,50 @@ function reportBody(row,student,simple){
  for(const [name,k] of segments){const tr=el('tr');tr.append(el('td',name),el('td',format(row.metrics[k+'_kg']?.value,'kg')),el('td',format(row.metrics[k+'_fat_kg']?.value,'kg')));table.append(tr)}
  content.append(table,el('p',note,'bs-note'));return content;
 }
+// Minimal offline PDF writer; all report numbers come from the stored assessment.
+export function reportPdf(row,student,simple=false){
+ const pageW=595,pageH=842,ops=[];
+ const winAnsi=s=>Array.from(String(s)).map(c=>{const n=c.codePointAt(0);return n<=255?c:c==='—'?'–':c==='·'?'·':'?'}).join('').replaceAll('–','-');
+ const esc=s=>winAnsi(s).replace(/([\\()])/g,'\\$1').replace(/[\r\n]/g,' ');
+ const txt=(x,y,value,size=10,bold=false,color='0.10 0.20 0.27')=>ops.push('BT /'+(bold?'F2':'F1')+' '+size+' Tf '+color+' rg 1 0 0 1 '+x+' '+(pageH-y)+' Tm ('+esc(value)+') Tj ET');
+ const box=(x,y,w,h,color)=>ops.push(color+' rg '+x+' '+(pageH-y-h)+' '+w+' '+h+' re f');
+ box(0,0,pageW,104,'0.06 0.13 0.19');
+ txt(34,28,'EVOLUÇÃO CORPORAL  |  BODYSCAN 360',12,true,'0.90 0.76 0.45');
+ txt(34,53,simple?'Resumo da avaliação':'Relatório de composição corporal',20,true,'1 1 1');
+ txt(34,75,String(student.full_name||'Aluno').slice(0,65)+'  |  '+date(row.measured_at),10,false,'0.90 0.94 0.96');
+ txt(34,91,row.profile.age+' anos  ·  '+row.profile.height+' cm  ·  '+(row.profile.sex==='female'?'Feminino':'Masculino')+'  ·  '+(row.profile.mode==='athlete'?'Atleta':'Normal'),10,false,'0.90 0.94 0.96');
+ txt(34,127,'COMPOSIÇÃO CORPORAL',12,true);
+ const columns=simple?2:2, gap=12, width=(pageW-68-gap)/columns,height=simple?34:52;
+ fields.forEach(([k,label,unit],i)=>{
+  const x=34+(i%columns)*(width+gap),y=140+Math.floor(i/columns)*(height+5);
+  box(x,y,width,height,'0.94 0.97 0.98');txt(x+10,y+15,label,10,true);
+  txt(x+10,y+(simple?28:33),format(row.metrics[k]?.value,unit),simple?11:15,true,'0.09 0.37 0.46');
+  if(!simple)txt(x+10,y+46,row.metrics[k]?.source||'Não disponível',8);
+ });
+ let y=140+Math.ceil(fields.length/columns)*(height+5)+15;
+ txt(34,y,'ANÁLISE SEGMENTAR',12,true);y+=12;
+ box(34,y,pageW-68,22,'0.10 0.26 0.34');txt(43,y+15,'Região',10,true,'1 1 1');txt(290,y+15,'Músculo',10,true,'1 1 1');txt(420,y+15,'Gordura',10,true,'1 1 1');y+=22;
+ for(const [name,k] of segments){box(34,y,pageW-68,23,'0.94 0.97 0.98');txt(43,y+15,name,10);txt(290,y+15,format(row.metrics[k+'_kg']?.value,'kg'),10,true);txt(420,y+15,format(row.metrics[k+'_fat_kg']?.value,'kg'),10,true);y+=25;}
+ y+=12;txt(34,y,'Estimativas de composição corporal em validação com RelaxFit. Não constituem diagnóstico.',9);txt(34,y+13,'Campos sem dados permanecem vazios. Relatório destinado à pessoa avaliada.',9);
+ const stream=ops.join('\n')+'\n',objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream'];
+ let pdf='%PDF-1.4\n',offsets=[0];objects.forEach((o,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+ const start=pdf.length;pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n';for(const o of offsets.slice(1))pdf+=String(o).padStart(10,'0')+' 00000 n \n';pdf+='trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n';
+ return Uint8Array.from(pdf,c=>c.charCodeAt(0));
+}
+function downloadPdf(row,student,simple){
+ const file=new File([reportPdf(row,student,simple)],simple?'BodyScan360-Resumo.pdf':'BodyScan360-Relatorio.pdf',{type:'application/pdf'});
+ const url=URL.createObjectURL(file),a=el('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function sharePdf(row,student,simple){
+ const file=new File([reportPdf(row,student,simple)],simple?'BodyScan360-Resumo.pdf':'BodyScan360-Relatorio.pdf',{type:'application/pdf'});
+ try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Relatório BodyScan 360'});return}}catch(err){if(err.name==='AbortError')return}
+ downloadPdf(row,student,simple);
+}
 function openReport(row,student){
  const dlg=el('dialog',null,'bs-report-dialog'),controls=el('div',null,'bs-controls'),paper=el('div');
  let simple=false;const update=()=>{paper.replaceChildren(reportBody(row,student,simple));standard.setAttribute('aria-pressed',String(!simple));summary.setAttribute('aria-pressed',String(simple))};
  const standard=button('Layout padrão',()=>{simple=false;update()}),summary=button('Layout simples',()=>{simple=true;update()});
- controls.append(standard,summary,button('Imprimir / salvar PDF',()=>window.print(),'btn btn-primary'),button('Fechar',()=>dlg.close()));
+ controls.append(standard,summary,button('Baixar PDF',()=>downloadPdf(row,student,simple),'btn btn-primary'),button('Compartilhar',()=>void sharePdf(row,student,simple)),button('Imprimir',()=>window.print()),button('Fechar',()=>dlg.close()));
  dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.append(controls,paper);document.body.append(dlg);update();dlg.showModal();
 }
 export async function mountBodyScanRecords(host,{db,student,coachId,active,reference,notify}){
