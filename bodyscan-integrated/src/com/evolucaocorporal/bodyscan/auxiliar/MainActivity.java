@@ -16,6 +16,36 @@ import org.json.*;
 
 public final class MainActivity extends Activity {
     private static final String HOST="bodyscan.local";
+    private static final String RETURN_URL="https://andresalles274-creator.github.io/Evolucao-Corporal/#ec_bodyscan=";
+    private JSONObject integrationPair;
+    private static final int BASE64_FLAGS=android.util.Base64.URL_SAFE|android.util.Base64.NO_WRAP|android.util.Base64.NO_PADDING;
+    private static String base64(byte[] bytes){return android.util.Base64.encodeToString(bytes,BASE64_FLAGS);}
+    private void readIntegrationPair(){
+        try{
+            Intent intent=getIntent();Uri u=intent.getData();String encoded=intent.getStringExtra("ec_pair");
+            if(u==null||!"ecbodyscan".equals(u.getScheme())||!"scan".equals(u.getHost())||encoded==null||encoded.length()>4096)return;
+            JSONObject p=new JSONObject(new String(android.util.Base64.decode(encoded,BASE64_FLAGS),java.nio.charset.StandardCharsets.UTF_8));
+            if(!p.getString("id").matches("[0-9a-fA-F-]{36}")||android.util.Base64.decode(p.getString("key"),BASE64_FLAGS).length!=32||p.getLong("expires")<=System.currentTimeMillis()||p.getLong("expires")>System.currentTimeMillis()+3700000L)return;
+            integrationPair=p;
+        }catch(Exception ignored){integrationPair=null;}
+    }
+    private JSONObject integrationContext()throws Exception{
+        if(integrationPair==null||integrationPair.getLong("expires")<=System.currentTimeMillis())return new JSONObject().put("active",false);
+        return new JSONObject().put("active",true).put("profile",integrationPair.getJSONObject("profile")).put("name",integrationPair.getString("name")).put("reference",integrationPair.getDouble("reference"));
+    }
+    private void returnIntegration(JSONObject payload)throws Exception{
+        if(!integrationContext().getBoolean("active"))throw new IllegalStateException("Avaliação expirada");
+        String data=payload.toString();if(data.length()>20000)throw new IllegalArgumentException("Resultado inválido");
+        String id=integrationPair.getString("id");
+        byte[] key=android.util.Base64.decode(integrationPair.getString("key"),BASE64_FLAGS);
+        byte[] iv=new byte[12];new java.security.SecureRandom().nextBytes(iv);
+        javax.crypto.Cipher cipher=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE,new javax.crypto.spec.SecretKeySpec(key,"AES"),new javax.crypto.spec.GCMParameterSpec(128,iv));
+        cipher.updateAAD(id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String url=RETURN_URL+id+"."+base64(iv)+"."+base64(cipher.doFinal(data.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        Intent out=new Intent(Intent.ACTION_VIEW,Uri.parse(url));out.addCategory(Intent.CATEGORY_BROWSABLE);out.setPackage("com.android.chrome");
+        startActivity(out);
+    }
     private static final UUID SERVICE=uuid("ffb0"),WRITE=uuid("ffb1"),LIVE=uuid("ffb2"),RESULT=uuid("ffb3"),CCCD=uuid("2902");
     private static UUID uuid(String s){return UUID.fromString("0000"+s+"-0000-1000-8000-00805f9b34fb");}
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -43,6 +73,7 @@ public final class MainActivity extends Activity {
     private void unbindEngine(){if(engineBound){try{unbindService(engineConn);}catch(Exception ignored){}engineBound=false;}engine=null;calcInput="";}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        readIntegrationPair();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // The window draws edge-to-edge on modern Android. Apply actual system-bar
         // insets to a parent layout rather than WebView padding (ignored by HTML).
@@ -104,6 +135,8 @@ public final class MainActivity extends Activity {
             try{
                 JSONObject j=new JSONObject(params);
                 switch(action){
+                    case "integrationContext":send(id,true,integrationContext());break;
+                    case "returnIntegration":returnIntegration(j);send(id,true,new JSONObject());break;
                     case "scan": startScan(id);break;
                     case "connect": connect(id);break;
                     case "subscribe": subscribe(id,UUID.fromString(j.getString("uuid")));break;
