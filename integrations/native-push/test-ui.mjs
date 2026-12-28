@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {nativePhonePush} from './ui.mjs';
+globalThis.window={};
+assert.equal(nativePhonePush(),null);
+let received;
+window.ECNativePush={postMessage(s){received=JSON.parse(s);}};
+const native=nativePhonePush();
+const response=native('status','test-user');
+assert.equal(received.action,'status');
+assert.equal(received.user,'test-user');
+window.ECNativePush.onmessage({data:'malformed'});
+window.ECNativePush.onmessage({data:JSON.stringify({id:received.id,status:'ready',token:'fake-token'})});
+assert.equal((await response).status,'ready');
+console.log('Native web-message bridge: passed');
