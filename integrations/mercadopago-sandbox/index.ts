@@ -65,6 +65,19 @@ Deno.serve(async (req)=>{
  if(req.method!=="POST")return json({},405,cors);
  try {
   const url=new URL(req.url);
+  if(url.searchParams.get("reconcile")==="1"){
+   const token=req.headers.get("x-mp-reconcile")||"";
+   if(!/^[a-f0-9]{64}$/.test(token))return json({},401);
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,"0")).join("");
+   const credentials=await db("mp_sandbox_reconcile_control?select=id&id=eq.true&token_hash=eq."+hash);
+   if(credentials.length!==1)return json({},401);
+   await checkSeller();
+   const active=await db(subscriptions+"?select=provider_id&status=neq.cancelled&provider_id=not.is.null&limit=2");
+   if(active.length>1)throw Error("Homologação isolada");
+   for(const row of active){if(validId(row.provider_id))await reconcile(row.provider_id);}
+   await db("mp_sandbox_reconcile_control?id=eq.true","PATCH",{last_success:new Date().toISOString()});
+   return json({ok:true,environment:"test",reconciled:active.length});
+  }
   if(url.searchParams.has("data.id")){
    if(!await signatureValid(req,env("MP_TEST_WEBHOOK_SECRET")))return json({},401);
    const event=await req.json(),id=url.searchParams.get("data.id");
