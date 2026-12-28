@@ -1,8 +1,8 @@
 // Componente de homologação. Montar apenas na cópia de teste da aplicação.
-export async function mountMercadoPagoSandbox(host, supabase) {
+export async function mountMercadoPagoSandbox(host, supabase, targetStudent=null) {
  if(!host)return;
  const invoke=async(action,extra={})=>{
-   const {data,error}=await supabase.functions.invoke("mercadopago-sandbox",{body:{action,...extra}});
+   const {data,error}=await supabase.functions.invoke("mercadopago-sandbox",{body:{action,targetStudent,...extra}});
    if(error||!data||data.error)throw new Error("Não foi possível concluir a operação de teste.");
    return data;
  };
@@ -28,7 +28,8 @@ export async function mountMercadoPagoSandbox(host, supabase) {
    if(s.canManage&&["pending","authorized","paused"].includes(s.subscription)){
      body.append(btn("Cancelar assinatura de teste",async()=>{if(confirm("Cancelar as próximas cobranças de teste?")){await invoke("cancel",{confirm:true});await render();}}));
    }
-   const list=document.createElement("ul");for(const p of s.history||[]){const li=document.createElement("li");li.textContent=p.due_date+" • "+p.provider_status+" • "+(p.status==="paid"?"Pago":"Não pago");list.append(li);}body.append(list,btn("Atualizar situação",render));
+   const list=document.createElement("ul");for(const p of s.history||[]){const li=document.createElement("li");li.textContent=p.due_date+" • "+p.provider_status+" • "+(p.status==="paid"?"Pago":"Não pago");list.append(li);}body.append(list,btn("Atualizar situação",async()=>{await invoke("refresh");await render();}));
  }
  try{await render();}catch(e){message.textContent=e.message;}
 }
+
