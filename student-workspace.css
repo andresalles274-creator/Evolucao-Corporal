@@ -1,4 +1,4 @@
-html body .app .workspace-navigation{display:grid!important;grid-template-columns:1.3fr 1.3fr 1fr 1.1fr 1fr;gap:7px!important;width:min(100%,1140px);max-width:100%;margin:0 auto!important;padding:10px 16px!important;background:#101010!important;border-bottom:1px solid #c9942b45;box-sizing:border-box;align-items:stretch;}
+html body .app .workspace-navigation{display:grid!important;grid-template-columns:1.25fr 1.25fr 1fr 1.2fr;gap:7px!important;width:min(100%,1140px);max-width:100%;margin:0 auto!important;padding:10px 16px!important;background:#101010!important;border-bottom:1px solid #c9942b45;box-sizing:border-box;align-items:stretch;}
 html body .app .workspace-navigation .workspace-tab{appearance:none;display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-width:0!important;min-height:53px!important;white-space:normal!important;padding:10px 9px!important;line-height:1.22!important;font-size:13px!important;font-weight:750!important;text-align:center!important;border:1px solid #55472d!important;border-radius:12px!important;color:#f5eee0!important;background:linear-gradient(150deg,#282522,#171717)!important;box-shadow:none!important;cursor:pointer;overflow-wrap:anywhere;}
 html body .app .workspace-navigation .workspace-primary{border-color:#db9e26!important;background:linear-gradient(140deg,#342a18,#1e1b16)!important;color:#ffce66!important;font-size:15px!important;}
 html body .app .workspace-navigation .workspace-tab[aria-current="page"]{background:linear-gradient(135deg,#ffda60,#ffb100)!important;color:#211707!important;border-color:#ffe095!important;box-shadow:0 2px 12px #e7ac2025!important;}
@@ -20,10 +20,67 @@ html body .app .cp-plan-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:
 html body .app .cp-plan-actions button{min-height:44px;flex:1 0 auto}
 html body .app .cp-plan-actions button:is([data-cp-plan="training"],[data-cp-plan="food"]){border-color:#c99836!important;color:#ffcf66!important}
 @media(max-width:600px){
-html body .app .workspace-navigation{grid-template-columns:repeat(6,minmax(0,1fr));padding:9px 12px!important;gap:7px!important;}
-html body .app .workspace-navigation .workspace-primary{grid-column:span 3;min-height:50px!important;}
-html body .app .workspace-navigation .workspace-tab:not(.workspace-primary){grid-column:span 2;min-height:42px!important;font-size:12px!important;padding:8px 4px!important;gap:5px!important}
+html body .app .workspace-navigation{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px 12px!important;gap:7px!important;}
+html body .app .workspace-navigation .workspace-primary{min-height:50px!important;}
+html body .app .workspace-navigation .workspace-tab:not(.workspace-primary){min-height:42px!important;font-size:12px!important;padding:8px 4px!important;gap:5px!important}
 html body .app .workspace-navigation .workspace-tab:not(.workspace-primary) .workspace-icon{font-size:16px}
 html body .app .workspace-links{grid-template-columns:minmax(0,1fr);gap:9px}
 html body .app .workspace-summary>div strong{font-size:14px;}
 }
+
+/* Shared identity: exactly the existing coach gym photograph and brand assets.
+   Keep photograph, tint and logo independent layers. */
+html body .app #content .premium-brand.workspace-brand{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ background:#0d0b0d url("./coach-gym-neon.svg") center/cover no-repeat!important;
+ border:0!important;border-radius:0!important;margin:0 0 14px!important;display:grid!important;place-items:center!important;
+ min-height:clamp(210px,48vw,390px)!important;width:100%;box-sizing:border-box;
+}
+html body .app #content .premium-brand.workspace-brand::before{
+ content:""!important;position:absolute!important;display:block!important;inset:0!important;z-index:0!important;pointer-events:none!important;
+ background:url("https://myfitnesstrainer.in/assets/hero-functional-Cb5Kcdiz.jpg") center/cover no-repeat!important;
+ filter:hue-rotate(-65deg) saturate(.85) brightness(.78)!important;transform:scale(1.01);
+}
+html body .app #content .premium-brand.workspace-brand::after{
+ content:""!important;position:absolute!important;display:block!important;inset:0!important;z-index:1!important;height:auto!important;pointer-events:none!important;
+ background:linear-gradient(180deg,rgba(6,4,6,.16) 0%,rgba(12,3,6,.25) 42%,rgba(0,0,0,.73) 100%)!important;
+}
+html body .app #content .workspace-brand .premium-brand-content{
+ position:relative!important;z-index:2!important;box-sizing:border-box!important;background:transparent!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;
+ min-height:clamp(210px,48vw,390px)!important;width:100%;padding:16px 12px!important;gap:4px!important;
+}
+html body .app #content .workspace-brand :is(.poster-a-mark,.student-a-mark){
+ display:grid!important;place-items:center!important;width:clamp(64px,14vw,110px)!important;height:clamp(64px,14vw,110px)!important;margin:0 0 8px!important;border:0!important;box-shadow:none!important;
+}
+html body .app #content .workspace-brand :is(.poster-a-mark,.student-a-mark) img{
+ width:100%!important;height:100%!important;object-fit:contain!important;display:block!important;filter:grayscale(1) sepia(1) saturate(6) hue-rotate(350deg)!important;
+}
+html body .app #content .workspace-brand h1{font-family:Arial Black,Arial,sans-serif!important;font-weight:950!important;font-style:italic!important;text-transform:uppercase!important;font-size:clamp(30px,9vw,58px)!important;line-height:1!important;margin:0!important;text-align:center!important;text-shadow:0 3px #754600,0 6px 10px #000!important;}
+html body .app #content .workspace-brand h1 span{display:block!important;color:#ffbd16!important;}
+html body .app #content .workspace-brand h1 small{display:block!important;color:#eee!important;font-size:.48em!important;letter-spacing:.25em!important;margin-top:7px!important;}
+html body .app #content .workspace-brand .names{font-family:Georgia,serif!important;font-weight:700!important;color:#fff!important;font-size:clamp(13px,3.5vw,21px)!important;margin:12px 0 0!important;}
+html body .app #content .workspace-brand .tagline{color:#ffd96b!important;font-size:clamp(9px,2.2vw,12px)!important;font-weight:700!important;letter-spacing:.22em!important;margin:5px 0 0!important;}
+html body .app #content .workspace-profile{
+ background:repeating-linear-gradient(115deg,#ffffff04 0 1px,transparent 1px 4px),radial-gradient(ellipse at 30% 25%,#50483f,#292622 78%)!important;
+ border:1px solid #716753!important;border-top:3px solid #ffb300!important;border-right:3px solid #ffb300!important;border-radius:5px 23px 13px 13px!important;
+ min-width:0!important;padding:15px!important;
+}
+html body .app #content .workspace-profile-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+html body .app #content .workspace-profile-head>div:last-child{min-width:0;overflow-wrap:anywhere}
+html body .app #content .workspace-profile-head h2{font-size:clamp(20px,4.5vw,27px)!important;line-height:1.2!important;margin:4px 0!important;color:white!important;}
+html body .app #content .workspace-profile-head .student-avatar-xl{flex:0 0 auto;width:58px!important;height:58px!important;font-size:21px!important;}
+html body .app #content .workspace-profile-grid,html body .app #content .workspace-plan-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+html body .app #content .workspace-plan-summary{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px;}
+html body .app #content :is(.workspace-profile-grid,.workspace-plan-summary)>div{min-width:0;padding:10px 8px;border:1px solid #90744766;border-radius:9px;background:#171616;overflow-wrap:anywhere;}
+html body .app #content :is(.workspace-profile-grid,.workspace-plan-summary)>div span{display:block;font-size:11px;color:#d0c6b5!important;margin-bottom:4px;}
+html body .app #content :is(.workspace-profile-grid,.workspace-plan-summary)>div strong{display:block;font-size:14px;color:#ffcf66!important;line-height:1.28;}
+html body .app #content .workspace-evaluation-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px;}
+html body .app #content .workspace-evaluation-links .workspace-link{min-height:66px;grid-template-columns:24px minmax(0,1fr) 10px;gap:6px;padding:10px!important;}
+html body .app #content .workspace-evaluation-links .workspace-link strong{font-size:14px;}
+html body .app #content .workspace-evaluation-links .workspace-link small{font-size:11px;}
+html body .app #content .workspace-bodyscan{scroll-margin-top:14px;min-width:0;box-sizing:border-box;}
+html body .app #content :is(.workspace-manual-history,.workspace-recent)>summary{font-weight:700;color:#ffcf66!important;cursor:pointer;}
+@media(max-width:360px){html body .app #content .workspace-evaluation-links .workspace-link{grid-template-columns:18px minmax(0,1fr);padding:9px!important;}html body .app #content .workspace-evaluation-links .workspace-chevron{display:none;}html body .app #content .workspace-evaluation-links .workspace-link strong{font-size:13px;}html body .app #content .workspace-profile-head .student-avatar-xl{width:46px!important;height:46px!important;}}
+
+html body .app.student-app .bottomnav{grid-template-columns:repeat(4,minmax(0,1fr))!important;}
