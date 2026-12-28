@@ -19,6 +19,7 @@ import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 const APP_VERSION="10.25.10";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const mpSandboxUI=globalThis.EC_MP_SANDBOX===true && SUPABASE_URL!=="https://gfwdfskjoiyfrbqntkou.supabase.co" && location.hostname!=="andresalles274-creator.github.io";
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
 let devicePollBusy=false,accessStatusUnknown=false,studentSessionPaused=false;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -1601,6 +1602,7 @@ function studentPanel(){
 }
 function studentMore(){
  return `${pageBack()}<div class="section-head"><h1>Dados e acesso</h1></div>
+ ${mpSandboxUI?'<section id="mp-sandbox-host" class="card"></section>':""}
  <section class="workspace-links" aria-label="Outros recursos">
  ${workspaceLink("checkin","✓","Check-in diário","Acompanhamento de hoje")}
  ${workspaceLink("extras","✦","Exercícios extras","Demonstrações adicionais")}
@@ -1613,6 +1615,7 @@ function studentSettings(){
  if(!selectedStudentId)return `${pageBack()}<div class="card">Selecione um aluno no painel.</div>`;
  return `${pageBack()}${coachStudentBanner()}<div class="section-head"><h1>Dados e acesso</h1></div>
  ${coachStudentPlanCard(selectedStudentId)}
+ ${mpSandboxUI?`<section id="mp-sandbox-host" class="card" data-student="${esc(selectedStudentId)}"></section>`:""}
  <section class="workspace-links" aria-label="Registros complementares">
  ${workspaceLink("workouts","↗","Registro de atividades","Histórico e novos registros")}
  ${workspaceLink("hormones","⌁","Registros de acompanhamento","Uso hormonal conforme prescrição")}
@@ -2178,6 +2181,7 @@ function bindRoute(){
  closeExerciseMediaMenu();
  exerciseMediaHold.mount(document);
  mealImageEditor.mount(document);
+ if(mpSandboxUI){const mpHost=$("#mp-sandbox-host");if(mpHost)import("./integrations/mercadopago-sandbox/ui.mjs").then(({mountMercadoPagoSandbox})=>{if(mpHost.isConnected)mountMercadoPagoSandbox(mpHost,supabase,mpHost.dataset.student||null);}).catch(()=>{if(mpHost.isConnected)mpHost.textContent="Homologação de pagamento indisponível.";});}
  if(isCoach)bindPaymentSwitches();
  if(isCoach){loadDeviceRequests();const refresh=$("#device-requests-refresh");if(refresh)refresh.onclick=loadDeviceRequests;}
  $$("[data-go]").forEach(b=>b.onclick=()=>{route=b.dataset.go;render()});
