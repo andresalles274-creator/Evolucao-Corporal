@@ -16,8 +16,9 @@ import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-import {createNotifications} from "./integrations/notifications/ui.mjs?v=1";
-const APP_VERSION="10.25.12";
+import {createNotifications} from "./integrations/notifications/ui.mjs?v=2";
+import {createPhonePush} from "./integrations/push/ui.mjs?v=1";
+const APP_VERSION="10.25.13";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -63,6 +64,7 @@ async function refreshRecurringSummary(updateDOM=false){
 }
 setInterval(()=>{if(!document.hidden)refreshRecurringSummary(true);},60000);
 let loadErrors={};
+const phonePush=createPhonePush({db:supabase,account:()=>user&&!accountInactive&&!accessStatusUnknown&&!studentSessionPaused?{id:user.id,coach:isCoach}:null,notify:toast});
 const notices=createNotifications({db:supabase,account:()=>user&&!accountInactive&&!accessStatusUnknown&&!studentSessionPaused?{id:user.id,coach:isCoach}:null,students:()=>data.students.filter(s=>!suspendedStudentIds.has(s.user_id)&&s.is_active!==false),notify:toast});
 let data={measurements:[],meals:[],workouts:[],hormone_logs:[],students:[],skinfolds:[],progress_photos:[],
   exercise_library:[],training_plans:[],training_days:[],training_day_exercises:[],training_sessions:[],training_set_logs:[],training_checkins:[],diet_plans:[],diet_plan_meals:[]};
@@ -1186,6 +1188,7 @@ async function resumeStudentApp(){
 async function forgetStudentDevice(){
  if(!user||isCoach)return;
  if(!confirm("Desconectar esta conta deste aparelho?\n\nNa próxima entrada será necessária uma nova liberação do Coach. Para apenas sair e voltar depois, cancele esta opção e feche o aplicativo."))return;
+ await phonePush.disable(true);
  const result=await supabase.auth.signOut({scope:"local"});
  if(result.error)return toast("Não foi possível desconectar. Tente novamente.",true);
  deviceAccess.clear();
@@ -1194,7 +1197,7 @@ function studentExitView(){
  return `<section class="auth"><div class="authbox"><img src="./coach-a-neon.svg" class="auth-logo" alt="Evolução Corporal"><h1>Até breve, ${esc((profile?.full_name||"aluno").split(" ")[0])}!</h1><p class="sub">Pode fechar o aplicativo. Seu acesso continua salvo neste aparelho e você poderá voltar sem informar código novamente.</p><p class="small">A permissão de acesso continua sendo controlada pelo seu Coach.</p><button type="button" class="btn btn-primary btn-full" id="resumeStudentApp">Entrar no aplicativo</button><details style="margin-top:20px"><summary>Trocar de conta ou desconectar</summary><p class="small">Use apenas se quiser remover a conta deste aparelho. Será necessária uma nova liberação para entrar.</p><button type="button" class="btn btn-ghost btn-full" id="forgetStudentDevice">Desconectar este aparelho</button></details></div></section>`;
 }
 function render(){
- notices.sync();
+ notices.sync();phonePush.sync();
  if(user&&isCoach&&route==="mediaLibrary"&&document.querySelector("#content [data-import-panel] [data-zip]"))return;
  appNavigation.sync();
  if(route!=="extras")document.querySelectorAll("#featured-exercise video").forEach(v=>v.pause());
@@ -1224,7 +1227,7 @@ function render(){
   };
   return;
  }
- root.innerHTML=shell();bindShell();drawRoute();resetNavigationScroll();dashboardTransition="";notices.sync();
+ root.innerHTML=shell();bindShell();drawRoute();resetNavigationScroll();dashboardTransition="";notices.sync();phonePush.sync();
 }
 
 const CANONICAL_APP_URL="https://andresalles274-creator.github.io/Evolucao-Corporal/";
@@ -1359,6 +1362,7 @@ function shell(){
    <p>Você pode continuar usando seus treinos e sua dieta normalmente.</p>
   </section>`:""}
  ${!isCoach&&protocolNoticeEnabled?`<section role="alert" style="margin:12px;padding:24px 16px;border:2px solid #ffc400;border-radius:12px;background:#181818;color:#ffc400;text-align:center"><strong style="display:block;font-size:clamp(22px,6vw,32px);line-height:1.25">ENTRAR EM CONTATO COM O COACH</strong></section>`:""}
+ ${!isCoach?'<section data-phone-push-banner class="ec-phone-push-banner"><button type="button" class="btn btn-primary btn-full" data-phone-push>🔔 Ativar notificações do celular</button><small>Receba mensagens e avisos de vencimento mesmo com o app fechado.</small></section>':""}
  ${workspace?"":dashboardTabs(route)}
  <main id="content" data-view="${esc(route)}"${["home","extras"].includes(route)?' data-dashboard-page="'+route+'"':""}${dashboard?' role="tabpanel" aria-labelledby="dashboard-tab-'+route+'"':""} class="${dashboardTransition}"></main>
  <nav class="bottomnav">${isCoach?nav("home","⌂","Visão geral")+nav("measures","▥","Medidas")+nav("food","◉","Alimentação")+nav("training","✦","Meu treino")+nav("hormones","⌁","Uso hormonal")+nav("coach","♟","Alunos"):nav("home","⌂","Painel")+nav("training","✦","Meu treino")+nav("food","◉","Minha dieta")+nav("more","≡","Dados e acesso")}</nav></div>`;
@@ -1622,6 +1626,7 @@ function studentMore(){
  return `${pageBack()}<div class="section-head"><h1>Dados e acesso</h1></div>
  ${mpLive?'<section id="mp-recurring-host" class="card"></section>':""}
  <button type="button" class="btn btn-ghost btn-full" data-ec-notice="inbox">Meus avisos</button>
+ <section class="card"><h2>Notificações do celular</h2><button type="button" class="btn btn-ghost btn-full" data-phone-push>Ativar notificações</button><button type="button" class="btn btn-ghost btn-full" data-phone-push-off hidden>Desativar neste aparelho</button></section>
  <section class="workspace-links" aria-label="Outros recursos">
  ${workspaceLink("checkin","✓","Check-in diário","Acompanhamento de hoje")}
  ${workspaceLink("extras","✦","Exercícios extras","Demonstrações adicionais")}
