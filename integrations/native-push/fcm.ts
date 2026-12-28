@@ -44,3 +44,14 @@ export async function dispatchNative(rpc:Rpc,config:string|undefined){
  }
  return {configured:true,claimed:rows.length,sent,failed};
 }
+
+// Validate the OAuth credential and send permission without delivering any message.
+export async function validateNativeCredential(config:string){
+ const bearer=await access(JSON.parse(config));
+ const response=await fetch('https://fcm.googleapis.com/v1/projects/'+project+'/messages:send',{
+  method:'POST',headers:{authorization:'Bearer '+bearer,'content-type':'application/json'},
+  body:JSON.stringify({validate_only:true,message:{topic:'ec-staging-validation',data:{test:'validation-only'}}}),
+  signal:AbortSignal.timeout(10000)});
+ await response.body?.cancel();
+ return {ok:response.ok,status:response.status};
+}
