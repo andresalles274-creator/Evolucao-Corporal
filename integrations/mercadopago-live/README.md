@@ -1,0 +1,10 @@
+# Recorrência mensal — Evolução Corporal
+- O coach confirma o preço e disponibiliza uma oferta individual em Dados e acesso. Sem oferta, nenhum aluno é inscrito automaticamente.
+- Adesão inicial no dia do vencimento (1 a 28), somente se o ciclo não estiver pago/dispensado. A assinatura é criada pendente e o aluno autoriza no checkout hospedado pelo Mercado Pago. O app não recebe dados do cartão.
+- Pix e registros manuais continuam para alunos sem assinatura. A chave do coach mostra pagamento confirmado pela API para o ciclo; registro manual do mesmo ciclo fica bloqueado durante a assinatura. Alteração de condições do plano exige cancelar a recorrência.
+- Cancelamento está disponível no painel e não estorna pagamentos anteriores. A assinatura autorizada não significa que a mensalidade esteja paga. Estornos, recusas e divergências não ficam como pago.
+- Planos trimestrais/semestrais não têm oferta automática nesta primeira versão, pois as condições financeiras ainda não foram estabelecidas.
+- O webhook valida HMAC e registra a notificação de forma idempotente. O reconciliador, executado a cada 5 min, consulta o provedor e verifica vendedor, pagador, moeda e valor; processa lotes e consulta assinaturas mesmo sem webhook. O intervalo não garante tempo máximo de atualização em todos os casos.
+- Falha ambígua na criação bloqueia repetição; recuperação busca somente referência exata. Caso não seja encontrada, requer conferência pelo suporte antes de qualquer nova criação.
+- Testes: seis testes sandbox; quatro testes locais de produção com API simulada; teste transacional em homologação para oferta, ciclo já pago, preço divergente, reserva exclusiva, proteção do pagamento manual e estorno; chamada real de conferência sem assinaturas retornou HTTP 200. Nenhum pagamento real foi criado. A primeira adesão real deverá ser acompanhada.
+- Segredos no Supabase: MP_LIVE_ACCESS_TOKEN, MP_LIVE_WEBHOOK_SECRET. Não copiar valores para código, navegador ou logs. O controle mp_live_control pode desativar novas adesões sem impedir cancelamentos.
