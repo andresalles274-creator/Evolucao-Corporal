@@ -1,0 +1,14 @@
+.ec-notice-trigger{font-size:18px!important;min-width:40px;padding:7px 8px!important;white-space:nowrap}
+.ec-notice-dialog{box-sizing:border-box;width:min(94vw,480px);max-height:85dvh;margin:auto;padding:0;border:1px solid #77611b;border-radius:18px;background:#171717;color:#f5f5f5;box-shadow:0 12px 55px #000a;overflow:auto}
+.ec-notice-dialog::backdrop{background:#000a}
+.ec-notice-box{padding:20px;display:flex;flex-direction:column;gap:15px}
+.ec-notice-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #4c421d;padding-bottom:10px}
+.ec-notice-heading h2{font-size:19px;margin:0;color:#ffc400}
+.ec-notice-heading button{font-size:22px;min-width:36px;padding:3px 10px}
+.ec-notice-box h3,.ec-notice-box p{margin:0}
+.ec-notice-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.ec-notice-form,.ec-notice-list,.ec-notice-item,.ec-notice-form label{display:flex;flex-direction:column;gap:10px}
+.ec-notice-item{background:#222;border:1px solid #383838;border-radius:10px;padding:12px}
+.ec-notice-item small,.ec-notice-box small{color:#bcbcbc}
+.ec-notice-form input,.ec-notice-form select,.ec-notice-form textarea{width:100%;box-sizing:border-box;background:#222!important;color:#fff!important;border:1px solid #666;border-radius:8px;padding:10px;font:inherit}
+.ec-notice-status{color:#ffc400;min-height:1em}
