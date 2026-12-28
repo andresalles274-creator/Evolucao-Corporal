@@ -83,7 +83,9 @@ export function createNotifications({db,account,students,notify}) {
   const body=el('textarea');body.rows=5;body.required=true;body.maxLength=2000;body.placeholder='Escreva a mensagem…';
   function field(label,input){const l=el('label',label);l.append(input);f.append(l);}
   field('Destinatário',select);field('Título',title);field('Mensagem',body);
-  f.append(el('small','A mensagem aparece como pop-up quando o aluno estiver conectado ao aplicativo.'));
+  const preview=el('input');preview.type='checkbox';const previewLabel=el('label','Mostrar título e trecho da mensagem na tela do celular (inclusive bloqueada).','ec-push-preview');previewLabel.prepend(preview);f.append(previewLabel);
+  f.append(el('small','Deixe desmarcado para mensagens pessoais: o aluno recebe um aviso sem o conteúdo na tela bloqueada.'));
+  f.append(el('small','O aluno recebe a notificação no celular se tiver ativado as notificações; o aviso também aparece dentro do aplicativo.'));
   const submit=el('button','Enviar aviso','btn btn-primary btn-full');submit.type='submit';f.append(submit);
   const status=el('p','','ec-notice-status');status.setAttribute('role','status');f.append(status);
   box.append(f,el('h3','Histórico de envios'));
@@ -102,9 +104,9 @@ export function createNotifications({db,account,students,notify}) {
    const t=title.value.trim(),v=body.value.trim(),recipient=select.value;
    if(!t||!v||!recipient)return;
    if(!confirm('Enviar este aviso para '+select.selectedOptions[0].textContent+'?'))return;
-   const fp=JSON.stringify([recipient,t,v]);if(fp!==fingerprint){batch=crypto.randomUUID();fingerprint=fp;}
+   const fp=JSON.stringify([recipient,t,v,preview.checked]);if(fp!==fingerprint){batch=crypto.randomUUID();fingerprint=fp;}
    submit.disabled=true;status.textContent='Enviando…';
-   try{const total=await rpc('ec_send_notice',{p_target:recipient==='all'?null:recipient,p_title:t,p_body:v,p_batch:batch});
+   try{const total=await rpc('ec_send_notice_preview',{p_target:recipient==='all'?null:recipient,p_title:t,p_body:v,p_batch:batch,p_preview:preview.checked});
     if(token!==generation||!f.isConnected)return;
     status.textContent=total?'Aviso enviado a '+total+' aluno(s).':'Nenhum aluno ativo disponível para este envio.';
     if(total){title.value='';body.value='';batch=null;fingerprint='';}reload();
