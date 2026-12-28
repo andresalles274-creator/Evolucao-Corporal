@@ -16,10 +16,10 @@ const specs=[...fields,...segments.flatMap(([name,key])=>[[key+'_kg',name+' · m
 const get=(storage,key)=>{try{return JSON.parse(storage.getItem(key)||'null')}catch{return null}};
 const clear=(storage)=>{storage.removeItem(PAIR);storage.removeItem(INBOX)};
 const validProfile=p=>p&&Number.isInteger(p.age)&&p.age>=18&&p.age<=120&&Number.isInteger(p.height)&&p.height>=100&&p.height<=250&&['male','female'].includes(p.sex)&&['normal','athlete'].includes(p.mode);
-export function createPair({coachId,student,mode,reference},storage=localStorage,now=Date.now()){
+export function createPair({coachId,student,mode,reference,measurementProfile},storage=localStorage,now=Date.now()){
  if(!uuid.test(coachId)||!uuid.test(student?.user_id))throw Error('Selecione um aluno válido.');
- const profile={age:Number(student.age),height:Number(student.height_cm),sex:student.gender,mode};
- if(!validProfile(profile))throw Error('Confira a idade (18+), altura e sexo na ficha do aluno antes da leitura.');
+ const profile=measurementProfile===undefined?{age:Number(student.age),height:Number(student.height_cm),sex:student.gender,mode}:{age:Number(measurementProfile?.age),height:Number(measurementProfile?.height),sex:measurementProfile?.sex,mode};
+ if(!validProfile(profile))throw Error('Confira a idade (18+), altura em centímetros inteiros e sexo no perfil da medição.');
  const weight=Number(reference);
  if(!Number.isFinite(weight)||weight<=0||weight>300)throw Error('Informe o peso de referência.');
  if(get(storage,INBOX))throw Error('Existe uma leitura aguardando envio. Resolva-a primeiro.');
@@ -146,13 +146,30 @@ export async function mountBodyScanRecords(host,{db,student,coachId,active,refer
  const id=student?.user_id;if(!id||!active())return;
  host.replaceChildren(el('h2','BodyScan 360'),el('p',note,'sub'));
  if(coachId){
-  const form=el('form',null,'bs-launch-form'),label=el('label','Modo da bioimpedância'),mode=el('select');
-  for(const [v,t] of [['','Selecione'],['normal','Normal'],['athlete','Atleta']]){const o=el('option',t);o.value=v;mode.append(o)}
-  mode.required=true;label.append(mode);const wt=el('label','Peso de referência (kg)'),input=el('input');input.type='number';input.min='1';input.max='300';input.step='.01';input.required=true;if(Number(reference)>0)input.value=reference;wt.append(input);
-  const embedded=isAndroidWebView(navigator.userAgent);const launch=el('button','Iniciar leitura no BodyScan 360 Integrado','btn btn-primary');launch.type='submit';launch.disabled=embedded;form.append(label,wt,launch);
+  const form=el('form',null,'bs-launch-form');
+  function numberField(name,title,min,max,step,value){
+   const label=el('label',title),input=el('input');input.type='number';input.name=name;input.min=String(min);input.max=String(max);input.step=String(step);input.required=true;
+   if(value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))&&Number(value)>=min&&Number(value)<=max)input.value=String(value);
+   label.append(input);return {label,input};
+  }
+  function selectField(name,title,options,initial){
+   const label=el('label',title),input=el('select');input.name=name;input.required=true;
+   for(const [v,t] of options){const o=el('option',t);o.value=v;input.append(o)}
+   if(options.some(([v])=>v===initial))input.value=initial;
+   label.append(input);return {label,input};
+  }
+  const age=numberField('age','Idade (anos)',18,120,1,student.age);
+  const height=numberField('height','Altura (cm)',100,250,1,student.height_cm);
+  const sex=selectField('sex','Sexo do perfil',[['','Selecione'],['female','Feminino'],['male','Masculino']],student.gender);
+  const mode=selectField('mode','Modo da bioimpedância',[['','Selecione'],['normal','Normal'],['athlete','Atleta']],'');
+  const weight=numberField('reference','Peso de referência (kg)',1,300,.01,reference);
+  const input=weight.input;
+  const embedded=isAndroidWebView(navigator.userAgent);const launch=el('button','Iniciar leitura no BodyScan 360 Integrado','btn btn-primary');launch.type='submit';launch.disabled=embedded;form.append(age.label,height.label,sex.label,mode.label,weight.label,el('p','Confira os dados da pessoa selecionada. Ajustes aqui valem só para esta avaliação e não modificam o cadastro do aluno.','bs-profile-note sub'),launch);
   form.addEventListener('submit',e=>{e.preventDefault();if(!active()||embedded||!form.reportValidity())return;try{
-    if(!confirm('Iniciar avaliação para '+(student.full_name||'este aluno')+'? Confirme que a pessoa autorizou o registro de seus dados.'))return;
-    location.href=createPair({coachId,student,mode:mode.value,reference:input.value});
+    const measurementProfile={age:age.input.value,height:height.input.value,sex:sex.input.value};
+    const modeValue=mode.input.value;
+    if(!confirm('Iniciar avaliação para '+(student.full_name||'este aluno')+'?\n'+measurementProfile.age+' anos · '+measurementProfile.height+' cm · '+(measurementProfile.sex==='female'?'Feminino':'Masculino')+' · '+(modeValue==='athlete'?'Atleta':'Normal')+' · '+input.value+' kg de referência.\nConfirme os dados e a autorização da pessoa avaliada.'))return;
+    location.href=createPair({coachId,student,mode:modeValue,reference:input.value,measurementProfile});
   }catch(err){notify(err.message,true)}});
   host.append(form,el('p',embedded?'Este navegador interno não inicia o aplicativo integrado com segurança. Abra o Evolução Corporal no Google Chrome do tablet e escolha o aluno novamente.':'Use o Chrome do tablet com o BodyScan 360 Integrado 0.7 instalado. O retorno precisa ocorrer no mesmo navegador que iniciou a leitura.','sub'));
  }
