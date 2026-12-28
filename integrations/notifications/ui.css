@@ -12,3 +12,9 @@
 .ec-notice-item small,.ec-notice-box small{color:#bcbcbc}
 .ec-notice-form input,.ec-notice-form select,.ec-notice-form textarea{width:100%;box-sizing:border-box;background:#222!important;color:#fff!important;border:1px solid #666;border-radius:8px;padding:10px;font:inherit}
 .ec-notice-status{color:#ffc400;min-height:1em}
+
+.ec-phone-push-banner{padding:10px 14px;display:flex;flex-direction:column;gap:6px;text-align:center;background:#19170e;border-bottom:1px solid #5e511f}
+.ec-phone-push-banner small{color:#d7d7d7}
+[data-phone-push-banner][hidden],[data-phone-push-off][hidden],[data-phone-push][hidden]{display:none!important}
+.ec-notice-form .ec-push-preview{flex-direction:row;align-items:center;line-height:1.4}
+.ec-notice-form .ec-push-preview input{width:20px;height:20px;flex:none}
