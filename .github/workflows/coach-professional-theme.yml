@@ -1,7 +1,7 @@
 name: Professional coach theme regression
 on:
   push:
-    branches: [feature/coach-professional-theme, feature/bodyscan-presential-routing]
+    branches: [feature/coach-professional-theme, feature/bodyscan-presential-routing, feature/bodyscan-measurement-profile]
   workflow_dispatch:
 permissions:
   contents: read

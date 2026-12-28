@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="./payment-notice.css?v=1.0.0">
 <link rel="stylesheet" href="./theme-black-red.css?v=1.2.4">
 <link rel="stylesheet" href="./adipometry.css?v=1.0.0">
-<link rel="stylesheet" href="./bodyscan-records.css?v=1.0.0">
+<link rel="stylesheet" href="./bodyscan-records.css?v=1.0.1">
 <link rel="stylesheet" href="./clinical-panel.css?v=1.1.0">
 <link rel="stylesheet" href="./presential-intake.css?v=1.0.4">
 <link rel="stylesheet" href="./media-library.css?v=1.0.0">
@@ -65,8 +65,23 @@ if(!mode){
     assert(!root.querySelector('#pi-bodyscan .bs-launch-form'),'no read without selected student');
     picker.value=profiles[0].user_id;picker.dispatchEvent(new Event('change'));
     assert(root.querySelector('#pi-bodyscan .bs-launch-form button').textContent.includes('Integrado'),'new native launcher shown');
-    assert(root.querySelector('#pi-bodyscan .bs-launch-form select').value==='','explicit measurement mode required');
-    assert(root.querySelector('#pi-bodyscan .bs-launch-form input').required,'reference required');
+    const scanForm=root.querySelector('#pi-bodyscan .bs-launch-form');
+    assert(scanForm.elements.mode.value==='','explicit measurement mode required');
+    assert(scanForm.elements.reference.required,'reference required');
+    assert(scanForm.elements.age.required&&scanForm.elements.age.value==='35','age editable and prefilled');
+    assert(scanForm.elements.height.required&&scanForm.elements.height.value==='175','height editable and prefilled');
+    assert(scanForm.elements.sex.required&&scanForm.elements.sex.value==='female','sex editable and prefilled');
+    scanForm.elements.age.value='39';scanForm.elements.height.value='160';scanForm.elements.mode.value='athlete';scanForm.elements.reference.value='63.2';
+    assert(scanForm.checkValidity(),'all required fields can be entered in BodyScan without editing the intake form');
+    assert(profiles[0].age===35&&profiles[0].height_cm===175,'editing measurement does not modify cadastro');
+    scanForm.elements.age.value='17';assert(!scanForm.checkValidity(),'underage blocked');scanForm.elements.age.value='39';
+    const originalProfile={...profiles[0]};Object.assign(profiles[0],{age:null,height_cm:null,gender:null});
+    picker.value='';picker.dispatchEvent(new Event('change'));picker.value=profiles[0].user_id;picker.dispatchEvent(new Event('change'));
+    const blankForm=root.querySelector('#pi-bodyscan .bs-launch-form');
+    assert(blankForm.elements.age.value===''&&blankForm.elements.height.value===''&&blankForm.elements.sex.value==='','missing profile values remain blank');
+    blankForm.elements.age.value='39';blankForm.elements.height.value='160';blankForm.elements.sex.value='female';blankForm.elements.mode.value='athlete';blankForm.elements.reference.value='63.2';
+    assert(blankForm.checkValidity(),'missing registration data can be filled for measurement');
+    Object.assign(profiles[0],originalProfile);
     picker.value='';picker.dispatchEvent(new Event('change'));
     assert(!root.querySelector('#pi-bodyscan .bs-launch-form'),'cleared selection removes launcher');
     const link=root.querySelector('[name=__student]');link.value=profiles[0].user_id;link.dispatchEvent(new Event('change'));
