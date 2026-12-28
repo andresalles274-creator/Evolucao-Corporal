@@ -16,7 +16,8 @@ import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.25.11";
+import {createNotifications} from "./integrations/notifications/ui.mjs?v=1";
+const APP_VERSION="10.25.12";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -62,6 +63,7 @@ async function refreshRecurringSummary(updateDOM=false){
 }
 setInterval(()=>{if(!document.hidden)refreshRecurringSummary(true);},60000);
 let loadErrors={};
+const notices=createNotifications({db:supabase,account:()=>user&&!accountInactive&&!accessStatusUnknown&&!studentSessionPaused?{id:user.id,coach:isCoach}:null,students:()=>data.students.filter(s=>!suspendedStudentIds.has(s.user_id)&&s.is_active!==false),notify:toast});
 let data={measurements:[],meals:[],workouts:[],hormone_logs:[],students:[],skinfolds:[],progress_photos:[],
   exercise_library:[],training_plans:[],training_days:[],training_day_exercises:[],training_sessions:[],training_set_logs:[],training_checkins:[],diet_plans:[],diet_plan_meals:[]};
 
@@ -1192,6 +1194,7 @@ function studentExitView(){
  return `<section class="auth"><div class="authbox"><img src="./coach-a-neon.svg" class="auth-logo" alt="Evolução Corporal"><h1>Até breve, ${esc((profile?.full_name||"aluno").split(" ")[0])}!</h1><p class="sub">Pode fechar o aplicativo. Seu acesso continua salvo neste aparelho e você poderá voltar sem informar código novamente.</p><p class="small">A permissão de acesso continua sendo controlada pelo seu Coach.</p><button type="button" class="btn btn-primary btn-full" id="resumeStudentApp">Entrar no aplicativo</button><details style="margin-top:20px"><summary>Trocar de conta ou desconectar</summary><p class="small">Use apenas se quiser remover a conta deste aparelho. Será necessária uma nova liberação para entrar.</p><button type="button" class="btn btn-ghost btn-full" id="forgetStudentDevice">Desconectar este aparelho</button></details></div></section>`;
 }
 function render(){
+ notices.sync();
  if(user&&isCoach&&route==="mediaLibrary"&&document.querySelector("#content [data-import-panel] [data-zip]"))return;
  appNavigation.sync();
  if(route!=="extras")document.querySelectorAll("#featured-exercise video").forEach(v=>v.pause());
@@ -1221,7 +1224,7 @@ function render(){
   };
   return;
  }
- root.innerHTML=shell();bindShell();drawRoute();resetNavigationScroll();dashboardTransition="";
+ root.innerHTML=shell();bindShell();drawRoute();resetNavigationScroll();dashboardTransition="";notices.sync();
 }
 
 const CANONICAL_APP_URL="https://andresalles274-creator.github.io/Evolucao-Corporal/";
@@ -1348,7 +1351,7 @@ function shell(){
  const dashboard=!workspace&&["home","extras"].includes(route);
  return `<div class="app${isCoach?"":" student-app"}"><header class="topbar">
  <div class="brand-wrap">${backTarget()?`<button type="button" class="top-back" data-back aria-label="Voltar">←</button>`:""}<img src="./coach-a-neon.svg" class="brand-mark" alt="Logo Evolução Corporal"><div><div class="small">Evolução Corporal <span class="version-badge">v${APP_VERSION}</span></div><div class="brand">${isCoach?"Painel do Coach":"Olá, "+esc(name.split(" ")[0])}</div></div></div>
- <div class="top-actions">${isCoach&&selectedStudentId?`<div class="active-student-chip"><span>${studentInitials(selectedStudentName())}</span><div><small>Aluno ativo</small><strong>${esc(selectedStudentName().split(" ")[0])}</strong></div></div>`:""}<div class="user-chip"><span class="avatar">${esc(name[0])}</span><button id="logout" class="btn btn-ghost" style="padding:7px 10px">Sair</button></div></div></header>
+ <div class="top-actions"><button type="button" class="btn btn-ghost ec-notice-trigger" data-ec-notice="${isCoach?"coach":"student"}" aria-label="${isCoach?"Enviar avisos":"Avisos"}">🔔</button>${isCoach&&selectedStudentId?`<div class="active-student-chip"><span>${studentInitials(selectedStudentName())}</span><div><small>Aluno ativo</small><strong>${esc(selectedStudentName().split(" ")[0])}</strong></div></div>`:""}<div class="user-chip"><span class="avatar">${esc(name[0])}</span><button id="logout" class="btn btn-ghost" style="padding:7px 10px">Sair</button></div></div></header>
  ${workspace}
  ${!isCoach&&paymentNoticeEnabled&&!paymentNoticeDismissed?`<section class="student-payment-notice" aria-label="Aviso de mensalidade pendente">
    <button type="button" class="student-payment-dismiss" id="dismissPaymentNotice" aria-label="Fechar aviso de mensalidade">×</button>
@@ -1471,7 +1474,7 @@ function coachHome(){
  <div class="coach-welcome">
    <div><div class="eyebrow">Área profissional</div><h2>Painel do Coach</h2><p class="sub">Gerencie seus alunos e acompanhe a evolução em um só lugar.</p></div>
    <div class="coach-total"><span>${data.students.length}</span><small>aluno(s)</small></div>
-   <button type="button" class="coach-site-button clinical-entry" data-go="mediaLibrary"><span class="coach-site-icon" aria-hidden="true">▣</span><span class="coach-site-copy"><strong>Biblioteca de Mídias</strong><small>Imagens, vídeos e substituições em massa</small></span></button>
+   <button type="button" class="coach-site-button clinical-entry" data-ec-notice="coach"><span class="coach-site-icon" aria-hidden="true">🔔</span><span class="coach-site-copy"><strong>Avisos aos alunos</strong><small>Enviar mensagens e consultar leituras</small></span></button><button type="button" class="coach-site-button clinical-entry" data-go="mediaLibrary"><span class="coach-site-icon" aria-hidden="true">▣</span><span class="coach-site-copy"><strong>Biblioteca de Mídias</strong><small>Imagens, vídeos e substituições em massa</small></span></button>
    <button type="button" class="coach-site-button clinical-entry" data-go="presential"><span class="coach-site-icon" aria-hidden="true">✎</span><span class="coach-site-copy"><strong>Atendimento presencial</strong><small>Entrevista inicial, anamnese, medidas e anexos</small></span></button>
    <button type="button" class="coach-site-button clinical-entry" data-go="clinical">
      <span class="coach-site-icon" aria-hidden="true">▤</span>
@@ -1618,6 +1621,7 @@ function studentPanel(){
 function studentMore(){
  return `${pageBack()}<div class="section-head"><h1>Dados e acesso</h1></div>
  ${mpLive?'<section id="mp-recurring-host" class="card"></section>':""}
+ <button type="button" class="btn btn-ghost btn-full" data-ec-notice="inbox">Meus avisos</button>
  <section class="workspace-links" aria-label="Outros recursos">
  ${workspaceLink("checkin","✓","Check-in diário","Acompanhamento de hoje")}
  ${workspaceLink("extras","✦","Exercícios extras","Demonstrações adicionais")}
@@ -1630,6 +1634,7 @@ function studentSettings(){
  if(!selectedStudentId)return `${pageBack()}<div class="card">Selecione um aluno no painel.</div>`;
  return `${pageBack()}${coachStudentBanner()}<div class="section-head"><h1>Dados e acesso</h1></div>
  ${coachStudentPlanCard(selectedStudentId)}
+ <button type="button" class="btn btn-ghost btn-full" data-ec-notice="coach" data-target="${esc(selectedStudentId)}">Enviar mensagem ao aluno</button>
  ${mpLive?`<section id="mp-recurring-host" class="card" data-student="${esc(selectedStudentId)}"></section>`:""}
  <section class="workspace-links" aria-label="Registros complementares">
  ${workspaceLink("workouts","↗","Registro de atividades","Histórico e novos registros")}
@@ -1716,7 +1721,7 @@ function studentList(){
      ${paymentSwitch(s.user_id)}<span class="student-access-status">${suspendedStudentIds.has(s.user_id)?"Acesso bloqueado":"Acesso permitido"}</span>
 
    </div>
-   <dialog class="student-admin-dialog"><div class="student-admin-heading"><strong>${esc(s.full_name||"Aluno")}</strong><button type="button" class="student-admin-close" aria-label="Fechar">×</button></div><div class="student-admin-actions"><button type="button" role="switch" aria-checked="${protocolNoticeIds.has(s.user_id)}" class="student-protocol-toggle" data-student="${s.user_id}">${protocolNoticeIds.has(s.user_id)?"🟡 Protocolo: aviso ativo":"⚪ Protocolo: solicitar contato"}</button>
+   <dialog class="student-admin-dialog"><div class="student-admin-heading"><strong>${esc(s.full_name||"Aluno")}</strong><button type="button" class="student-admin-close" aria-label="Fechar">×</button></div><div class="student-admin-actions"><button type="button" data-ec-notice="coach" data-target="${esc(s.user_id)}">Enviar mensagem</button><button type="button" role="switch" aria-checked="${protocolNoticeIds.has(s.user_id)}" class="student-protocol-toggle" data-student="${s.user_id}">${protocolNoticeIds.has(s.user_id)?"🟡 Protocolo: aviso ativo":"⚪ Protocolo: solicitar contato"}</button>
      <button type="button" class="student-payment-toggle ${paymentNoticeStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-show="${paymentNoticeStudentIds.has(s.user_id)?"0":"1"}">${paymentNoticeStudentIds.has(s.user_id)?"Retirar aviso":"Avisar mensalidade"}</button>
      <button type="button" class="student-suspend ${suspendedStudentIds.has(s.user_id)?"access-reactivate":"access-suspend"}" data-student="${s.user_id}" data-suspend="${suspendedStudentIds.has(s.user_id)?"0":"1"}">Permitir acesso: ${suspendedStudentIds.has(s.user_id)?"NÃO":"SIM"}</button>
      <button type="button" class="student-access-link" data-student="${s.user_id}" ${suspendedStudentIds.has(s.user_id)?"disabled":""}>Copiar acesso sem senha</button>
