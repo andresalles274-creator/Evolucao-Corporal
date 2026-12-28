@@ -1,4 +1,4 @@
-import {sandboxEnabled, PRICE, monthlyRequest, safeCheckout, signatureValid, normalizeInvoice, currentPayment} from "./core.mjs";
+import {sandboxEnabled, PRICE, monthlyRequest, safeCheckout, signatureValid, normalizeInvoice, currentPayment, verifiedTestSeller, matchesTestPayment} from "./core.mjs";
 const env = (name)=>Deno.env.get(name);
 const json=(body,status=200,origin="")=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Access-Control-Allow-Origin":origin,"Vary":"Origin","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS"}});
 const validId=(x)=>typeof x==="string" && /^[a-zA-Z0-9_-]{1,100}$/.test(x);
@@ -6,6 +6,10 @@ async function api(path,method="GET",body){
  const r=await fetch("https://api.mercadopago.com"+path,{method,headers:{Authorization:"Bearer "+env("MP_TEST_ACCESS_TOKEN"),"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
  if(!r.ok)throw Error("Falha API Mercado Pago: "+r.status);
  return r.json();
+}
+async function checkSeller(){
+ const identity=await api("/users/me");
+ if(!verifiedTestSeller(identity,env("MP_TEST_SELLER_ID")))throw Error("Vendedor fictício não confirmado");
 }
 async function db(path,method="GET",body){
  const key=env("SUPABASE_SERVICE_ROLE_KEY");
@@ -25,6 +29,7 @@ async function refreshInvoice(id){
  const s=await subscriptionByProvider(i.preapproval_id);
  if(!s)return;
  const p=i.payment?.id?await api("/v1/payments/"+qs(i.payment.id)):null;
+ if(p&&!matchesTestPayment(p,env("MP_TEST_SELLER_ID"),env("MP_TEST_BUYER_ID")))throw Error("Titular da cobrança incompatível");
  const record=normalizeInvoice(i,p,s);
  await db("rpc/mp_sandbox_record_invoice","POST",{p:record});
 }
@@ -32,10 +37,16 @@ async function refreshSubscription(id){
  const s=await subscriptionByProvider(id);
  if(!s)return;
  const p=await api("/preapproval/"+qs(id));
- if(String(p.id)!==id||p.external_reference!==s.id||!["pending","authorized","paused","cancelled"].includes(p.status))throw Error("Assinatura incompatível");
+ if(String(p.id)!==id||p.external_reference!==s.id||String(p.collector_id)!==env("MP_TEST_SELLER_ID")||!["pending","authorized","paused","cancelled"].includes(p.status))throw Error("Assinatura incompatível");
  const date=new Date(p.last_modified);
  if(!Number.isFinite(date.getTime()))throw Error("Data inválida");
  await db(subscriptions+"?id=eq."+qs(s.id)+"&provider_updated_at=lt."+qs(date.toISOString()),"PATCH",{status:p.status,provider_updated_at:date.toISOString()});
+}
+async function reconcile(id){
+ await refreshSubscription(id);
+ const result=await api("/authorized_payments/search?preapproval_id="+qs(id)+"&offset=0&limit=12");
+ if(!Array.isArray(result.results)||Number(result.paging?.total)>12)throw Error("Histórico requer revisão");
+ for(const invoice of result.results){if(String(invoice.preapproval_id)!==id||!validId(String(invoice.id)))throw Error("Fatura incompatível");await refreshInvoice(String(invoice.id));}
 }
 async function authenticate(req){
  const bearer=req.headers.get("Authorization")||"";
@@ -57,12 +68,17 @@ Deno.serve(async (req)=>{
   if(url.searchParams.has("data.id")){
    if(!await signatureValid(req,env("MP_TEST_WEBHOOK_SECRET")))return json({},401);
    const event=await req.json(),id=url.searchParams.get("data.id");
-   if(event.live_mode!==false || String(event.data?.id).toLowerCase()!==id.toLowerCase())return json({},400);
+   if(String(event.user_id)!==env("MP_TEST_SELLER_ID") || String(event.data?.id).toLowerCase()!==id.toLowerCase())return json({},400);
+   await checkSeller();
    if(event.type==="subscription_preapproval")await refreshSubscription(id);
    else if(event.type==="subscription_authorized_payment")await refreshInvoice(id);
    else if(event.type==="payment"){
     const match=(await db(invoices+"?provider_payment_id=eq."+qs(id)))[0];
     if(match)await refreshInvoice(match.provider_invoice_id);
+    else {
+     const result=await api("/authorized_payments/search?payment_id="+qs(id)+"&offset=0&limit=12");
+     for(const invoice of result.results||[]){if(String(invoice.payment?.id)===id&&validId(String(invoice.id)))await refreshInvoice(String(invoice.id));}
+    }
    }
    return json({ok:true});
   }
@@ -73,7 +89,16 @@ Deno.serve(async (req)=>{
   const coach=(await db("coach_users?select=user_id&user_id=eq."+qs(actor.id))).length>0;
   const self=actor.id===uid;
   if(!self&&!coach)return json({},403,cors);
+  if(input.action==="verify"){
+   if(!coach)return json({},403,cors);
+   await checkSeller();return json({ok:true,environment:"test"},200,cors);
+  }
+  if(coach&&!self&&input.targetStudent!==uid)return json({},403,cors);
   const s=(await db(subscriptions+"?user_id=eq."+qs(uid)+"&status=neq.cancelled"))[0];
+  if(input.action==="refresh"){
+   if(s?.provider_id){await checkSeller();await reconcile(s.provider_id);}
+   return json({ok:true},200,cors);
+  }
   if(input.action==="status"){
    const all=(await db(subscriptions+"?user_id=eq."+qs(uid)+"&order=created_at.desc"));
    const latest=s||all[0];
@@ -91,18 +116,20 @@ Deno.serve(async (req)=>{
    if(!profile?.is_active)return json({},403,cors);
    const settings=(await db("student_billing_settings?select=billing_day,plan_type&user_id=eq."+qs(uid)))[0];
    if(settings?.plan_type!=="mensal")return json({error:"Configure o plano mensal fictício primeiro."},409,cors);
+   await checkSeller();
    const reference=crypto.randomUUID();
    const request=monthlyRequest(reference,env("MP_TEST_PAYER_EMAIL"),env("MP_TEST_RETURN_URL"),settings.billing_day);
    // Reserva exclusiva: falha ambígua não deve criar outra assinatura automaticamente.
    await db(subscriptions,"POST",{id:reference,user_id:uid,amount:PRICE,billing_day:settings.billing_day});
    const p=await api("/preapproval","POST",request);
-   if(!validId(p.id)||p.external_reference!==reference||p.status!=="pending")throw Error("Resposta inesperada");
+   if(!validId(p.id)||p.external_reference!==reference||p.status!=="pending"||String(p.collector_id)!==env("MP_TEST_SELLER_ID"))throw Error("Resposta inesperada");
    const checkout=safeCheckout(p.init_point);
    await db(subscriptions+"?id=eq."+qs(reference),"PATCH",{provider_id:p.id,status:"pending",checkout_url:checkout});
    return json({checkout},200,cors);
   }
   if(input.action==="cancel"){
    if(!s?.provider_id||input.confirm!==true)return json({},409,cors);
+   await checkSeller();
    const result=await api("/preapproval/"+qs(s.provider_id),"PUT",{status:"cancelled"});
    if(result.status!=="cancelled")throw Error("Cancelamento não confirmado");
    await refreshSubscription(s.provider_id);
@@ -111,3 +138,4 @@ Deno.serve(async (req)=>{
   return json({},400,cors);
  }catch(_){return json({error:"Não foi possível concluir. Verifique a configuração ou tente novamente sem criar outra assinatura."},500,cors);}
 });
+
