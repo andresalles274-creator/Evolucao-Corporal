@@ -1,7 +1,7 @@
 name: Professional coach theme regression
 on:
   push:
-    branches: [feature/coach-professional-theme, feature/bodyscan-presential-routing, feature/bodyscan-measurement-profile]
+    branches: [feature/coach-professional-theme, feature/bodyscan-presential-routing, feature/bodyscan-measurement-profile, feature/bodyscan-premium-history]
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,7 +38,8 @@ jobs:
           for mode in clinical presential; do
             google-chrome --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=5000 --window-size=800,1280 --screenshot=/tmp/ec-theme-review/${mode}-tablet.png "http://127.0.0.1:8788/tests/coach-professional-theme.html?mode=${mode}&width=800"
           done
-        
+          google-chrome --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=5000 --window-size=800,2200 --screenshot=/tmp/ec-theme-review/bodyscan-tablet.png "http://127.0.0.1:8788/tests/coach-professional-theme.html?mode=bodyscan&width=800"
+          google-chrome --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=5000 --window-size=360,3000 --screenshot=/tmp/ec-theme-review/bodyscan-phone.png "http://127.0.0.1:8788/tests/coach-professional-theme.html?mode=bodyscan&width=360"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

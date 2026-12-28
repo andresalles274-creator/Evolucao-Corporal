@@ -141,6 +141,88 @@ function openReport(row,student){
  controls.append(standard,summary,button('Baixar PDF',()=>downloadPdf(row,student,simple),'btn btn-primary'),button('Compartilhar',()=>void sharePdf(row,student,simple)),button('Imprimir',()=>window.print()),button('Fechar',()=>dlg.close()));
  dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.append(controls,paper);document.body.append(dlg);update();dlg.showModal();
 }
+
+/* Saved readings use the same visual language as the BodyScan measurement screen.
+   The scale and colors are purely visual, not clinical reference ranges. */
+const dialKeys=['weight','fat_percent','lean_percent','skeletal_muscle_percent','water_percent','muscle_kg'];
+const metricValue=(row,key)=>{const v=row?.metrics?.[key]?.value;return typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null};
+const decimals=u=>u==='kg'?2:u==='%'||u==='kg/m²'?1:0;
+const displayNumber=(v,u)=>v===null?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:decimals(u),maximumFractionDigits:decimals(u)});
+const sourceLabel=(row,key)=>metricValue(row,key)===null?'Não disponível':key==='weight'?'Bluetooth':key==='bmi'?'Calculado pelo perfil':'Estimativa local';
+function comparison(row,previous,key,unit){
+ const v=metricValue(row,key),p=metricValue(previous,key);
+ if(v===null||p===null)return null;
+ const d=Number((v-p).toFixed(decimals(unit)));
+ return el('small',(d>0?'+':'')+displayNumber(d,unit)+' '+unit+' vs. anterior','bs-delta');
+}
+function metricCard(row,previous,[key,label,unit,max],dial){
+ const value=metricValue(row,key),card=el('article',null,'bs-dashboard-card '+(dial?'bs-dial-card':'bs-compact-card'));
+ card.dataset.metric=key;
+ card.append(el('h5',label));
+ const number=el('div',null,'bs-reading-value');
+ number.append(el('strong',displayNumber(value,unit)),el('span',value===null?'':unit));
+ if(dial){
+  const visual=el('div',null,'bs-dial-visual'),decor=el('div',null,'bs-dial-decor');
+  decor.setAttribute('aria-hidden','true');decor.style.setProperty('--bs-sweep',((value===null?0:Math.min(max,value)/max)*180)+'deg');
+  if(key==='weight'||key==='muscle_kg')decor.classList.add('bs-dial-gold');
+  if(value===null)decor.classList.add('bs-dial-empty');
+  decor.append(el('div',null,'bs-dial-ticks'),el('div',null,'bs-dial-arc'),el('div',null,'bs-dial-pointer'));
+  visual.append(decor,number);card.append(visual);
+  const scale=el('div',null,'bs-dial-scale');scale.setAttribute('aria-hidden','true');scale.append(el('span','0'),el('span',String(max)));card.append(scale);
+ }else{card.append(number)}
+ const foot=el('div',null,'bs-reading-foot'),source=el('small',sourceLabel(row,key));
+ source.title=row.metrics?.[key]?.source||'Sem valor registrado';foot.append(source);
+ const delta=comparison(row,previous,key,unit);if(delta)foot.append(delta);card.append(foot);return card;
+}
+function segmentPanel(row,previous){
+ const section=el('section',null,'bs-segment-panel'),heading=el('div',null,'bs-dash-heading');heading.append(el('h4','Análise corporal segmentar'),el('small','Valores em kg'));section.append(heading);
+ const stage=el('div',null,'bs-body-stage');
+ const anatomy=el('div',null,'bs-body-anatomy'),img=el('img');
+ img.src=new URL('./bodyscan-assets/reference-hologram-idle.png',import.meta.url).href;
+ img.alt='Ilustração anatômica frontal';img.loading='lazy';img.decoding='async';
+ anatomy.append(img);stage.append(anatomy);
+ for(const [label,key] of segments){
+  const card=el('article',null,'bs-segment-card bs-seg-'+key);card.dataset.segment=key;
+  card.append(el('h5',label));
+  for(const [title,k,cls] of [['Músculo',key+'_kg','bs-seg-muscle'],['Gordura',key+'_fat_kg','bs-seg-fat']]){
+   const group=el('div',null,cls);group.dataset.metric=k;group.append(el('small',title),el('strong',format(metricValue(row,k),'kg')));
+   const delta=comparison(row,previous,k,'kg');if(delta)group.append(delta);card.append(group);
+  }
+  stage.append(card);
+ }
+ section.append(stage,el('p',segments.flatMap(([,k])=>[k+'_kg',k+'_fat_kg']).filter(k=>metricValue(row,k)!==null).length+' de 10 valores segmentares disponíveis. Ilustração anatômica, não exame de imagem.','bs-dashboard-note'));return section;
+}
+function bodyScanDashboard(row,previous,student,active){
+ const panel=el('div',null,'bs-dashboard');
+ const head=el('div',null,'bs-dashboard-header'),titles=el('div',null,'bs-dashboard-title');
+ titles.append(el('h4','Composição corporal'),el('p',date(row.measured_at),'bs-dashboard-date'));
+ const action=button('Relatórios',()=>{if(active())openReport(row,student)},'bs-report-action');head.append(titles,action);panel.append(head);
+ const summary=el('div',null,'bs-dashboard-summary'),profile=row.profile;
+ if(profile)summary.append(el('span',[profile.age+' anos',profile.height+' cm',profile.sex==='female'?'Feminino':'Masculino',profile.mode==='athlete'?'Atleta':'Normal'].join(' · ')));
+ summary.append(el('span',specs.filter(([k])=>metricValue(row,k)!==null).length+' de '+specs.length+' indicadores disponíveis'));
+ if(previous)summary.append(el('span','Comparação: '+date(previous.measured_at)));else summary.append(el('span','Sem avaliação anterior para comparar'));
+ panel.append(summary);
+ const grid=el('div',null,'bs-dial-grid');
+ for(const key of dialKeys)grid.append(metricCard(row,previous,fields.find(f=>f[0]===key),true));
+ panel.append(grid);
+ panel.append(el('h4','Indicadores complementares','bs-dash-section-title'));
+ const extra=el('div',null,'bs-compact-grid');
+ for(const field of fields.filter(f=>!dialKeys.includes(f[0])))extra.append(metricCard(row,previous,field,false));
+ panel.append(extra,segmentPanel(row,previous),el('p','Escalas dos marcadores apenas visuais. '+note,'bs-dashboard-note'));
+ return panel;
+}
+export function renderBodyScanHistory(history,rows,student,active){
+ history.replaceChildren(el('h3','Histórico de bioimpedância'));
+ if(!rows.length){history.append(el('p','Nenhuma avaliação BodyScan registrada.','sub'));return;}
+ const pickerLabel=el('label','Avaliação exibida','bs-history-select'),picker=el('select');
+ picker.name='bs_assessment';picker.setAttribute('aria-label','Avaliação exibida');
+ rows.forEach((row,i)=>{const o=el('option',date(row.measured_at)+' · '+format(metricValue(row,'weight'),'kg')+(i===0?' · mais recente':''));o.value=String(i);picker.append(o)});
+ pickerLabel.append(picker);history.append(pickerLabel);
+ const target=el('div',null,'bs-dashboard-host');history.append(target);
+ const show=()=>{if(!active())return;const i=Number(picker.value);if(!Number.isInteger(i)||!rows[i])return;target.replaceChildren(bodyScanDashboard(rows[i],rows[i+1],student,active));};
+ picker.addEventListener('change',show);show();
+}
+
 export const isAndroidWebView=(ua='')=>/Android/i.test(ua)&&/(;\s*wv\b|Version\/4\.0.+Chrome\/)/i.test(ua);
 export async function mountBodyScanRecords(host,{db,student,coachId,active,reference,notify}){
  const id=student?.user_id;if(!id||!active())return;
@@ -177,13 +259,6 @@ export async function mountBodyScanRecords(host,{db,student,coachId,active,refer
  try{
   const r=await db.from('bodyscan_assessments').select('id,measured_at,profile,metrics,validation').eq('user_id',id).order('measured_at',{ascending:false}).limit(100);
   if(!host.isConnected||!active())return;if(r.error)throw Error('Não foi possível consultar o histórico.');
-  history.replaceChildren(el('h3','Histórico de bioimpedância'));
-  const rows=r.data||[];if(!rows.length){history.append(el('p','Nenhuma avaliação BodyScan registrada.','sub'));return}
-  const chart=el('div',null,'bs-trends');for(const [k,t,u] of [['weight','Peso','kg'],['fat_percent','Gordura','%'],['muscle_kg','Massa muscular','kg']]){
-    const points=rows.slice(0,8).reverse().filter(x=>Number.isFinite(x.metrics?.[k]?.value));
-    const line=el('div',null,'bs-trend');line.append(el('strong',t));const values=el('div',null,'bs-trend-values');
-    const max=Math.max(1,...points.map(x=>x.metrics[k].value));for(const p of points){const item=el('div',null,'bs-trend-item');const bar=el('span');bar.style.height=Math.max(2,60*p.metrics[k].value/max)+'px';bar.title=date(p.measured_at)+': '+format(p.metrics[k].value,u);item.append(bar,el('small',format(p.metrics[k].value,u)));values.append(item)}line.append(values);chart.append(line)
-  }history.append(chart);
-  for(const row of rows){const b=button(date(row.measured_at)+' · '+format(row.metrics.weight?.value,'kg')+' · Ver relatórios',()=>{if(active())openReport(row,student)});b.classList.add('bs-history-row');history.append(b)}
+  renderBodyScanHistory(history,r.data||[],student,active);
  }catch(err){if(host.isConnected&&active())history.textContent=err.message}
 }
