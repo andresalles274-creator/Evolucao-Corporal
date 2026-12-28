@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private static final int LIME = Color.rgb(98, 255, 54);
 
     private WebView webView;
+    private NativePushBridge nativePush;
     private LinearLayout overlay;
     private ProgressBar spinner;
     private TextView statusText;
@@ -166,6 +167,7 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false);
 
+        nativePush = new NativePushBridge(this, webView);
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view,
@@ -469,4 +471,10 @@ public class MainActivity extends Activity {
         }
         super.onDestroy();
     }
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (nativePush != null) nativePush.permissionResult(requestCode);
+    }
 }
+
