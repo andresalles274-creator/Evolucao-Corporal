@@ -141,6 +141,7 @@ function openReport(row,student){
  controls.append(standard,summary,button('Baixar PDF',()=>downloadPdf(row,student,simple),'btn btn-primary'),button('Compartilhar',()=>void sharePdf(row,student,simple)),button('Imprimir',()=>window.print()),button('Fechar',()=>dlg.close()));
  dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.append(controls,paper);document.body.append(dlg);update();dlg.showModal();
 }
+export const isAndroidWebView=(ua='')=>/Android/i.test(ua)&&/(;\s*wv\b|Version\/4\.0.+Chrome\/)/i.test(ua);
 export async function mountBodyScanRecords(host,{db,student,coachId,active,reference,notify}){
  const id=student?.user_id;if(!id||!active())return;
  host.replaceChildren(el('h2','BodyScan 360'),el('p',note,'sub'));
@@ -148,12 +149,12 @@ export async function mountBodyScanRecords(host,{db,student,coachId,active,refer
   const form=el('form',null,'bs-launch-form'),label=el('label','Modo da bioimpedância'),mode=el('select');
   for(const [v,t] of [['','Selecione'],['normal','Normal'],['athlete','Atleta']]){const o=el('option',t);o.value=v;mode.append(o)}
   mode.required=true;label.append(mode);const wt=el('label','Peso de referência (kg)'),input=el('input');input.type='number';input.min='1';input.max='300';input.step='.01';input.required=true;if(Number(reference)>0)input.value=reference;wt.append(input);
-  const launch=el('button','Iniciar leitura no BodyScan','btn btn-primary');launch.type='submit';form.append(label,wt,launch);
-  form.addEventListener('submit',e=>{e.preventDefault();if(!active()||!form.reportValidity())return;try{
+  const embedded=isAndroidWebView(navigator.userAgent);const launch=el('button','Iniciar leitura no BodyScan 360 Integrado','btn btn-primary');launch.type='submit';launch.disabled=embedded;form.append(label,wt,launch);
+  form.addEventListener('submit',e=>{e.preventDefault();if(!active()||embedded||!form.reportValidity())return;try{
     if(!confirm('Iniciar avaliação para '+(student.full_name||'este aluno')+'? Confirme que a pessoa autorizou o registro de seus dados.'))return;
     location.href=createPair({coachId,student,mode:mode.value,reference:input.value});
   }catch(err){notify(err.message,true)}});
-  host.append(form,el('p','Abra no Chrome do tablet com o BodyScan 360 Integrado instalado. A versão anterior continua independente.','sub'));
+  host.append(form,el('p',embedded?'Este navegador interno não inicia o aplicativo integrado com segurança. Abra o Evolução Corporal no Google Chrome do tablet e escolha o aluno novamente.':'Use o Chrome do tablet com o BodyScan 360 Integrado 0.7 instalado. O retorno precisa ocorrer no mesmo navegador que iniciou a leitura.','sub'));
  }
  const history=el('div',null,'bs-history');host.append(history);history.textContent='Carregando avaliações…';
  try{
