@@ -36,8 +36,10 @@ function mountBilling(){
   if(!lastHTML)return;
   const main=document.querySelector('#app main');
   if(!main)return;
+  const isStudent=!!main.closest('.student-app');
+  if(isStudent?main.dataset.view!=='more':main.dataset.view!=='home')return;
   let node=main.querySelector('.billing-v11');
-  if(!node){node=document.createElement('section');node.className='billing-v11';main.prepend(node);}
+  if(!node){node=document.createElement('section');node.className='billing-v11';if(isStudent)main.append(node);else main.prepend(node);}
   if(node.dataset.billingVersion!=='plans-1'){node.innerHTML=lastHTML;node.dataset.billingVersion='plans-1';}
 }
 async function loadBilling(){
