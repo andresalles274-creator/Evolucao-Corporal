@@ -24,7 +24,7 @@ begin
  if uid is null or not exists(select 1 from public.profiles where user_id=uid and is_active is true)
  or exists(select 1 from public.coach_users where user_id=uid)
  or exists(select 1 from public.student_access_controls where user_id=uid and is_suspended is true) then raise exception 'Acesso indisponível' using errcode='42501'; end if;
- if p_token is null or length(p_token)>4096 or p_token !~ '^[A-Za-z0-9_:-]{20,4096}$' then raise exception 'Token inválido'; end if;
+ if p_token is null or length(p_token) not between 20 and 4096 or p_token !~ '^[A-Za-z0-9_:-]+$' then raise exception 'Token inválido'; end if;
  if (select count(*) from ec_notice_private.native_subscriptions where user_id=uid and token<>p_token)>=10 then raise exception 'Limite de dispositivos atingido'; end if;
  insert into ec_notice_private.native_subscriptions(user_id,token) values(uid,p_token)
  on conflict(token) do update set user_id=uid,updated_at=now(),
