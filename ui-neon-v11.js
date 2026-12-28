@@ -47,7 +47,7 @@
     q('.hero-coach-kicker',hero)?.remove();q('.hero-motto',hero)?.remove();
   }
   decorateBilling(billing);
-  if(featured){featured.classList.add('ref-featured','floating-card');const e=q('.eyebrow',featured);setText(e,'★  ALUNO EM DESTAQUE');if(!q('.featured-profile',featured)){const b=document.createElement('button');b.className='featured-profile';b.type='button';b.textContent='Ver perfil  →';b.onclick=()=>q('.btn-primary',featured)?.click();featured.appendChild(b)}}
+  if(featured){featured.classList.add('ref-featured','floating-card');const e=q('.eyebrow',featured);setText(e,'★  ALUNO EM DESTAQUE');q('.featured-profile',featured)?.remove();}
   if(students)students.classList.add('ref-students','floating-card'); if(records)records.classList.add('ref-records','floating-card');
   if(students&&records){let grid=q('.ref-lower-grid',main);if(!grid){grid=document.createElement('div');grid.className='ref-lower-grid';students.before(grid);grid.append(students,records);const promo=document.createElement('div');promo.className='ref-promo';promo.innerHTML='<b>↗</b><strong>Mais resultados<br>para seus alunos</strong><span>Acompanhe a evolução e mantenha todos no foco.</span>';grid.appendChild(promo)}}
   if(hero&&welcome&&hero.nextElementSibling!==welcome)hero.after(welcome); if(welcome&&featured&&welcome.nextElementSibling!==featured)welcome.after(featured); if(featured&&billing&&featured.nextElementSibling!==billing)featured.after(billing);

@@ -16,7 +16,7 @@ import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.25.9";
+const APP_VERSION="10.25.10";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -1478,10 +1478,10 @@ function coachHome(){
  </div>`:`<div class="card"><div class="empty-state"><strong>Nenhum aluno cadastrado</strong><span>Quando um aluno criar a conta, ele aparecerá aqui.</span></div></div>`}
 
  ${coachAttendanceOverview()}
- <div id="daily-checkin-host"></div>
  <div class="card"><div class="section-mini-head"><div><div class="eyebrow">Acompanhamento</div><h2>Alunos</h2></div><span class="count-pill">${data.students.length}</span></div>${studentList()}</div>
 
- ${active?`<div class="card"><div class="eyebrow">Atividade recente</div><h2>Últimos registros</h2>${activityTimeline(6)}</div>`:""}`;
+ ${active?`<div class="card"><div class="eyebrow">Atividade recente</div><h2>Últimos registros</h2>${activityTimeline(6)}</div>`:""}
+ <div id="daily-checkin-host"></div>`;
 }
 
 const billingPlanLabels={mensal:"Mensal",trimestral:"Trimestral",semestral:"Semestral"};
