@@ -1,0 +1,47 @@
+name: Validate native Android notification build
+on:
+  push:
+    branches: [feature/android-native-push]
+    paths:
+      - "android-app/**"
+      - "integrations/native-push/**"
+      - "integrations/push/**"
+      - ".github/workflows/android-native-check.yml"
+permissions:
+  contents: read
+jobs:
+  compile-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Test Java and web bridge
+        run: |
+          mkdir -p /tmp/ec-route-tests
+          javac -d /tmp/ec-route-tests android-app/app/src/main/java/br/com/andre22bodybuilder/evolucaocorporal/BodyScanRoute.java android-app/tests/BodyScanRouteTest.java
+          java -cp /tmp/ec-route-tests BodyScanRouteTest
+          node --experimental-global-webcrypto tests/bodyscan-integration.test.mjs
+          node integrations/native-push/test-ui.mjs
+      - name: Compile with mock Firebase configuration (not for distribution)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > android-app/app/google-services.json <<'MOCK'
+          {"project_info":{"project_number":"123456789012","project_id":"ec-build-check","storage_bucket":"ec-build-check.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:1234567890abcdef","android_client_info":{"package_name":"br.com.andre22bodybuilder.evolucaocorporal.integrado"}},"api_key":[{"current_key":"MOCK_BUILD_CONFIG_NOT_A_REAL_KEY"}]}],"configuration_version":"1"}
+          MOCK
+          gradle -p android-app --no-daemon --stacktrace assembleDebug
+          APK=android-app/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          unzip -l "$APK" | grep 'assets/bodyscan-sync/bodyscan-lab.html'
+          unzip -l "$APK" | grep 'assets/bodyscan-assets/reference-hologram-active.png'
+      # Intentionally do not upload or release a mock or debug-signed APK.
