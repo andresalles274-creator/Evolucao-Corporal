@@ -16,9 +16,9 @@ import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-import {createNotifications} from "./integrations/notifications/ui.mjs?v=2";
+import {createNotifications} from "./integrations/notifications/ui.mjs?v=3";
 import {createPhonePush} from "./integrations/push/ui.mjs?v=1";
-const APP_VERSION="10.25.13";
+const APP_VERSION="10.25.14";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
