@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.8";
 import webpush from "npm:web-push@3.6.7";
+import {dispatchNative} from "../native-push/fcm.ts";
 const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
 const SUBJECT="https://andresalles274-creator.github.io/Evolucao-Corporal/";
 const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json","cache-control":"no-store"}});
@@ -43,6 +44,9 @@ Deno.serve(async(req)=>{
     if(status==="sent")sent++;else failed++;
    }));
   }
-  return reply({ok:true,claimed:rows.length,sent,failed});
+  let native;
+  try{native=await dispatchNative(rpc,Deno.env.get("EC_FCM_SERVICE_ACCOUNT"));}
+  catch{native={error:"native_dispatch_failed"};}
+  return reply({ok:true,claimed:rows.length,sent,failed,native});
  }catch{return reply({error:"dispatch_failed"},500);}
 });
