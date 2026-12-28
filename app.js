@@ -2,7 +2,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 import {createDeviceAccess} from "./device-access.js?v=1.0.0";
-import { createClinicalPanel } from "./clinical-panel.js?v=1.1.0";
+import { createClinicalPanel } from "./clinical-panel.js?v=1.1.1";
 import { createMediaLibrary, videoSource, vimeoEmbed } from "./media-library.js?v=1.3.0";
 import { createPresentialIntake } from "./presential-intake.js?v=1.2.5";
 import { mountBodyScanRecords, captureReturn, saveInbox, hasInbox, discardInbox } from "./bodyscan-records.mjs?v=1.0.4";
@@ -10,12 +10,13 @@ import { mountAdipometry } from "./adipometry.js?v=1.0.0";
 
 import {dashboardTabs,createDashboardSwipe} from "./dashboard-pages.js?v=1.0.0";
 import {createAppNavigation} from "./app-navigation.js?v=1.0.0";
+import {workspaceNavigation,workspaceSection,COACH_STUDENT_ROUTES,STUDENT_WORKSPACE_ROUTES} from "./student-workspace.mjs?v=1.0.0";
 import {createMediaHold} from "./media-hold.js?v=1.0.0";
 import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.25.7";
+const APP_VERSION="10.25.8";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -414,7 +415,7 @@ async function refreshAttendance(showMessage=false){
  attendanceRefreshBusy=true;
  try{
   await loadTrainingCheckins();
-  if(["home","student"].includes(route))render();
+  if(["home","student","evolution"].includes(route))render();
   if(showMessage)toast(loadErrors.training_checkins?
    "Não foi possível atualizar o checklist. Tente novamente.":"Checklist atualizado.",
    !!loadErrors.training_checkins);
@@ -995,10 +996,13 @@ function coachLoadWarning(){
  return errs.length?`<div class="notice error-notice"><strong>Não foi possível carregar alguns dados do aluno.</strong><br><span class="small">O acesso do Coach ao banco precisa ser liberado no Supabase. Arquivo incluído nesta versão: LIBERAR_ACESSO_COACH.sql</span></div>`:"";
 }
 function backTarget(){
- if(["mediaLibrary","presential","clinical","student","coach","extras","adipometry"].includes(route)) return "home";
+ if(["mediaLibrary","presential","clinical","student"].includes(route)) return "home";
  if(route==="trainingDay") return "training";
- if(["measures","food","workouts","hormones","photos","training"].includes(route)) return isCoach&&selectedStudentId?"student":"home";
- if(route==="profile") return "home";
+ if(["measures","photos","adipometry"].includes(route))return isCoach&&!selectedStudentId?"home":"evolution";
+ if(route==="coach")return selectedStudentId?"evolution":"home";
+ if(["evolution","studentSettings","more","food","training"].includes(route))return isCoach&&selectedStudentId?"student":"home";
+ if(route==="workouts")return "training";
+ if(["profile","checkin","extras","hormones"].includes(route))return isCoach&&selectedStudentId?"studentSettings":isCoach?"home":"more";
  return null;
 }
 function goBack(){
@@ -1325,33 +1329,37 @@ function bindAuth(){
 
 function shell(){
  const name=profile?.full_name||user.email;
+ const workspace=workspaceNavigation({route,isCoach,hasStudent:!!selectedStudentId});
+ const dashboard=!workspace&&["home","extras"].includes(route);
  return `<div class="app${isCoach?"":" student-app"}"><header class="topbar">
  <div class="brand-wrap">${backTarget()?`<button type="button" class="top-back" data-back aria-label="Voltar">←</button>`:""}<img src="./coach-a-neon.svg" class="brand-mark" alt="Logo Evolução Corporal"><div><div class="small">Evolução Corporal <span class="version-badge">v${APP_VERSION}</span></div><div class="brand">${isCoach?"Painel do Coach":"Olá, "+esc(name.split(" ")[0])}</div></div></div>
  <div class="top-actions">${isCoach&&selectedStudentId?`<div class="active-student-chip"><span>${studentInitials(selectedStudentName())}</span><div><small>Aluno ativo</small><strong>${esc(selectedStudentName().split(" ")[0])}</strong></div></div>`:""}<div class="user-chip"><span class="avatar">${esc(name[0])}</span><button id="logout" class="btn btn-ghost" style="padding:7px 10px">Sair</button></div></div></header>
+ ${workspace}
  ${!isCoach&&paymentNoticeEnabled&&!paymentNoticeDismissed?`<section class="student-payment-notice" aria-label="Aviso de mensalidade pendente">
    <button type="button" class="student-payment-dismiss" id="dismissPaymentNotice" aria-label="Fechar aviso de mensalidade">×</button>
    <img src="./payment-notice.svg" alt="Mensalidade pendente. Entre em contato com seu coach para regularizar. Você pode continuar usando o aplicativo." draggable="false">
    <p>Você pode continuar usando seus treinos e sua dieta normalmente.</p>
   </section>`:""}
  ${!isCoach&&protocolNoticeEnabled?`<section role="alert" style="margin:12px;padding:24px 16px;border:2px solid #ffc400;border-radius:12px;background:#181818;color:#ffc400;text-align:center"><strong style="display:block;font-size:clamp(22px,6vw,32px);line-height:1.25">ENTRAR EM CONTATO COM O COACH</strong></section>`:""}
- ${dashboardTabs(route)}
- <main id="content"${["home","extras"].includes(route)?' data-dashboard-page="'+route+'" role="tabpanel" aria-labelledby="dashboard-tab-'+route+'"':""} class="${dashboardTransition}"></main>
- <nav class="bottomnav">${nav("home","⌂","Visão geral")}${nav("measures","▥","Medidas")}${nav("food","◉","Alimentação")}${nav("training","✦","Meu treino")}${nav("hormones","⌁","Uso hormonal")}${nav(isCoach?"coach":"profile","♟",isCoach?"Alunos":"Meu perfil")}</nav></div>`;
+ ${workspace?"":dashboardTabs(route)}
+ <main id="content" data-view="${esc(route)}"${["home","extras"].includes(route)?' data-dashboard-page="'+route+'"':""}${dashboard?' role="tabpanel" aria-labelledby="dashboard-tab-'+route+'"':""} class="${dashboardTransition}"></main>
+ <nav class="bottomnav">${isCoach?nav("home","⌂","Visão geral")+nav("measures","▥","Medidas")+nav("food","◉","Alimentação")+nav("training","✦","Meu treino")+nav("hormones","⌁","Uso hormonal")+nav("coach","♟","Alunos"):nav("home","⌂","Início")+nav("training","✦","Meu treino")+nav("food","◉","Minha dieta")+nav("evolution","▥","Evolução")+nav("more","≡","Mais")}</nav></div>`;
 }
-function nav(r,i,l){return `<button class="navbtn ${(route===r||(r==="home"&&route==="extras"))?"active":""}" data-route="${r}"><span class="ico">${i}</span>${l}</button>`}
+function nav(r,i,l){const active=isCoach?(route===r||(r==="home"&&route==="extras")):workspaceSection(route)===r;return `<button type="button" class="navbtn ${active?"active":""}" data-route="${r}"${active?' aria-current="page"':""}><span class="ico" aria-hidden="true">${i}</span>${l}</button>`}
 const mediaLibrary=createMediaLibrary({db:supabase,authorized:()=>isCoach&&route==="mediaLibrary"?user?.id:null,esc,notify:toast,exit:goBack,onSaved:updated=>{data.exercise_library=data.exercise_library.map(e=>updated.find(u=>u.id===e.id)||e);}});
 const presentialPanel=createPresentialIntake({db:supabase,students:()=>data.students,authorized:()=>isCoach&&route==="presential"?user?.id:null,notify:toast,exit:async()=>{await hydrate();goBack();}});
-const clinicalPanel=createClinicalPanel({db:supabase,esc,fmt,today,authorized:()=>isCoach&&route==="clinical"?user?.id:null,notify:toast,exit:async()=>{await hydrate();goBack();},openStudent:async id=>{await hydrate();await chooseStudent(id,"student");}});
+const clinicalPanel=createClinicalPanel({db:supabase,esc,fmt,today,authorized:()=>isCoach&&route==="clinical"?user?.id:null,notify:toast,exit:async()=>{await hydrate();goBack();},openStudent:async (id,next="student")=>{await hydrate();await chooseStudent(id,["student","training","food"].includes(next)?next:"student");}});
 function openDashboardPage(next){
  if(!["home","extras"].includes(next)||route===next)return;
  dashboardTransition=next==="extras"?"dashboard-slide-left":"dashboard-slide-right";
- if(next==="home"&&route==="extras"&&appNavigation.back())return;
+ if(next==="home"&&route==="extras"&&isCoach&&appNavigation.back())return;
  route=next;render();
 }
 const dashboardSwipe=createDashboardSwipe({window,read:()=>navigationSnapshot()&&["home","extras"].includes(route)?route:null,onNavigate:openDashboardPage});
 function bindShell(){
  dashboardSwipe.mount(document);
  $$("[data-dashboard-tab]").forEach(b=>b.onclick=()=>openDashboardPage(b.dataset.dashboardTab));
+ $$("[data-workspace-route]").forEach(b=>b.onclick=()=>{const next=b.dataset.workspaceRoute;if(next===route)return;if(isCoach&&!selectedStudentId)return;route=next;selectedTrainingDayId=null;render()});
  $("#logout").onclick=()=>isCoach?supabase.auth.signOut():leaveStudentApp();
  if($("#dismissPaymentNotice"))$("#dismissPaymentNotice").onclick=()=>{paymentNoticeDismissed=true;$(".student-payment-notice")?.remove();};
  $$(".navbtn").forEach(b=>b.onclick=()=>{route=b.dataset.route;render()});
@@ -1359,7 +1367,7 @@ function bindShell(){
 }
 function drawRoute(){
  const c=$("#content");
- if(studentDataLoading&&isCoach&&["student","training","trainingDay","measures","food","photos","workouts","hormones","coach"].includes(route)){
+ if(studentDataLoading&&isCoach&&COACH_STUDENT_ROUTES.has(route)){
   c.innerHTML=`${pageBack()}<section class="card" aria-busy="true" role="status"><div class="eyebrow">Aluno selecionado</div><h1>${esc(selectedStudentName())}</h1><p class="sub">Carregando ficha do aluno...</p></section>`;
   bindRoute();return;
  }
@@ -1367,7 +1375,7 @@ function drawRoute(){
  mediaLibrary.dispose();
  if(route==="presential"&&isCoach){presentialPanel.mount(c);return;}
  if(route==="clinical"&&isCoach){clinicalPanel.mount(c);return;}
- c.innerHTML=route==="extras"?'<section id="featured-exercise-host" aria-label="Exercícios extras"><p role="status">Carregando exercícios extras…</p></section>':route==="home"?(isCoach?coachHome():home()):route==="student"&&isCoach?studentDashboard():route==="photos"?photos():route==="measures"?measures():route==="food"?food():route==="training"?trainingView():route==="trainingDay"?trainingDayView():route==="workouts"?workouts():route==="hormones"?hormones():route==="coach"&&isCoach?coach():route==="adipometry"&&!isCoach?adipometryView():profileView();
+ c.innerHTML=route==="extras"?'<section id="featured-exercise-host" aria-label="Exercícios extras"><p role="status">Carregando exercícios extras…</p></section>':route==="home"?(isCoach?coachHome():home()):route==="student"&&isCoach?studentDashboard():route==="evolution"?evolutionDashboard():route==="studentSettings"&&isCoach?studentSettings():route==="more"&&!isCoach?studentMore():route==="checkin"&&!isCoach?`${pageBack()}<div class="section-head"><h1>Check-in diário</h1></div><div id="daily-checkin-host"></div>`:route==="photos"?photos():route==="measures"?measures():route==="food"?food():route==="training"?trainingView():route==="trainingDay"?trainingDayView():route==="workouts"?workouts():route==="hormones"?hormones():route==="coach"&&isCoach?coach():route==="adipometry"&&!isCoach?adipometryView():profileView();
  bindRoute();drawChart();
  const adHost=$("#adipometryHost");
  if(adHost){const target=isCoach?selectedStudentProfile:profile,id=target?.user_id;
@@ -1375,7 +1383,7 @@ function drawRoute(){
  }
  const bsHost=$("#bodyScanRecords");
  if(bsHost){const target=isCoach?selectedStudentProfile:profile,id=target?.user_id;
-  const active=()=>!!user&&isCurrentDataTarget(id)&&!accountInactive&&!accessStatusUnknown&&!studentSessionPaused&&["measures","student"].includes(route);
+  const active=()=>!!user&&isCurrentDataTarget(id)&&!accountInactive&&!accessStatusUnknown&&!studentSessionPaused&&route==="measures";
   if(id){void mountBodyScanRecords(bsHost,{db:supabase,student:target,coachId:isCoach?user.id:null,active,reference:last(data.measurements)?.weight,notify:toast});
    if(isCoach&&hasInbox()){const retry=document.createElement("button");retry.type="button";retry.className="btn btn-primary";retry.textContent="Reenviar leitura pendente";retry.onclick=()=>void processBodyScanReturn();bsHost.prepend(retry);const cancel=document.createElement("button");cancel.type="button";cancel.className="btn btn-ghost";cancel.textContent="Descartar leitura pendente";cancel.onclick=()=>{if(confirm("Descartar somente a leitura ainda não salva?")){discardInbox();render()}};bsHost.prepend(cancel);}
   }
@@ -1435,36 +1443,21 @@ function coachQuickActions(){
 }
 
 function home(){
- const m=last(data.measurements), meals=data.meals.filter(x=>x.meal_date===today()), works=data.workouts.filter(x=>x.workout_date===today());
- const kcal=meals.reduce((a,x)=>a+n(x.calories),0), train=works.reduce((a,x)=>a+n(x.duration_minutes),0);
- const target=2300, pct=Math.max(0,Math.min(100,Math.round((kcal/target)*100)));
  const first=esc((profile.full_name||"Atleta").split(" ")[0]);
  const dateTxt=new Date().toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"});
+ const activePlans=data.training_plans.filter(x=>x.is_active!==false);
+ const diet=data.diet_plans.find(x=>x.is_active!==false);
+ const done=studentDayCheckins(user.id);
  return `<section class="premium-brand student-hero-neon"><div class="premium-brand-content">
  <div class="student-a-mark"><img src="./coach-a-neon.svg" alt="Evolução Corporal"></div>
  <h1><span>EVOLUÇÃO</span><small>C O R P O R A L</small></h1><div class="names">André Salles • Silvana Salles</div>
  <div class="tagline">ACOMPANHAMENTO PERSONALIZADO</div></div></section>
- <div class="welcome-row"><div><div class="eyebrow">Evolua todos os dias</div><h2>Olá, ${first}!</h2><p class="sub" style="margin:5px 0 0">Disciplina hoje. Uma versão mais forte de você amanhã.</p></div><div class="date-pill">${esc(dateTxt)}</div></div>
- <div class="metric-grid">
- <div class="metric"><div class="metric-icon">◎</div><span class="small">OBJETIVO</span><strong style="font-size:20px">${esc(profile.goal||"Definir meta")}</strong></div>
- <div class="metric"><div class="metric-icon">♙</div><span class="small">PESO ATUAL</span><strong>${m?.weight||0} kg</strong><div class="trend">Histórico online</div></div>
- <div class="metric"><div class="metric-icon">◯</div><span class="small">CINTURA</span><strong>${m?.waist||0} cm</strong><div class="trend">Acompanhe a evolução</div></div>
- <div class="metric"><div class="metric-icon">✦</div><span class="small">TREINO HOJE</span><strong>${train} min</strong><div class="trend">${works.length} treino(s)</div></div></div>
- <div class="card compact-card"><div class="eyebrow">Acesso rápido</div><h2>Registrar hoje</h2>
- <div class="quick-actions">
-   <button class="quick-action" data-go="measures"><span>▥</span><strong>Medidas</strong><small>Nova avaliação</small></button>
-   <button class="quick-action" data-go="adipometry"><span>◇</span><strong>Adipometria</strong><small>Dobras e composição corporal</small></button>
-   <button class="quick-action" data-go="food"><span>◉</span><strong>Refeição</strong><small>Registrar alimentação</small></button>
-   <button class="quick-action" data-go="workouts"><span>✦</span><strong>Treino</strong><small>Registrar atividade</small></button>
-   <button class="quick-action" data-go="photos"><span>▣</span><strong>Fotos</strong><small>Evolução visual</small></button>
- </div></div>
- <div class="card summary-card"><div class="ring" style="--pct:${pct}%"><div class="ring-content"><strong>${kcal}</strong><span>de ${target} kcal<br>${pct}%</span></div></div>
- <div><div class="eyebrow">Calorias de hoje</div><h2>Resumo diário</h2><div class="summary-lines">
- <div class="summary-line"><span>Consumidas</span><strong>${kcal} kcal</strong></div><div class="summary-line"><span>Restantes</span><strong>${Math.max(0,target-kcal)} kcal</strong></div><div class="summary-line"><span>Refeições</span><strong>${meals.length}</strong></div>
- </div></div></div>
- <div class="card"><div class="eyebrow">Seu progresso</div><h2>Evolução atualizada</h2><canvas id="chart"></canvas><p class="small">Gráfico baseado nas avaliações salvas no Supabase.</p></div>
- <div class="card photo-cta"><div class="eyebrow">Evolução visual</div><h2>Fotos de evolução</h2><p class="sub">Registre frente, lado e costas para acompanhar as mudanças ao longo do tempo.</p><button type="button" class="btn btn-ghost btn-full" data-go="photos">Abrir histórico de fotos</button></div>
- <div class="card quote-card"><div class="eyebrow">Consistência sempre</div><h2>Corpo forte, mente inabalável.</h2><p class="sub">Mais que treino: um estilo de vida.</p><button class="btn btn-primary" data-go="measures">+ Nova avaliação</button></div>`;
+
+ <div class="welcome-row workspace-welcome"><div><h2>Olá, ${first}!</h2><p class="sub">${esc(profile.goal||"Seu acompanhamento")}</p></div><div class="date-pill">${esc(dateTxt)}</div></div>
+ <section class="card workspace-today"><h2>Hoje</h2>
+ <div class="workspace-summary"><div><span>Treino</span><strong>${loadErrors.training_plans?"Indisponível":activePlans.length?(done.length?"Concluído hoje":"Ficha disponível"):"Aguardando ficha"}</strong></div><div><span>Dieta</span><strong>${loadErrors.diet_plans?"Indisponível":diet?"Plano disponível":"Aguardando plano"}</strong></div></div>
+ <button type="button" class="btn btn-ghost btn-full" data-go="checkin">Fazer check-in diário</button>
+ </section>`;
 }
 function coachHome(){
  const active=selectedStudentProfile;
@@ -1498,6 +1491,7 @@ function coachHome(){
  </div>`:`<div class="card"><div class="empty-state"><strong>Nenhum aluno cadastrado</strong><span>Quando um aluno criar a conta, ele aparecerá aqui.</span></div></div>`}
 
  ${coachAttendanceOverview()}
+ <div id="daily-checkin-host"></div>
  <div class="card"><div class="section-mini-head"><div><div class="eyebrow">Acompanhamento</div><h2>Alunos</h2></div><span class="count-pill">${data.students.length}</span></div>${studentList()}</div>
 
  ${active?`<div class="card"><div class="eyebrow">Atividade recente</div><h2>Últimos registros</h2>${activityTimeline(6)}</div>`:""}`;
@@ -1565,31 +1559,59 @@ function coachStudentPlanCard(uid){
 
 function studentDashboard(){
  if(!selectedStudentId)return `<div class="card"><div class="empty-state"><strong>Nenhum aluno selecionado</strong><span>Volte ao painel e escolha um aluno.</span></div></div>`;
- const m=last(data.measurements), meals=data.meals.filter(x=>x.meal_date===today()), works=data.workouts.filter(x=>x.workout_date===today());
- const kcal=meals.reduce((a,x)=>a+n(x.calories),0), train=works.reduce((a,x)=>a+n(x.duration_minutes),0);
+ const meals=data.meals.filter(x=>x.meal_date===today()),works=data.workouts.filter(x=>x.workout_date===today()),done=studentDayCheckins(selectedStudentId);
  return `${pageBack()}
  <div class="student-profile-hero">
    <div class="student-avatar-xl">${studentInitials(selectedStudentName())}</div>
    <div><div class="eyebrow">Ficha do aluno</div><h1>${esc(selectedStudentName())}</h1>
    <p>${esc(selectedStudentProfile?.goal||"Objetivo não informado")}${selectedStudentProfile?.age?` · ${esc(selectedStudentProfile.age)} anos`:""}${selectedStudentProfile?.height_cm?` · ${esc(selectedStudentProfile.height_cm)} cm`:""}</p></div>
  </div>
- ${coachStudentPlanCard(selectedStudentId)}
  ${coachLoadWarning()}
- <div class="metric-grid">
-   <div class="metric"><span class="small">ÚLTIMO PESO</span><strong>${m?.weight||0} kg</strong><div class="trend">${m?.assessment_date?fmt(m.assessment_date):"Sem avaliação"}</div></div>
-   <div class="metric"><span class="small">CINTURA</span><strong>${m?.waist||0} cm</strong><div class="trend">${data.measurements.length} avaliação(ões)</div></div>
-   <div class="metric"><span class="small">REFEIÇÕES HOJE</span><strong>${meals.length}</strong><div class="trend">${kcal} kcal</div></div>
-   <div class="metric"><span class="small">TREINO HOJE</span><strong>${train} min</strong><div class="trend">${works.length} registro(s)</div></div>
- </div>
-
- ${coachStudentAttendance()}
- <section class="card" id="bodyScanRecords"></section>
- <div class="card"><div class="eyebrow">Acesso rápido</div><h2>Acompanhamento</h2>${coachQuickActions()}
- <div class="quick-actions secondary-actions">
-   <button class="quick-action" data-go="hormones"><span>⌁</span><strong>Uso hormonal</strong><small>${data.hormone_logs.length} registro(s)</small></button>
-   <button class="quick-action" data-go="coach"><span>◇</span><strong>Avaliação profissional</strong><small>${data.skinfolds.length} registro(s)</small></button>
- </div></div>
-
+ <section class="card workspace-today"><h2>Acompanhamento de hoje</h2>
+ <div class="workspace-summary">
+ <div><span>Treino</span><strong>${loadErrors.training_checkins?"Indisponível":done.length?"Concluído hoje":"Sem confirmação"}</strong><small>${works.length} registro(s)</small></div>
+ <div><span>Alimentação</span><strong>${loadErrors.meals?"Indisponível":meals.length+" refeição(ões)"}</strong><small>Registros de hoje</small></div></div>
+ <div class="workspace-summary"><div><span>Treino prescrito</span><strong>${loadErrors.training_plans?"Indisponível":data.training_plans.some(x=>x.is_active!==false)?"Ficha ativa":"Sem ficha"}</strong></div><div><span>Dieta prescrita</span><strong>${loadErrors.diet_plans?"Indisponível":data.diet_plans.some(x=>x.is_active!==false)?"Plano ativo":"Sem plano"}</strong></div></div>
+ </section>`;
+}
+function workspaceLink(route,icon,label,description){
+ return `<button type="button" class="workspace-link" data-go="${route}"><span class="workspace-link-icon" aria-hidden="true">${icon}</span><span><strong>${label}</strong><small>${description}</small></span><span aria-hidden="true" class="workspace-chevron">›</span></button>`;
+}
+function evolutionDashboard(){
+ if(isCoach&&!selectedStudentId)return `${pageBack()}<div class="card">Selecione um aluno no painel.</div>`;
+ const m=last(data.measurements);
+ const metric=(v,u)=>v==null||v===""?"—":esc(v)+" "+u;
+ return `${pageBack()}${coachStudentBanner()}<div class="section-head"><div><h1>${isCoach?"Evolução do aluno":"Minha evolução"}</h1></div></div>
+ <section class="workspace-links" aria-label="Avaliações e relatórios">
+ ${workspaceLink("measures","▥","BodyScan 360 e medidas",isCoach?"Nova leitura, histórico e relatórios":"Bioimpedância, medidas e relatórios")}
+ ${workspaceLink(isCoach?"coach":"adipometry","◇","Adipometria","Dobras cutâneas e composição corporal")}
+ ${workspaceLink("photos","▣","Fotos de evolução","Histórico visual")}
+ </section>
+ <div class="metric-grid workspace-metrics">
+ <div class="metric"><span class="small">ÚLTIMO PESO REGISTRADO</span><strong>${metric(m?.weight,"kg")}</strong><div class="trend">${m?.assessment_date?fmt(m.assessment_date):"Sem avaliação manual"}</div></div>
+ <div class="metric"><span class="small">CINTURA</span><strong>${metric(m?.waist,"cm")}</strong><div class="trend">${data.measurements.length} avaliação(ões)</div></div></div>
+ <div class="card"><h2>Histórico de peso</h2><canvas id="chart"></canvas><p class="small">Gráfico das medidas registradas. As leituras de bioimpedância ficam no BodyScan 360.</p></div>
+ ${isCoach?coachStudentAttendance():""}
+ <div class="card"><h2>Últimos registros</h2>${activityTimeline(8)}</div>`;
+}
+function studentMore(){
+ return `${pageBack()}<div class="section-head"><h1>Mais</h1></div>
+ <section class="workspace-links" aria-label="Outros recursos">
+ ${workspaceLink("checkin","✓","Check-in diário","Acompanhamento de hoje")}
+ ${workspaceLink("extras","✦","Exercícios extras","Demonstrações adicionais")}
+ ${workspaceLink("workouts","↗","Registro de atividades","Histórico e novos registros")}
+ ${workspaceLink("hormones","⌁","Registros de acompanhamento","Uso hormonal conforme prescrição")}
+ ${workspaceLink("profile","♙","Meu perfil","Cadastro e preferências")}
+ </section>`;
+}
+function studentSettings(){
+ if(!selectedStudentId)return `${pageBack()}<div class="card">Selecione um aluno no painel.</div>`;
+ return `${pageBack()}${coachStudentBanner()}<div class="section-head"><h1>Dados e acesso</h1></div>
+ ${coachStudentPlanCard(selectedStudentId)}
+ <section class="workspace-links" aria-label="Registros complementares">
+ ${workspaceLink("workouts","↗","Registro de atividades","Histórico e novos registros")}
+ ${workspaceLink("hormones","⌁","Registros de acompanhamento","Uso hormonal conforme prescrição")}
+ </section>
  <form id="coachDemoPreference" class="card" data-student="${esc(selectedStudentId)}">
  <div class="eyebrow">Demonstrações do treino</div><h2>Exemplos para este aluno</h2>
  <p class="sub">Defina qual modelo aparece primeiro na ficha de treino. O aluno poderá alternar entre os dois.</p>
@@ -1604,8 +1626,6 @@ function studentDashboard(){
  <option value="male" ${selectedStudentProfile?.demonstration_preference==="male"?"selected":""}>Mostrar homem primeiro</option>
  <option value="female" ${selectedStudentProfile?.demonstration_preference==="female"?"selected":""}>Mostrar mulher primeiro</option>
  </select></div><button type="submit" class="btn btn-ghost btn-full">Salvar preferência</button></form>
- <div class="card"><div class="eyebrow">Atividade recente</div><h2>Histórico do aluno</h2>${activityTimeline(8)}</div>
- <div class="card"><div class="eyebrow">Evolução</div><h2>Gráfico de peso</h2><canvas id="chart"></canvas></div>
  <div class="card student-access-panel">
   <div class="eyebrow">AVISO DE MENSALIDADE</div>
   <h2>${paymentNoticeStudentIds.has(selectedStudentId)?"Aviso ativo":"Aviso desativado"}</h2>
@@ -1806,7 +1826,7 @@ function food(){
  <div class="diet-macros">${macro("CALORIAS",active.target_calories," kcal")}${macro("PROTEÍNA",active.target_protein)}${macro("CARBOIDRATOS",active.target_carbs)}${macro("GORDURAS",active.target_fat)}</div>
  ${active.notes?`<details class="notice"><summary><strong>Orientações gerais do plano</strong></summary><p>${esc(active.notes)}</p></details>`:""}
  <div class="diet-meals">${prescribed.map((m,i)=>`<article class="diet-meal"><div class="diet-meal-body"><div class="diet-meal-head"><span class="diet-number">${i+1}</span><div><small>${esc(m.time_label||"")}</small><strong>${esc(m.title)}</strong></div></div><div class="diet-food-content">${dietMealSections(m.description,m)}</div><div class="diet-meal-macros">${m.calories!=null?`<span>${esc(m.calories)} kcal</span>`:""}${m.protein!=null?`<span>P ${esc(m.protein)}g</span>`:""}${m.carbs!=null?`<span>C ${esc(m.carbs)}g</span>`:""}${m.fat!=null?`<span>G ${esc(m.fat)}g</span>`:""}</div>${m.notes?`<details class="diet-notes"><summary>Orientações da refeição</summary><p>${esc(m.notes)}</p></details>`:""}</div></article>`).join("")}</div></div>`:`<div class="card"><div class="empty-state"><strong>Nenhum plano alimentar ativo</strong><span>Quando o Coach prescrever uma dieta, ela aparecerá aqui organizada por refeições.</span></div></div>`;
- return `${pageBack()}${coachStudentBanner()}${dietStyle}<div class="section-head"><div><div class="eyebrow">Prescrição e acompanhamento</div><h1>Alimentação</h1></div></div>${loadErrors.diet_plans?`<div class="notice error-notice"><strong>Plano alimentar indisponível.</strong><br><span class="small">${esc(loadErrors.diet_plans)}</span></div>`:""}${planHtml}
+ return `${pageBack()}${coachStudentBanner()}${dietStyle}<div class="section-head"><div><div class="eyebrow">Prescrição e acompanhamento</div><h1>${isCoach?"Dieta do aluno":"Minha dieta"}</h1></div></div>${loadErrors.diet_plans?`<div class="notice error-notice"><strong>Plano alimentar indisponível.</strong><br><span class="small">${esc(loadErrors.diet_plans)}</span></div>`:""}${planHtml}
  <details class="card food-diary"><summary><strong>Registro diário de alimentação</strong><span class="small">Opcional — abrir histórico e registrar refeição</span></summary><form id="mealForm" style="margin-top:16px"><div class="eyebrow">Nova refeição</div>${studentSelect()}<div class="field"><label>Data</label><input type="date" name="meal_date" value="${today()}" required></div><div class="field"><label>Refeição</label><select name="meal_type"><option>Café da manhã</option><option>Almoço</option><option>Lanche</option><option>Jantar</option><option>Ceia</option></select></div><div class="field"><label>Descrição</label><textarea name="description"></textarea></div>${pair("Calorias","calories","Proteína (g)","protein")}${pair("Carboidratos (g)","carbs","Gorduras (g)","fat")}<button class="btn btn-primary btn-full">Salvar refeição do dia</button></form><div style="margin-top:18px"><h3>Histórico</h3>${history(data.meals,"meals","meal_date","calories","kcal","meal_type")}</div></details>`
 }
 
@@ -1946,7 +1966,7 @@ function trainingView(){
 }
 function coachTrainingView(){
  const plans=data.training_plans.filter(x=>x.is_active!==false);
- return `${pageBack()}${coachStudentBanner()}<div class="section-head"><div><div class="eyebrow">Ficha de treino</div><h1>Meu Treino</h1></div></div>${trainingSetupWarning()}
+ return `${pageBack()}${coachStudentBanner()}<div class="section-head"><div><div class="eyebrow">Ficha de treino</div><h1>Treino do aluno</h1></div></div>${trainingSetupWarning()}
  ${plans.length?plans.map(plan=>{const days=planDays(plan.id);return `<div class="card"><div class="eyebrow">${esc(plan.objective||"Plano atual")}</div><h2>${esc(plan.title)}</h2><div class="training-day-list">${days.map(day=>{const items=dayExercises(day.id);return `<button class="training-day-card training-day-open" data-day="${day.id}"><span class="training-day-icon">✦</span><span><strong>${esc(day.title)}</strong><small>${items.length} exercício(s)</small></span><span class="activity-arrow">›</span></button>`}).join("")||`<p class="sub">Nenhum exercício prescrito nesta ficha.</p>`}</div></div>`}).join(""):`<div class="card"><div class="empty-state"><strong>Nenhum treino prescrito ainda</strong><span>A ficha ativa aparecerá aqui.</span></div></div>`}${coachExerciseImageEditor()}`;
 }
 function coachPlanCard(plan){
@@ -2108,7 +2128,7 @@ async function insert(table,form,fields){
  const idx=data[table].findIndex(x=>x.id&&r.data?.id&&x.id===r.data.id);
  if(idx>=0)setTimeout(()=>openRecordDetail(table,idx),120);
 }
-const STUDENT_ROUTES=new Set(["student","training","trainingDay","food","measures","photos","workouts","hormones","coach"]);
+const STUDENT_ROUTES=COACH_STUDENT_ROUTES;
 function navigationSnapshot(){
  if(!user||accountInactive||(!isCoach&&(accessStatusUnknown||studentSessionPaused)))return null;
  return {owner:user.id+":"+(isCoach?"coach":"student"),screen:{
@@ -2118,8 +2138,8 @@ function navigationSnapshot(){
 }
 async function restoreNavigationScreen(screen){
  if(!navigationSnapshot())return;
- const allowed=isCoach?["home","extras","coach","student","training","trainingDay","food","measures","photos","workouts","hormones","profile","mediaLibrary","presential","clinical"]:["home","extras","training","trainingDay","food","measures","photos","workouts","hormones","profile","adipometry"];
- const next=allowed.includes(screen?.route)?screen.route:"home";
+ const allowed=isCoach?new Set(["home","extras","profile","mediaLibrary","presential","clinical",...COACH_STUDENT_ROUTES]):STUDENT_WORKSPACE_ROUTES;
+ const next=allowed.has(screen?.route)?screen.route:"home";
  if(["home","extras"].includes(route)&&["home","extras"].includes(next)&&route!==next)dashboardTransition=next==="extras"?"dashboard-slide-left":"dashboard-slide-right";
  document.querySelectorAll("dialog[open]").forEach(d=>d.dispatchEvent(new Event("cancel",{cancelable:true})));
  document.querySelectorAll(".record-overlay,.photo-viewer-overlay").forEach(el=>el.remove());

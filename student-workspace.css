@@ -1,0 +1,29 @@
+html body .app .workspace-navigation{display:grid!important;grid-template-columns:1.3fr 1.3fr 1fr 1.1fr 1fr;gap:7px!important;width:min(100%,1140px);max-width:100%;margin:0 auto!important;padding:10px 16px!important;background:#101010!important;border-bottom:1px solid #c9942b45;box-sizing:border-box;align-items:stretch;}
+html body .app .workspace-navigation .workspace-tab{appearance:none;display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-width:0!important;min-height:53px!important;white-space:normal!important;padding:10px 9px!important;line-height:1.22!important;font-size:13px!important;font-weight:750!important;text-align:center!important;border:1px solid #55472d!important;border-radius:12px!important;color:#f5eee0!important;background:linear-gradient(150deg,#282522,#171717)!important;box-shadow:none!important;cursor:pointer;overflow-wrap:anywhere;}
+html body .app .workspace-navigation .workspace-primary{border-color:#db9e26!important;background:linear-gradient(140deg,#342a18,#1e1b16)!important;color:#ffce66!important;font-size:15px!important;}
+html body .app .workspace-navigation .workspace-tab[aria-current="page"]{background:linear-gradient(135deg,#ffda60,#ffb100)!important;color:#211707!important;border-color:#ffe095!important;box-shadow:0 2px 12px #e7ac2025!important;}
+html body .app .workspace-navigation .workspace-icon{font-size:20px;flex:0 0 auto;line-height:1}
+html body .app .workspace-navigation .workspace-tab:focus-visible,html body .app .workspace-link:focus-visible{outline:2px solid #ffce66!important;outline-offset:2px;}
+html body .app .workspace-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px;}
+html body .app .workspace-links .workspace-link{display:grid!important;grid-template-columns:38px minmax(0,1fr) 16px;gap:10px;align-items:center;text-align:left;min-height:79px;padding:14px!important;background:linear-gradient(150deg,#2d2a25,#151515)!important;border:1px solid #b38a3a77!important;border-radius:14px!important;color:#fff!important;cursor:pointer;box-shadow:0 4px 12px #0004!important;}
+html body .app .workspace-link-icon{color:#ffca50!important;font-size:25px;text-align:center}
+html body .app .workspace-link strong,html body .app .workspace-link small{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+html body .app .workspace-link strong{font-size:15px;color:#fff!important;}
+html body .app .workspace-link small{font-size:12px;color:#c6c2bb!important;margin-top:4px}
+html body .app .workspace-chevron{font-size:25px;color:#ffca50;text-align:center;}
+html body .app .workspace-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 14px}
+html body .app .workspace-summary>div{padding:13px;border:1px solid #715b334f;border-radius:12px;background:#191816;min-width:0;overflow-wrap:anywhere}
+html body .app .workspace-summary>div span,html body .app .workspace-summary>div small{display:block;color:#c7c3bb;font-size:12px;line-height:1.4}
+html body .app .workspace-summary>div strong{display:block;color:#f7e4af;font-size:16px;line-height:1.3;margin:5px 0}
+html body .app .workspace-today{max-width:100%}
+html body .app .cp-plan-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html body .app .cp-plan-actions button{min-height:44px;flex:1 0 auto}
+html body .app .cp-plan-actions button:is([data-cp-plan="training"],[data-cp-plan="food"]){border-color:#c99836!important;color:#ffcf66!important}
+@media(max-width:600px){
+html body .app .workspace-navigation{grid-template-columns:repeat(6,minmax(0,1fr));padding:9px 12px!important;gap:7px!important;}
+html body .app .workspace-navigation .workspace-primary{grid-column:span 3;min-height:50px!important;}
+html body .app .workspace-navigation .workspace-tab:not(.workspace-primary){grid-column:span 2;min-height:42px!important;font-size:12px!important;padding:8px 4px!important;gap:5px!important}
+html body .app .workspace-navigation .workspace-tab:not(.workspace-primary) .workspace-icon{font-size:16px}
+html body .app .workspace-links{grid-template-columns:minmax(0,1fr);gap:9px}
+html body .app .workspace-summary>div strong{font-size:14px;}
+}
