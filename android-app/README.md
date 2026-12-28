@@ -39,3 +39,7 @@ Código de versão Android: 2; nome da versão: 1.1.0.
 A versão v1.0.0 foi assinada pelo Gradle com uma chave debug temporária gerada no GitHub Actions. Uma nova execução em outro runner usa outra chave, portanto o Android pode mostrar **App não instalado** quando você tenta atualizar por cima. Neste caso, desinstale a versão antiga e instale este APK. Os dados permanecem no Supabase, mas será necessário entrar novamente.
 
 **Próximas versões:** para atualizar por cima de forma confiável, é preciso configurar uma keystore privada estável (por exemplo, em GitHub Actions Secrets); não coloque chaves privadas em commits ou Releases públicos.
+
+## Evolução Corporal Integrado 1.2.0 (piloto)
+
+O novo APK usa o pacote separado `br.com.andre22bodybuilder.evolucaocorporal.integrado`, para preservar a instalação e os dados locais do APK anterior. Android 12+; mantenha RelaxFit instalado. Entre com a conta de coach existente. BodyScan abre em uma Activity interna, com retorno AES-GCM à WebView de origem; a confirmação da ficha continua obrigatória. A ponte é limitada à rota BodyScan, não entrega credenciais ao módulo e conserva o resultado cifrado enquanto o recebimento estiver pendente. O fluxo Chrome + BodyScan 0.7 permanece disponível. O motor usa o módulo local do RelaxFit instalado, sem redistribuir o binário. APK piloto assinado com chave de desenvolvimento: a atualização futura exige a mesma chave ou uma estratégia de migração. Teste físico obrigatório antes do uso profissional; estimativas ainda em validação.

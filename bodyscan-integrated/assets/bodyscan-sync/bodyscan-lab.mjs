@@ -150,8 +150,8 @@ void (async()=>{try{const p=await window.BSNative?.integrationContext();if(p?.ac
 $('return-integration').addEventListener('click',async()=>{
  integrationReady();const button=$('return-integration');if(button.disabled)return;
  button.disabled=true;
- try{await window.BSNative.returnIntegration({...JSON.parse(reportText()),profile:localProfile,complete:diagnostic.complete,device_verified:diagnostic.device_verified,ack:diagnostic.ack.accepted,receipt:diagnostic.measurement_receipt.written,engine:engineFinished});$('save-status').textContent='Retorno enviado ao Chrome. Confira a confirmação de gravação na Evolução Corporal.'}
- catch{$('save-status').textContent='Não foi possível retornar ao painel. Abra o Chrome e tente novamente.'}
+ try{await window.BSNative.returnIntegration({...JSON.parse(reportText()),profile:localProfile,complete:diagnostic.complete,device_verified:diagnostic.device_verified,ack:diagnostic.ack.accepted,receipt:diagnostic.measurement_receipt.written,engine:engineFinished});$('save-status').textContent='Retorno enviado. Confira a confirmação de gravação na Evolução Corporal.'}
+ catch{$('save-status').textContent='Não foi possível retornar ao painel. Tente novamente.'}
  finally{integrationReady()}
 });
 let profileHeight=null, manualValues={}, reportMetrics={}, measuredAt=null;

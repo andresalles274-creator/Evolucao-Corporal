@@ -42,7 +42,14 @@ public final class MainActivity extends Activity {
         javax.crypto.Cipher cipher=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(javax.crypto.Cipher.ENCRYPT_MODE,new javax.crypto.spec.SecretKeySpec(key,"AES"),new javax.crypto.spec.GCMParameterSpec(128,iv));
         cipher.updateAAD(id.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        String url=RETURN_URL+id+"."+base64(iv)+"."+base64(cipher.doFinal(data.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        String result=id+"."+base64(iv)+"."+base64(cipher.doFinal(data.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        if("activity".equals(getIntent().getStringExtra("ec_return"))){
+            if(!getPackageName().equals(getCallingPackage()))throw new SecurityException("Retorno não autorizado");
+            setResult(RESULT_OK,new Intent().putExtra("ec_bodyscan",result));
+            main.post(this::finish);
+            return;
+        }
+        String url=RETURN_URL+result;
         Intent out=new Intent(Intent.ACTION_VIEW,Uri.parse(url));out.addCategory(Intent.CATEGORY_BROWSABLE);out.setPackage("com.android.chrome");
         startActivity(out);
     }

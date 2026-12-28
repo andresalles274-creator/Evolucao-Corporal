@@ -7,11 +7,17 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'br.com.andre22bodybuilder.evolucaocorporal'
-        minSdk 26
+        applicationId 'br.com.andre22bodybuilder.evolucaocorporal.integrado'
+        minSdk 31
         targetSdk 35
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName '1.2.0'
+    }
+
+    sourceSets {
+        main.java.srcDir '../../bodyscan-integrated/src'
+        main.assets.srcDir '../../bodyscan-integrated/assets'
+        main.assets.srcDir file("$buildDir/generated/bodyscanAssets")
     }
 
     buildTypes {
@@ -33,3 +39,12 @@ android {
 dependencies {
     implementation 'androidx.core:core:1.15.0'
 }
+
+// Reuse the approved anatomical artwork, without including unrelated site assets.
+tasks.register('prepareBodyScanAssets', Copy) {
+    from('../../bodyscan-assets') {
+        include 'reference-hologram-idle.png', 'reference-hologram-active.png'
+    }
+    into layout.buildDirectory.dir('generated/bodyscanAssets/bodyscan-assets')
+}
+tasks.named('preBuild').configure { dependsOn 'prepareBodyScanAssets' }

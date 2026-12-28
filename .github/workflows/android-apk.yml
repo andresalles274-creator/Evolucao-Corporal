@@ -2,9 +2,12 @@ name: Build Android APK (Evolucao Corporal)
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/bodyscan-native-app]
     paths:
       - "android-app/**"
+      - "bodyscan-integrated/**"
+      - "bodyscan-records.mjs"
+      - "tests/bodyscan-integration.test.mjs"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
@@ -12,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: evolucao-android-apk
+  group: evolucao-android-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -40,6 +43,13 @@ jobs:
       - name: Instalar Android SDK 35
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Testar rota nativa e retorno criptografado
+        run: |
+          mkdir -p /tmp/ec-route-tests
+          javac -d /tmp/ec-route-tests android-app/app/src/main/java/br/com/andre22bodybuilder/evolucaocorporal/BodyScanRoute.java android-app/tests/BodyScanRouteTest.java
+          java -cp /tmp/ec-route-tests BodyScanRouteTest
+          node --experimental-global-webcrypto tests/bodyscan-integration.test.mjs
+
       - name: Compilar APK Android
         run: gradle -p android-app --no-daemon --stacktrace assembleDebug
 
@@ -50,30 +60,33 @@ jobs:
           APK="android-app/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          cp "$APK" "Evolucao-Corporal.apk"
-          sha256sum "Evolucao-Corporal.apk"
+          cp "$APK" "Evolucao-Corporal-Integrado-v1.2.0.apk"
+          sha256sum "Evolucao-Corporal-Integrado-v1.2.0.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK"
+          unzip -l "$APK" | grep 'assets/bodyscan-sync/bodyscan-lab.html'
+          unzip -l "$APK" | grep 'assets/bodyscan-assets/reference-hologram-active.png'
 
       - name: Disponibilizar arquivo no GitHub Actions
         uses: actions/upload-artifact@v4
         with:
-          name: Evolucao-Corporal-Android-APK
-          path: Evolucao-Corporal.apk
+          name: Evolucao-Corporal-Integrado-Android-APK
+          path: Evolucao-Corporal-Integrado-v1.2.0.apk
           if-no-files-found: error
           retention-days: 90
 
       - name: Publicar APK em GitHub Release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          RELEASE_TAG="android-v1.1.0"
+          RELEASE_TAG="android-integrado-v1.2.0"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" Evolucao-Corporal.apk --clobber
+            echo "Release já existente; não substituir APK assinado por outra chave."
           else
-            gh release create "$RELEASE_TAG" Evolucao-Corporal.apk \
+            gh release create "$RELEASE_TAG" Evolucao-Corporal-Integrado-v1.2.0.apk \
               --target "$GITHUB_SHA" \
-              --title "Evolucao Corporal Android v1.1.0 — Icone preto e vermelho" \
-              --notes "Novo icone do aplicativo em preto e vermelho. Mesmo login e todos os dados no Supabase. Esta versao de teste e assinada com chave de desenvolvimento temporaria; pode ser necessario desinstalar a versao APK anterior antes de instalar. O login precisara ser refeito depois. O arquivo anterior foi preservado no release v1.0.0." \
-              --prerelease
+              --title "Evolução Corporal Integrado Android 1.2.0 (teste)" \
+              --notes "APK de teste paralelo (Android 12+). Instale sem remover o aplicativo anterior. Requer RelaxFit instalado. A leitura retorna à sessão do próprio app; validação física no tablet ainda necessária. Assinatura de desenvolvimento."
           fi

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createPair,captureReturn,normalizeResult,decodeInbox,saveInbox,reportPdf} from '../bodyscan-records.mjs';
+import {createPair,captureReturn,normalizeResult,decodeInbox,saveInbox,reportPdf,isAndroidWebView,hasNativeBodyScanBridge} from '../bodyscan-records.mjs';
 const storage={map:new Map(),getItem(k){return this.map.get(k)||null},setItem(k,v){this.map.set(k,v)},removeItem(k){this.map.delete(k)}};
 const coachId=crypto.randomUUID(),studentId=crypto.randomUUID(),other=crypto.randomUUID(),student={user_id:studentId,age:40,height_cm:175,gender:'male',is_active:true,full_name:'Synthetic test'};
 const fresh={map:new Map(),getItem(k){return this.map.get(k)||null},setItem(k,v){this.map.set(k,v)},removeItem(k){this.map.delete(k)}};
@@ -36,3 +36,12 @@ console.log('Pairing, profile lock, encrypted return, role binding, incomplete d
 
 for(const simple of [false,true]){const pdf=reportPdf(row,student,simple);assert.equal(Buffer.from(pdf).subarray(0,8).toString(),'%PDF-1.4');assert(Buffer.from(pdf).toString('latin1').endsWith('%%EOF\n'));}
 console.log('Both direct PDF layouts: passed.');
+
+const oldUA='Mozilla/5.0 (Linux; Android 15; Tablet; wv) AppleWebKit/537.36 Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36';
+assert(isAndroidWebView(oldUA));assert(!hasNativeBodyScanBridge(oldUA));assert(hasNativeBodyScanBridge(oldUA+' ECBodyScanBridge/1'));assert(!hasNativeBodyScanBridge(oldUA+' ECBodyScanBridge/10'));assert(!hasNativeBodyScanBridge('Android Chrome/130.0 ECBodyScanBridge/1'));
+storage.setItem('ec.bodyscan.pair.v1',JSON.stringify(p));
+createPair({coachId,student:{...student,user_id:other},mode:'athlete',reference:80},storage,Date.now(),true);
+assert(captureReturn({storage,location:{hash,pathname:'/',search:''},history:{replaceState(){}},nativeBridge:true}));
+assert.equal(storage.getItem('ec.bodyscan.delivery.v1'),p.id);
+await saveInbox({db,coachId,students:[student],storage});assert.equal(storage.getItem('ec.bodyscan.delivery.v1'),p.id);assert.equal(await saveInbox({db,coachId,students:[student],storage}),null);
+console.log('Native bridge UA, encrypted delivery acknowledgement and correct student: passed.');
