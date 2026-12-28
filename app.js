@@ -16,7 +16,7 @@ import {createMealImageEditor} from "./meal-image-editor.js?v=1.0.0";
 
 import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
-const APP_VERSION="10.25.10";
+const APP_VERSION="10.25.11";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -47,6 +47,20 @@ let studentDataLoading=false,studentSelectionRequest=0;
 let lastRenderedScreenKey="";
 let studentBillingPlans=new Map();
 let studentPaymentRows=new Map(), studentPaymentLoadError=false;
+let mpActive=new Map(),mpPaid=new Set(),mpSummaryOK=false,mpSummaryBusy=false;
+const mpLive=SUPABASE_URL==="https://gfwdfskjoiyfrbqntkou.supabase.co"&&location.origin==="https://andresalles274-creator.github.io";
+async function refreshRecurringSummary(updateDOM=false){
+ if(!mpLive||!isCoach||!user||mpSummaryBusy)return;
+ const uid=user.id;mpSummaryBusy=true;
+ try{
+  const {data:rows,error}=await supabase.functions.invoke("mercadopago-subscriptions",{body:{action:"coach-summary"}});
+  if(user?.id!==uid||!isCoach)return;
+  if(error||!Array.isArray(rows?.active)||!Array.isArray(rows?.paid))throw Error("Recorrência indisponível");
+  mpActive=new Map(rows.active.map(x=>[x.user_id,x]));mpPaid=new Set(rows.paid.map(x=>x.user_id+":"+x.due_date));mpSummaryOK=true;
+ }catch{mpSummaryOK=false;}finally{mpSummaryBusy=false;}
+ if(updateDOM&&user?.id===uid&&isCoach){document.querySelectorAll(".coach-paid-switch").forEach(b=>{const id=b.dataset.paymentStudent;if(id)b.outerHTML=paymentSwitch(id);});bindPaymentSwitches();}
+}
+setInterval(()=>{if(!document.hidden)refreshRecurringSummary(true);},60000);
 let loadErrors={};
 let data={measurements:[],meals:[],workouts:[],hormone_logs:[],students:[],skinfolds:[],progress_photos:[],
   exercise_library:[],training_plans:[],training_days:[],training_day_exercises:[],training_sessions:[],training_set_logs:[],training_checkins:[],diet_plans:[],diet_plan_meals:[]};
@@ -169,7 +183,7 @@ async function init(){
 
    if(!user){
      studentSessionPaused=false;profile=null;isCoach=false;accountInactive=false;accountSuspended=false;suspendedStudentIds=new Set();paymentNoticeStudentIds=new Set();paymentNoticeEnabled=false;paymentNoticeDismissed=false;
-     selectedStudentId=null;selectedStudentProfile=null;studentBillingPlans=new Map();
+     selectedStudentId=null;selectedStudentProfile=null;studentBillingPlans=new Map();mpActive=new Map();mpPaid=new Set();mpSummaryOK=false;
      studentDataLoading=false;studentSelectionRequest++;
      data={measurements:[],meals:[],workouts:[],hormone_logs:[],students:[],skinfolds:[],progress_photos:[],exercise_library:[],training_plans:[],training_days:[],training_day_exercises:[],training_sessions:[],training_set_logs:[],training_checkins:[],diet_plans:[],diet_plan_meals:[]};
      clearPhotoDraft();
@@ -218,6 +232,7 @@ async function hydrate(){
    ]);
    studentPaymentLoadError=!!pay.error||!!b.error;
    studentPaymentRows=new Map((pay.data||[]).map(x=>[x.user_id+':'+x.due_date,x.status]));
+   await refreshRecurringSummary(false);
    if(b.error)loadErrors.student_billing_settings=b.error.message;
    else {delete loadErrors.student_billing_settings;studentBillingPlans=new Map((b.data||[]).map(x=>[x.user_id,x]));}
    if(r.error) loadErrors.students=r.error.message;
@@ -1514,14 +1529,15 @@ function paymentCycle(uid){
  return at(offset);
 }
 function paymentSwitch(uid){
- const due=paymentCycle(uid), paid=studentPaymentRows.get(uid+":"+due)==="paid";
- const unavailable=studentPaymentLoadError||!due;
+ const due=paymentCycle(uid), automatic=mpPaid.has(uid+":"+due), active=mpActive.get(uid), locked=automatic||!!(active&&due>=active.first_cycle);
+ const paid=studentPaymentRows.get(uid+":"+due)==="paid"||automatic;
+ const unavailable=studentPaymentLoadError||!due||(locked&&!mpSummaryOK);
  const color=paid?"#22c55e":"#ef4444";
- return `<button type="button" class="coach-paid-switch" data-payment-student="${esc(uid)}" role="switch" aria-checked="${paid}" ${unavailable?"disabled":""} style="display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;padding:6px 4px;color:${color};font-size:12px;font-weight:700;white-space:nowrap"><span aria-hidden="true" style="display:inline-block;position:relative;width:34px;height:20px;border-radius:12px;background:${color};flex:none"><span style="position:absolute;top:3px;left:${paid?17:3}px;width:14px;height:14px;border-radius:50%;background:white"></span></span><span>${unavailable?"Indisponível":paid?"✓ Pago":"✕ Não pago"}</span></button>`;
+ return `<button type="button" class="coach-paid-switch" data-payment-student="${esc(uid)}" role="switch" aria-checked="${paid}" ${unavailable||locked?"disabled":""} style="display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;padding:6px 4px;color:${color};font-size:12px;font-weight:700;white-space:nowrap"><span aria-hidden="true" style="display:inline-block;position:relative;width:34px;height:20px;border-radius:12px;background:${color};flex:none"><span style="position:absolute;top:3px;left:${paid?17:3}px;width:14px;height:14px;border-radius:50%;background:white"></span></span><span>${unavailable?"Indisponível":automatic?"✓ Pago (cartão)":locked?paid?"✓ Pago":"✕ Não pago (cartão)":paid?"✓ Pago":"✕ Não pago"}</span></button>`;
 }
 async function savePaymentSwitch(uid,button){
  if(!isCoach||studentPaymentLoadError||!data.students.some(s=>s.user_id===uid))return;
- const due=paymentCycle(uid);if(!due)return;
+ const due=paymentCycle(uid);if(!due||mpPaid.has(uid+":"+due)||(mpActive.get(uid)&&due>=mpActive.get(uid).first_cycle))return;
  const key=uid+":"+due, paid=studentPaymentRows.get(key)!=="paid";
  document.querySelectorAll(".coach-paid-switch").forEach(b=>{if(b.dataset.paymentStudent===uid)b.disabled=true;});
  try{
@@ -1601,6 +1617,7 @@ function studentPanel(){
 }
 function studentMore(){
  return `${pageBack()}<div class="section-head"><h1>Dados e acesso</h1></div>
+ ${mpLive?'<section id="mp-recurring-host" class="card"></section>':""}
  <section class="workspace-links" aria-label="Outros recursos">
  ${workspaceLink("checkin","✓","Check-in diário","Acompanhamento de hoje")}
  ${workspaceLink("extras","✦","Exercícios extras","Demonstrações adicionais")}
@@ -1613,6 +1630,7 @@ function studentSettings(){
  if(!selectedStudentId)return `${pageBack()}<div class="card">Selecione um aluno no painel.</div>`;
  return `${pageBack()}${coachStudentBanner()}<div class="section-head"><h1>Dados e acesso</h1></div>
  ${coachStudentPlanCard(selectedStudentId)}
+ ${mpLive?`<section id="mp-recurring-host" class="card" data-student="${esc(selectedStudentId)}"></section>`:""}
  <section class="workspace-links" aria-label="Registros complementares">
  ${workspaceLink("workouts","↗","Registro de atividades","Histórico e novos registros")}
  ${workspaceLink("hormones","⌁","Registros de acompanhamento","Uso hormonal conforme prescrição")}
@@ -2172,6 +2190,8 @@ const mealImageEditor=createMealImageEditor({
 });
 const exerciseMediaHold=createMediaHold({selector:"[data-exercise-hold]",authorized:()=>isCoach&&user?.id,onHold:openExerciseMediaMenu});
 function bindRoute(){
+ if(mpLive){const host=$("#mp-recurring-host");if(host)import("./integrations/mercadopago-live/ui.mjs?v=1").then(({mountRecurring})=>{if(host.isConnected)mountRecurring(host,supabase,host.dataset.student||null,()=>refreshRecurringSummary(true));}).catch(()=>{if(host.isConnected)host.textContent="Mensalidade automática indisponível.";});}
+
  $$(".student-avatar-trigger").forEach(b=>b.onclick=()=>b.closest(".student-row").querySelector(".student-admin-dialog").showModal());
  $$(".student-admin-close").forEach(b=>b.onclick=()=>b.closest("dialog").close());
  $$(".student-admin-dialog").forEach(d=>d.onclick=e=>{if(e.target===d)d.close();});
