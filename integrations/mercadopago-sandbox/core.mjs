@@ -5,9 +5,23 @@ export function sandboxEnabled(env) {
   const ref = env("MP_TEST_PROJECT_REF") || "";
   return env("MP_SANDBOX_ENABLED") === "true" && /^[a-z0-9]{20}$/.test(ref) &&
     ref !== PRODUCTION_PROJECT && url === "https://" + ref + ".supabase.co" &&
-    /^TEST-/.test(env("MP_TEST_ACCESS_TOKEN") || "") &&
+    /^APP_USR-/.test(env("MP_TEST_ACCESS_TOKEN") || "") &&
+    /^\d+$/.test(env("MP_TEST_SELLER_ID") || "") &&
+    /^\d+$/.test(env("MP_TEST_BUYER_ID") || "") &&
+    env("MP_TEST_SELLER_ID") !== env("MP_TEST_BUYER_ID") &&
     !!env("MP_TEST_WEBHOOK_SECRET") && !!env("MP_TEST_USER_ID") &&
-    !!env("MP_TEST_PAYER_EMAIL") && !!env("MP_TEST_RETURN_URL");
+    isTestEmail(env("MP_TEST_PAYER_EMAIL")) && !!env("MP_TEST_RETURN_URL");
+}
+export function isTestEmail(email) {
+  return typeof email==="string" && /^[a-z0-9_]+@testuser\.com$/i.test(email);
+}
+export function verifiedTestSeller(identity, expected) {
+  return String(identity?.id)===String(expected) && isTestEmail(identity?.email) &&
+    (identity?.site_id==="MLB" || identity?.country_id==="BR");
+}
+export function matchesTestPayment(payment, sellerId, buyerId) {
+  return String(payment?.collector_id)===String(sellerId) &&
+    String(payment?.payer?.id)===String(buyerId);
 }
 export function safeCheckout(value) {
   const url = new URL(value);
@@ -17,6 +31,7 @@ export function safeCheckout(value) {
 }
 export function monthlyRequest(reference, email, backUrl, billingDay) {
   if (!Number.isInteger(billingDay) || billingDay < 1 || billingDay > 28) throw Error("Vencimento inválido");
+  if (!isTestEmail(email)) throw Error("Comprador não fictício");
   if (new URL(backUrl).protocol !== "https:") throw Error("Retorno inválido");
   return { reason:"Evolução Corporal - mensal (TESTE)", external_reference:reference,
     payer_email:email, back_url:backUrl, status:"pending",
@@ -38,7 +53,7 @@ export async function signatureValid(req, secret) {
 export function normalizeInvoice(invoice, payment, subscription) {
   if (String(invoice.preapproval_id)!==subscription.provider_id || invoice.currency_id!=="BRL" ||
     Math.round(Number(invoice.transaction_amount)*100)!==Math.round(Number(subscription.amount)*100)) throw Error("Cobrança incompatível");
-  if (payment && (payment.live_mode!==false || String(payment.id)!==String(invoice.payment?.id) ||
+  if (payment && (String(payment.id)!==String(invoice.payment?.id) ||
     payment.currency_id!=="BRL" || Math.round(Number(payment.transaction_amount)*100)!==Math.round(Number(subscription.amount)*100))) throw Error("Pagamento incompatível");
   const date = String(invoice.debit_date || "").slice(0,10);
   const modified = new Date(payment?.date_last_updated || invoice.last_modified);
@@ -54,3 +69,4 @@ export function currentPayment(invoices, today, day=1) {
   const cycle=new Date(Date.UTC(y,m-1-(d<day?1:0),day)).toISOString().slice(0,7);
   return eligible[0]?.status === "paid" && eligible[0].due_date.slice(0,7)===cycle ? "Pago" : "Não pago";
 }
+
