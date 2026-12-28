@@ -232,7 +232,7 @@ async function hydrate(){
    ]);
    studentPaymentLoadError=!!pay.error||!!b.error;
    studentPaymentRows=new Map((pay.data||[]).map(x=>[x.user_id+':'+x.due_date,x.status]));
-   await refreshRecurringSummary(false);
+   void refreshRecurringSummary(true);
    if(b.error)loadErrors.student_billing_settings=b.error.message;
    else {delete loadErrors.student_billing_settings;studentBillingPlans=new Map((b.data||[]).map(x=>[x.user_id,x]));}
    if(r.error) loadErrors.students=r.error.message;
