@@ -1,6 +1,6 @@
 /* BodyScan 360 integration — the logged-in coach is the only writer.
    Android returns an encrypted result; never pass an auth session to the APK. */
-const PAIR='ec.bodyscan.pair.v1', INBOX='ec.bodyscan.inbox.v1';
+const PAIR='ec.bodyscan.pair.v1', INBOX='ec.bodyscan.inbox.v1', NATIVE_PAIRS='ec.bodyscan.native-pairs.v1';
 const lifetime=60*60*1000;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const utf=new TextEncoder(), decoder=new TextDecoder();
@@ -14,9 +14,9 @@ const fields=[
 const segments=[['Braço direito','right_arm'],['Braço esquerdo','left_arm'],['Tronco','trunk'],['Perna direita','right_leg'],['Perna esquerda','left_leg']];
 const specs=[...fields,...segments.flatMap(([name,key])=>[[key+'_kg',name+' · músculo','kg',300],[key+'_fat_kg',name+' · gordura','kg',300]])];
 const get=(storage,key)=>{try{return JSON.parse(storage.getItem(key)||'null')}catch{return null}};
-const clear=(storage)=>{storage.removeItem(PAIR);storage.removeItem(INBOX)};
+const clear=(storage)=>{storage.removeItem(PAIR);storage.removeItem(INBOX);storage.removeItem(NATIVE_PAIRS)};
 const validProfile=p=>p&&Number.isInteger(p.age)&&p.age>=18&&p.age<=120&&Number.isInteger(p.height)&&p.height>=100&&p.height<=250&&['male','female'].includes(p.sex)&&['normal','athlete'].includes(p.mode);
-export function createPair({coachId,student,mode,reference,measurementProfile},storage=localStorage,now=Date.now()){
+export function createPair({coachId,student,mode,reference,measurementProfile},storage=localStorage,now=Date.now(),nativeBridge=false){
  if(!uuid.test(coachId)||!uuid.test(student?.user_id))throw Error('Selecione um aluno válido.');
  const profile=measurementProfile===undefined?{age:Number(student.age),height:Number(student.height_cm),sex:student.gender,mode}:{age:Number(measurementProfile?.age),height:Number(measurementProfile?.height),sex:measurementProfile?.sex,mode};
  if(!validProfile(profile))throw Error('Confira a idade (18+), altura em centímetros inteiros e sexo no perfil da medição.');
@@ -24,17 +24,32 @@ export function createPair({coachId,student,mode,reference,measurementProfile},s
  if(!Number.isFinite(weight)||weight<=0||weight>300)throw Error('Informe o peso de referência.');
  if(get(storage,INBOX))throw Error('Existe uma leitura aguardando envio. Resolva-a primeiro.');
  const pair={id:crypto.randomUUID(),key:b64(crypto.getRandomValues(new Uint8Array(32))),coachId,studentId:student.user_id,profile,created:now};
+ if(nativeBridge){
+  const prior=get(storage,PAIR), archived=get(storage,NATIVE_PAIRS)||[];
+  const live=(Array.isArray(archived)?archived:[]).filter(x=>x&&uuid.test(x.id)&&now-x.created<lifetime);
+  if(prior&&uuid.test(prior.id)&&now-prior.created<lifetime&&!live.some(x=>x.id===prior.id))live.push(prior);
+  storage.setItem(NATIVE_PAIRS,JSON.stringify(live.slice(-8)));
+ }
  storage.setItem(PAIR,JSON.stringify(pair));
  const data=b64(utf.encode(JSON.stringify({id:pair.id,key:pair.key,expires:now+lifetime,profile,name:String(student.full_name||'Aluno').slice(0,60),reference:weight})));
  return 'intent://scan#Intent;scheme=ecbodyscan;package=com.evolucaocorporal.bodyscan.premium.integration;S.ec_pair='+data+';end';
 }
-export function captureReturn({storage=localStorage,location:loc=location,history:hist=history}={}){
+export function captureReturn({storage=localStorage,location:loc=location,history:hist=history,nativeBridge=typeof navigator!=='undefined'&&hasNativeBodyScanBridge(navigator.userAgent)}={}){
  const hash=String(loc.hash||'');
  if(!hash.startsWith('#ec_bodyscan='))return false;
  const payload=hash.slice(13);hist.replaceState(null,'',loc.pathname+loc.search);
- const pair=get(storage,PAIR);
- if(!pair||Date.now()-pair.created>lifetime||!payload.startsWith(pair.id+'.')||!/^[-_a-zA-Z0-9.]{60,35000}$/.test(payload))return false;
- storage.setItem(INBOX,JSON.stringify(payload));return true;
+ if(!/^[-_a-zA-Z0-9.]{60,35000}$/.test(payload))return false;
+ let pair=get(storage,PAIR);
+ if(nativeBridge&&(!pair||!payload.startsWith(pair.id+'.'))){
+  const archived=get(storage,NATIVE_PAIRS);
+  const prior=Array.isArray(archived)?archived.find(x=>x&&payload.startsWith(x.id+'.')&&Date.now()-x.created<lifetime):null;
+  if(prior&&!get(storage,INBOX)){pair=prior;storage.setItem(PAIR,JSON.stringify(prior));}
+ }
+ if(!pair||Date.now()-pair.created>lifetime||!payload.startsWith(pair.id+'.'))return false;
+ const existing=get(storage,INBOX);if(existing&&existing!==payload)return false;
+ storage.setItem(INBOX,JSON.stringify(payload));
+ if(nativeBridge)storage.setItem('ec.bodyscan.delivery.v1',pair.id);
+ return true;
 }
 export function normalizeResult(input,paired,now=Date.now()){
  if(!input||input.source!=='BodyScan 360'||input.algorithm_wire!==37||input.raw_count!==10||
@@ -224,6 +239,7 @@ export function renderBodyScanHistory(history,rows,student,active){
 }
 
 export const isAndroidWebView=(ua='')=>/Android/i.test(ua)&&/(;\s*wv\b|Version\/4\.0.+Chrome\/)/i.test(ua);
+export const hasNativeBodyScanBridge=(ua='')=>isAndroidWebView(ua)&&/(?:^|\s)ECBodyScanBridge\/1(?:\s|$)/.test(ua);
 export async function mountBodyScanRecords(host,{db,student,coachId,active,reference,notify}){
  const id=student?.user_id;if(!id||!active())return;
  host.replaceChildren(el('h2','BodyScan 360'),el('p',note,'sub'));
@@ -246,14 +262,14 @@ export async function mountBodyScanRecords(host,{db,student,coachId,active,refer
   const mode=selectField('mode','Modo da bioimpedância',[['','Selecione'],['normal','Normal'],['athlete','Atleta']],'');
   const weight=numberField('reference','Peso de referência (kg)',1,300,.01,reference);
   const input=weight.input;
-  const embedded=isAndroidWebView(navigator.userAgent);const launch=el('button','Iniciar leitura no BodyScan 360 Integrado','btn btn-primary');launch.type='submit';launch.disabled=embedded;form.append(age.label,height.label,sex.label,mode.label,weight.label,el('p','Confira os dados da pessoa selecionada. Ajustes aqui valem só para esta avaliação e não modificam o cadastro do aluno.','bs-profile-note sub'),launch);
+  const nativeBridge=hasNativeBodyScanBridge(navigator.userAgent);const embedded=isAndroidWebView(navigator.userAgent)&&!nativeBridge;const launch=el('button','Iniciar leitura no BodyScan 360 Integrado','btn btn-primary');launch.type='submit';launch.disabled=embedded;form.append(age.label,height.label,sex.label,mode.label,weight.label,el('p','Confira os dados da pessoa selecionada. Ajustes aqui valem só para esta avaliação e não modificam o cadastro do aluno.','bs-profile-note sub'),launch);
   form.addEventListener('submit',e=>{e.preventDefault();if(!active()||embedded||!form.reportValidity())return;try{
     const measurementProfile={age:age.input.value,height:height.input.value,sex:sex.input.value};
     const modeValue=mode.input.value;
     if(!confirm('Iniciar avaliação para '+(student.full_name||'este aluno')+'?\n'+measurementProfile.age+' anos · '+measurementProfile.height+' cm · '+(measurementProfile.sex==='female'?'Feminino':'Masculino')+' · '+(modeValue==='athlete'?'Atleta':'Normal')+' · '+input.value+' kg de referência.\nConfirme os dados e a autorização da pessoa avaliada.'))return;
-    location.href=createPair({coachId,student,mode:modeValue,reference:input.value,measurementProfile});
+    location.href=createPair({coachId,student,mode:modeValue,reference:input.value,measurementProfile},localStorage,Date.now(),nativeBridge);
   }catch(err){notify(err.message,true)}});
-  host.append(form,el('p',embedded?'Este navegador interno não inicia o aplicativo integrado com segurança. Abra o Evolução Corporal no Google Chrome do tablet e escolha o aluno novamente.':'Use o Chrome do tablet com o BodyScan 360 Integrado 0.7 instalado. O retorno precisa ocorrer no mesmo navegador que iniciou a leitura.','sub'));
+  host.append(form,el('p',embedded?'Esta versão do APK não suporta a leitura integrada. Use o Evolução Corporal Integrado 1.2.0 ou abra o Evolução Corporal no Chrome do tablet.':nativeBridge?'A leitura abre o BodyScan dentro deste aplicativo. O resultado retorna à ficha escolhida.':'Use o Chrome do tablet com o BodyScan 360 Integrado 0.7 instalado. O retorno precisa ocorrer no mesmo navegador que iniciou a leitura.','sub'));
  }
  const history=el('div',null,'bs-history');host.append(history);history.textContent='Carregando avaliações…';
  try{
