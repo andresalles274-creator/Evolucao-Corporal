@@ -1,4 +1,4 @@
-name: Build and verify permanently signed Android pilot
+name: Build and verify permanently signed Android release
 on:
   push:
     branches: [feature/android-native-push]
@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 jobs:
-  signed-pilot:
+  signed-release:
     if: github.ref == 'refs/heads/feature/android-native-push'
     runs-on: ubuntu-latest
     environment: android-signing
@@ -35,7 +35,8 @@ jobs:
           java -cp /tmp/ec-route-tests BodyScanRouteTest
           node --experimental-global-webcrypto tests/bodyscan-integration.test.mjs
           node integrations/native-push/test-ui.mjs
-      - name: Build two consecutive official Android packages
+          ! grep -E 'promptNativePilot|sendNativePilot|ec-native-push-pilot|PILOT_PERMISSION|ec_pilot_done' android-app/app/src/main/java/br/com/andre22bodybuilder/evolucaocorporal/MainActivity.java
+      - name: Build official Android release
         env:
           EC_FIREBASE_CONFIG: ${{ secrets.EC_ANDROID_GOOGLE_SERVICES_JSON }}
         shell: bash
@@ -47,7 +48,7 @@ jobs:
           unset EC_FIREBASE_CONFIG
           python -c 'import json; d=json.load(open("android-app/app/google-services.json")); assert d["project_info"]["project_id"]=="evolucao-corporal-3dd5e"; assert any(c["client_info"]["android_client_info"]["package_name"]=="br.com.andre22bodybuilder.evolucaocorporal.oficial" for c in d["client"])'
           mkdir -p "$RUNNER_TEMP/ec-unsigned"
-          for code in 5 6; do
+          for code in 7; do
             version=1.4.$((code-5))
             gradle -p android-app --no-daemon assembleRelease -PEC_VERSION_CODE="$code" -PEC_VERSION_NAME="$version"
             APK=android-app/app/build/outputs/apk/release/app-release-unsigned.apk
@@ -57,7 +58,7 @@ jobs:
             cp "$APK" "$RUNNER_TEMP/ec-unsigned/$code.apk"
           done
           rm -f android-app/app/google-services.json
-      - name: Sign with protected permanent key and verify both APKs
+      - name: Sign with protected permanent key and verify APK
         env:
           EC_ANDROID_KEYSTORE_B64: ${{ secrets.EC_ANDROID_KEYSTORE_B64 }}
           EC_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.EC_ANDROID_KEYSTORE_PASSWORD }}
@@ -74,10 +75,10 @@ jobs:
           unset EC_ANDROID_KEYSTORE_B64
           tools="$ANDROID_HOME/build-tools/35.0.0"
           expected=2f4aeeee160a84b33359ec4d332f2092eddfa838186cda2a0e59ab7d972ce43f
-          mkdir -p ec-official-pilot
-          for code in 5 6; do
+          mkdir -p ec-official-release
+          for code in 7; do
             version=1.4.$((code-5))
-            out="ec-official-pilot/Evolucao-Corporal-Oficial-v$version.apk"
+            out="ec-official-release/Evolucao-Corporal-Oficial-v$version.apk"
             "$tools/zipalign" -f -P 16 4 "$RUNNER_TEMP/ec-unsigned/$code.apk" "$tmp/aligned.apk"
             "$tools/apksigner" sign --ks "$tmp/signing.p12" --ks-type PKCS12 --ks-key-alias evolucao-corporal --ks-pass env:EC_ANDROID_KEYSTORE_PASSWORD --key-pass env:EC_ANDROID_KEYSTORE_PASSWORD --v4-signing-enabled false --out "$out" "$tmp/aligned.apk"
             "$tools/apksigner" verify --verbose --print-certs "$out" > "$tmp/verify.txt"
@@ -85,14 +86,16 @@ jobs:
             test "$fingerprint" = "$expected"
             "$tools/aapt2" dump badging "$out" > "$tmp/badging.txt"
             grep -F "package: name='br.com.andre22bodybuilder.evolucaocorporal.oficial' versionCode='$code' versionName='$version'" "$tmp/badging.txt"
+            cp "$tmp/verify.txt" ec-official-release/signature-verification.txt
+            grep -F "package: name=" "$tmp/badging.txt" > ec-official-release/package-verification.txt
             echo "Verified permanent certificate $fingerprint for version $version"
           done
           unset EC_ANDROID_KEYSTORE_PASSWORD
-          (cd ec-official-pilot && sha256sum *.apk > SHA256SUMS.txt)
-      - name: Preserve signed pilot APKs (no deployment)
+          (cd ec-official-release && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Preserve signed official APK
         uses: actions/upload-artifact@v4
         with:
-          name: EC-official-pilot-signed-pair
-          path: ec-official-pilot/
-          retention-days: 14
+          name: EC-official-android-release
+          path: ec-official-release/
+          retention-days: 30
           if-no-files-found: error

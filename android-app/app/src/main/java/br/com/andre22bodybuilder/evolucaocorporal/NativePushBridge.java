@@ -30,6 +30,11 @@ final class NativePushBridge {
     NativePushBridge(Activity activity, WebView webView) {
         this.activity = activity;
         prefs = preferences(activity);
+        // Retire the synthetic pilot identity without affecting real account registrations.
+        if ("00000000-0000-4000-8000-000000000001".equals(prefs.getString("user", ""))) {
+            prefs.edit().remove("user").remove("token").apply();
+            activity.getSystemService(NotificationManager.class).cancelAll();
+        }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
         WebViewCompat.addWebMessageListener(webView, "ECNativePush", Collections.singleton(ORIGIN),
             (view, message, sourceOrigin, isMainFrame, reply) -> {

@@ -11,8 +11,8 @@ android {
         applicationId 'br.com.andre22bodybuilder.evolucaocorporal.oficial'
         minSdk 31
         targetSdk 35
-        versionCode (providers.gradleProperty('EC_VERSION_CODE').orElse('5').get().toInteger())
-        versionName providers.gradleProperty('EC_VERSION_NAME').orElse('1.4.0').get()
+        versionCode (providers.gradleProperty('EC_VERSION_CODE').orElse('7').get().toInteger())
+        versionName providers.gradleProperty('EC_VERSION_NAME').orElse('1.4.2').get()
     }
 
     sourceSets {
