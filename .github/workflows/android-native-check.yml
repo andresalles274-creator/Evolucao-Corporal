@@ -1,20 +1,23 @@
-name: Validate native Android notification build
+name: Build and verify permanently signed Android pilot
 on:
   push:
     branches: [feature/android-native-push]
     paths:
       - "android-app/**"
-      - "integrations/native-push/**"
-      - "integrations/push/**"
       - ".github/workflows/android-native-check.yml"
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  compile-test:
+  signed-pilot:
+    if: github.ref == 'refs/heads/feature/android-native-push'
     runs-on: ubuntu-latest
+    environment: android-signing
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -23,6 +26,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
+          cache-disabled: true
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Test Java and web bridge
         run: |
@@ -31,28 +35,64 @@ jobs:
           java -cp /tmp/ec-route-tests BodyScanRouteTest
           node --experimental-global-webcrypto tests/bodyscan-integration.test.mjs
           node integrations/native-push/test-ui.mjs
-      - name: Build unsigned validation package (not for distribution)
+      - name: Build two consecutive official Android packages
+        env:
+          EC_FIREBASE_CONFIG: ${{ secrets.EC_ANDROID_GOOGLE_SERVICES_JSON }}
         shell: bash
         run: |
           set -euo pipefail
-          cat > android-app/app/google-services.json <<'MOCK'
-          {"project_info":{"project_number":"895713761108","project_id":"evolucao-corporal-3dd5e","storage_bucket":"evolucao-corporal-3dd5e.firebasestorage.app"},"client":[{"client_info":{"mobilesdk_app_id":"1:895713761108:android:303acbc1335f5e59355ac1","android_client_info":{"package_name":"br.com.andre22bodybuilder.evolucaocorporal.integrado"}},"oauth_client":[],"api_key":[{"current_key":"EC_BUILD_PLACEHOLDER_KEY_12345678901234"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}
-          MOCK
-          gradle -p android-app --no-daemon --stacktrace assembleRelease
-          APK=android-app/app/build/outputs/apk/release/app-release-unsigned.apk
-          test -s "$APK"
-          unzip -l "$APK" | grep 'assets/bodyscan-sync/bodyscan-lab.html'
-          unzip -l "$APK" | grep 'assets/bodyscan-assets/reference-hologram-active.png'
-          mkdir -p ec-build-private-signing
-          cp "$APK" ec-build-private-signing/app-release-unsigned.apk
-          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" ec-build-private-signing/
-          cp "$ANDROID_HOME/build-tools/35.0.0/zipalign" ec-build-private-signing/
-          cp "$ANDROID_HOME/build-tools/35.0.0/aapt2" ec-build-private-signing/
-          if test -d "$ANDROID_HOME/build-tools/35.0.0/lib64"; then cp -r "$ANDROID_HOME/build-tools/35.0.0/lib64" ec-build-private-signing/; fi
-      - name: Preserve unsigned build and signing tools for local verification
+          umask 077
+          test -n "$EC_FIREBASE_CONFIG"
+          printf '%s' "$EC_FIREBASE_CONFIG" > android-app/app/google-services.json
+          unset EC_FIREBASE_CONFIG
+          python -c 'import json; d=json.load(open("android-app/app/google-services.json")); assert d["project_info"]["project_id"]=="evolucao-corporal-3dd5e"; assert any(c["client_info"]["android_client_info"]["package_name"]=="br.com.andre22bodybuilder.evolucaocorporal.oficial" for c in d["client"])'
+          mkdir -p "$RUNNER_TEMP/ec-unsigned"
+          for code in 5 6; do
+            version=1.4.$((code-5))
+            gradle -p android-app --no-daemon assembleRelease -PEC_VERSION_CODE="$code" -PEC_VERSION_NAME="$version"
+            APK=android-app/app/build/outputs/apk/release/app-release-unsigned.apk
+            test -s "$APK"
+            unzip -l "$APK" | grep 'assets/bodyscan-sync/bodyscan-lab.html'
+            unzip -l "$APK" | grep 'assets/bodyscan-assets/reference-hologram-active.png'
+            cp "$APK" "$RUNNER_TEMP/ec-unsigned/$code.apk"
+          done
+          rm -f android-app/app/google-services.json
+      - name: Sign with protected permanent key and verify both APKs
+        env:
+          EC_ANDROID_KEYSTORE_B64: ${{ secrets.EC_ANDROID_KEYSTORE_B64 }}
+          EC_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.EC_ANDROID_KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          test -n "$EC_ANDROID_KEYSTORE_B64"
+          test -n "$EC_ANDROID_KEYSTORE_PASSWORD"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s' "$EC_ANDROID_KEYSTORE_B64" | base64 --decode > "$tmp/signing.p12"
+          unset EC_ANDROID_KEYSTORE_B64
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          expected=2f4aeeee160a84b33359ec4d332f2092eddfa838186cda2a0e59ab7d972ce43f
+          mkdir -p ec-official-pilot
+          for code in 5 6; do
+            version=1.4.$((code-5))
+            out="ec-official-pilot/Evolucao-Corporal-Oficial-v$version.apk"
+            "$tools/zipalign" -f -P 16 4 "$RUNNER_TEMP/ec-unsigned/$code.apk" "$tmp/aligned.apk"
+            "$tools/apksigner" sign --ks "$tmp/signing.p12" --ks-type PKCS12 --ks-key-alias evolucao-corporal --ks-pass env:EC_ANDROID_KEYSTORE_PASSWORD --key-pass env:EC_ANDROID_KEYSTORE_PASSWORD --v4-signing-enabled false --out "$out" "$tmp/aligned.apk"
+            "$tools/apksigner" verify --verbose --print-certs "$out" > "$tmp/verify.txt"
+            fingerprint="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$tmp/verify.txt")"
+            test "$fingerprint" = "$expected"
+            "$tools/aapt2" dump badging "$out" > "$tmp/badging.txt"
+            grep -F "package: name='br.com.andre22bodybuilder.evolucaocorporal.oficial' versionCode='$code' versionName='$version'" "$tmp/badging.txt"
+            echo "Verified permanent certificate $fingerprint for version $version"
+          done
+          unset EC_ANDROID_KEYSTORE_PASSWORD
+          (cd ec-official-pilot && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Preserve signed pilot APKs (no deployment)
         uses: actions/upload-artifact@v4
         with:
-          name: EC-unsigned-validation-only
-          path: ec-build-private-signing/
-          retention-days: 7
+          name: EC-official-pilot-signed-pair
+          path: ec-official-pilot/
+          retention-days: 14
           if-no-files-found: error

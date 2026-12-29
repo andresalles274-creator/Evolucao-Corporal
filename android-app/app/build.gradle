@@ -8,11 +8,11 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'br.com.andre22bodybuilder.evolucaocorporal.integrado'
+        applicationId 'br.com.andre22bodybuilder.evolucaocorporal.oficial'
         minSdk 31
         targetSdk 35
-        versionCode 4
-        versionName '1.3.0'
+        versionCode (providers.gradleProperty('EC_VERSION_CODE').orElse('5').get().toInteger())
+        versionName providers.gradleProperty('EC_VERSION_NAME').orElse('1.4.0').get()
     }
 
     sourceSets {
