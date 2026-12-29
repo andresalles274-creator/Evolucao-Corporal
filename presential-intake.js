@@ -1,5 +1,5 @@
 import {intakeSections} from './intake-fields.js?v=1.0.0';
-import {mountAdipometry} from './adipometry.js?v=1.2.0';
+import {mountAdipometry} from './adipometry.js?v=1.2.1';
 import {mountBodyScanRecords} from './bodyscan-records.mjs?v=1.0.4';
 const validWeight=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=1&&Number(v)<=500;
 // Manual measurements and measured Bluetooth weight only; never use estimated body-age or other metrics.
@@ -108,7 +108,9 @@ export function createPresentialIntake({db,students=()=>[],authorized,exit,notif
   const box=document.createElement('div');target.append(box);
   const intact=()=>active()&&box.isConnected&&request===referenceRequest&&form.elements.__student.value===id;
   const defaults={age:form.elements.age.value,gender:form.elements.gender.value,weight:form.elements.weight.value};
-  mountAdipometry(box,{db,student,editable:true,defaults,notify,active:intact,beforeSave:async payload=>{
+  mountAdipometry(box,{db,student,editable:true,defaults,notify,active:intact,onReferenceGender:(value)=>{
+   if(intact()){form.elements.gender.value=value;defaults.gender=value;}
+  },beforeSave:async payload=>{
    if(!intact())throw Error('Selecione novamente o aluno.');
    if(!form.elements.__consent.checked){form.elements.__consent.closest('details').open=true;form.elements.__consent.scrollIntoView({block:'center'});throw Error('Marque o consentimento do atendimento antes de salvar as dobras.');}
    if(!selected||linkedStudent!==id){form.elements.weight.value=String(payload.assessment_weight);form.elements.age.value=String(payload.assessment_age);form.elements.gender.value=payload.assessment_gender;await persistVisit(form);}
@@ -125,7 +127,7 @@ export function createPresentialIntake({db,students=()=>[],authorized,exit,notif
    const key=e.target.name,old=String(defaults[key]??''),value=e.target.value;
    defaults[key]=value;
    const input=box.querySelector('[name=assessment_'+(key==='gender'?'gender':key)+']');
-   if(input&&(!input.value||input.value===old)){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));}
+   if(input&&(key==='gender'||!input.value||input.value===old)){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));}
    summary('Confira os dados antes de medir.');
   };
   form.oninput=syncReference;form.onchange=syncReference;

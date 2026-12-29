@@ -15,7 +15,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
   assert.equal(visual.file,sex+"-"+v+".webp");
   assert.ok(fs.existsSync(path.join(__dirname,"../adipometry-assets",visual.file)));
  }
- assert.equal(bodyVisual("","front").file,"front.png");
+ assert.equal(bodyVisual("","front").file,null);
  for(const k of Object.keys(FOLDS))for(const g of ["male","female"]){
   const [x,y]=bodyPoint(k,g);assert.ok(x>0&&x<300&&y>0&&y<500);
  }
@@ -44,8 +44,8 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.evaluate(async()=>{
   const mod=await import("/adipometry.js");const pi=await import("/presential-intake.js");
-  const student={user_id:"test-a",full_name:"Aluno de teste A",age:30,gender:"male",height_cm:175},other={user_id:"test-b",full_name:"Aluno de teste B",age:30,gender:"female",height_cm:164};
-  let records={skinfolds:[],coach_intake_visits:[],coach_intake_attachments:[],measurements:[{user_id:"test-a",assessment_date:"2026-12-20",weight:80,created_at:"2026-12-20T12:00:00Z"},{user_id:"test-b",assessment_date:"2026-12-26",weight:64,created_at:"2026-12-26T12:00:00Z"}],bodyscan_assessments:[]};
+  const student={user_id:"test-a",full_name:"Aluno de teste A",age:30,gender:"male",height_cm:175},other={user_id:"test-b",full_name:"Aluno de teste B",age:30,gender:null,height_cm:164};
+  let records={skinfolds:[],coach_intake_visits:[],coach_intake_attachments:[],measurements:[{user_id:"test-a",assessment_date:"2026-12-20",weight:80,created_at:"2026-12-20T12:00:00Z"},{user_id:"test-b",assessment_date:"2026-12-26",weight:64,created_at:"2026-12-26T12:00:00Z"}],bodyscan_assessments:[{user_id:"test-b",measured_at:"2026-12-25T12:00:00Z",profile:{sex:"female"}}]};
   window.records=records;window.messages=[];const notify=(msg,err)=>window.messages.push({msg,err});
   const db={from(table){
    let filters=[],action="select",payload=null,one=false;
@@ -68,7 +68,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
  await page.locator("[data-ad-form]").waitFor();
  const checkPlate=async(sex,view)=>{
   const suffix=sex+"-"+view+".webp";
-  await page.waitForFunction(s=>{const e=document.querySelector("[data-ad-body]");return e?.src.endsWith(s)&&e.complete&&e.naturalWidth===600&&e.naturalHeight===1000},suffix);
+  await page.waitForFunction(s=>{const e=document.querySelector("[data-ad-body]");return e?.src.split("?")[0].endsWith(s)&&e.complete&&e.naturalWidth===600&&e.naturalHeight===1000},suffix);
  };
  await checkPlate("male","front");
  await page.fill("[name=abdominal]","14");
@@ -147,6 +147,10 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
  await page.click("#pi-new");await page.selectOption('[name=__student]',"test-b");
  await page.waitForFunction(()=>document.querySelector('[name=weight]').value==='64');
  assert.equal(await page.locator('[name=assessment_weight]').inputValue(),"64");await checkPlate("female","front");
+ assert.equal(await page.locator('#pi-form [name=gender]').inputValue(),"female");
+ await page.selectOption('#pi-form [name=gender]',"male");await checkPlate("male","front");
+ await page.click('[data-ad-gender=female]');await checkPlate("female","front"); 
+ assert.equal(await page.locator('#pi-form [name=gender]').inputValue(),"female");
  assert.deepEqual(errors,[]);
  console.log("PASS: browser mobile coach create/edit, student read-only and isolation, presential linked history and unsaved relink");
  }finally{await browser.close();server.close();}

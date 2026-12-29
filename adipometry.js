@@ -4,7 +4,7 @@ export const FOLDS = {chest:"Peitoral",midaxillary:"Axilar média",triceps:"Trí
 const keys=Object.keys(FOLDS);
 const VIEWS={front:"Frente",back:"Costas",lateral:"Lateral direita"};
 // Coordinates use the same 300 × 500 plate space for every body illustration
-// (person's right side). Old neutral schematic remains when sex is unspecified.
+// (person's right side). No body is displayed until a reference sex is known.
 const SITES={
  chest:{view:"front",point:[108,141],button:[68,112],direction:"Diagonal",guide:g=>g==="female"?"Entre a linha axilar anterior e o mamilo, a um terço da distância a partir da axila.":g==="male"?"A meio caminho entre a linha axilar anterior e o mamilo.":"Selecione o sexo de referência para localizar o ponto peitoral."},
  midaxillary:{view:"lateral",point:[150,174],button:[233,174],direction:"Vertical",guide:()=>"Na linha axilar média do tronco, à altura da extremidade inferior do esterno (processo xifoide). Na vista 3D, o ponto indica a projeção dessa região, não o braço."},
@@ -19,10 +19,11 @@ const MODEL_POINTS={
  male:{chest:[116,129],midaxillary:[150,160],triceps:[198,151],subscapular:[176,155],suprailiac:[116,207],abdominal:[139,196],thigh:[118,294]},
  female:{chest:[111,135],midaxillary:[145,158],triceps:[199,145],subscapular:[175,154],suprailiac:[117,207],abdominal:[139,194],thigh:[118,295]}
 };
+export const referenceSex=v=>v==="female"||v==="male"?v:"";
 export function bodyVisual(gender,view){
- const sex=gender==="female"?"female":gender==="male"?"male":null;
+ const sex=referenceSex(gender);
  const safeView=Object.hasOwn(VIEWS,view)?view:"front";
- return {file:sex?`${sex}-${safeView}.webp`:`${safeView}.png`,label:sex==="male"?"masculino":sex==="female"?"feminino":"neutro"};
+ return {file:sex?`${sex}-${safeView}.webp`:null,label:sex==="male"?"masculino":sex==="female"?"feminino":"não informado"};
 }
 export function bodyPoint(site,gender){return MODEL_POINTS[gender]?.[site]||SITES[site]?.point;}
 const measured=x=>Number.isFinite(num(x))&&num(x)>=0.1&&num(x)<=100;
@@ -37,9 +38,11 @@ function mapHtml(){
  <div class="ad-map-head"><div><h4>Mapa das dobras</h4><span class="ad-map-caption">Toque no ponto para registrar a medida.</span></div><strong data-ad-count role="status">0 pontos</strong></div>
  <progress class="ad-progress" data-ad-progress value="0" max="7" aria-label="Dobras preenchidas"></progress>
  <div class="ad-measure-layout"><div class="ad-visual">
- <div class="ad-view-tabs" role="group" aria-label="Vista do corpo">${Object.entries(VIEWS).map(([v,label])=>`<button type="button" data-ad-view="${v}" aria-pressed="false">${label}</button>`).join("")}</div>
- <div class="ad-plate"><div class="ad-plate-label" data-ad-view-title></div><img data-ad-body alt="" width="600" height="1000" decoding="async"><div data-ad-markers></div><span class="ad-right-label">D = direita da pessoa</span></div>
- <div class="ad-legend"><span><i></i> A medir</span><span><i></i> Preenchido</span></div>
+ <div class="ad-view-tabs ad-gender-tabs" role="group" aria-label="Sexo de referência do modelo"><button type="button" data-ad-gender="male" aria-pressed="false">Masculino</button><button type="button" data-ad-gender="female" aria-pressed="false">Feminino</button></div>
+ <div class="ad-gender-state" data-ad-gender-state role="status"></div>
+ <div class="ad-view-tabs" data-ad-view-tabs role="group" aria-label="Vista do corpo">${Object.entries(VIEWS).map(([v,label])=>`<button type="button" data-ad-view="${v}" aria-pressed="false">${label}</button>`).join("")}</div>
+ <div class="ad-plate" data-ad-plate hidden><div class="ad-plate-label" data-ad-view-title></div><img data-ad-body alt="" width="600" height="1000" decoding="async"><div data-ad-markers></div><span class="ad-right-label">D = direita da pessoa</span></div>
+ <div class="ad-legend" data-ad-legend><span><i></i> A medir</span><span><i></i> Preenchido</span></div>
  </div><div class="ad-measure-fields"><div class="ad-guide" data-ad-guide></div><div data-ad-field-slot></div><button type="button" class="ad-secondary ad-next" data-ad-next>Próxima dobra ›</button></div></div>
  <p class="ad-map-caption ad-map-note">Desenho esquemático para localizar as regiões; confirme os pontos anatômicos na pessoa. Meça o lado direito, em pé, e use leituras repetidas concordantes.</p>
  </section>`;
@@ -84,14 +87,16 @@ function history(rows,editable){
  }).join("");
 }
 function field(label,name,type,value,attrs=""){return `<label class="ad-field"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${attrs}></label>`;}
-export function mountAdipometry(root,{db,student,editable=false,defaults={},notify=()=>{},active=()=>true,onSaved=()=>{},beforeSave=()=>{}}){
+export function mountAdipometry(root,{db,student,editable=false,defaults={},notify=()=>{},active=()=>true,onSaved=()=>{},beforeSave=()=>{},onReferenceGender=()=>{}}){
  if(!root||!student?.user_id)return;
  const target=student.user_id;
  let rows=[],record=null,lastSaved=null,loading=false,refreshVersion=0,historyState="loading";
+ let currentGender=referenceSex(defaults.gender)||referenceSex(student.gender),genderClaimed=!!currentGender,genderOrigin="";
+ let setGenderFromHistory=()=>{};
  const live=()=>root.isConnected&&active();
  const q=s=>root.querySelector(s);
  const valid=()=>live()&&student.user_id===target;
- const seed=()=>({assessment_date:today(),assessment_age:defaults.age||student.age||"",assessment_gender:defaults.gender||student.gender||"",assessment_weight:defaults.weight??"",protocol:PROTOCOLS[7]});
+ const seed=()=>({assessment_date:today(),assessment_age:defaults.age||student.age||"",assessment_gender:currentGender,assessment_weight:defaults.weight??"",protocol:PROTOCOLS[7]});
  function formHtml(v){
   return `<form class="ad-form" data-ad-form><h3>${record?"Corrigir avaliação":"Nova avaliação"}</h3><div class="ad-grid">
   ${field("Data da avaliação","assessment_date","date",v.assessment_date,"required")}
@@ -125,7 +130,12 @@ export function mountAdipometry(root,{db,student,editable=false,defaults={},noti
     if(focus)form.elements[k].focus();
    }
    const preview=()=>{
-    const gender=form.elements.assessment_gender.value,sites=sitesNow();
+    const gender=referenceSex(form.elements.assessment_gender.value),sites=sitesNow();
+    form.querySelectorAll("[data-ad-gender]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.adGender===gender)));
+    q("[data-ad-gender-state]").textContent=gender?(genderOrigin&&!record?genderOrigin+" · confira o sexo de referência.":"Modelo 3D "+bodyVisual(gender,view).label):"Selecione Masculino ou Feminino para exibir o modelo 3D.";
+    q("[data-ad-plate]").hidden=!gender;
+    q("[data-ad-view-tabs]").hidden=!gender;
+    q("[data-ad-legend]").hidden=!gender;
     keys.forEach(k=>{const input=form.elements[k],show=sites.includes(k);input.closest("label").hidden=!show;input.disabled=!show;input.required=show;});
     if(!sites.includes(selected)){
      selected=sites.find(k=>!isMeasured(k))||sites[0]||null;
@@ -137,16 +147,17 @@ export function mountAdipometry(root,{db,student,editable=false,defaults={},noti
     form.querySelectorAll("[data-ad-view]").forEach(b=>{
      const name=b.dataset.adView,count=sites.filter(k=>SITES[k].view===name),done=count.filter(k=>completed.includes(k)).length;
      b.textContent=VIEWS[name]+(count.length?` ${done}/${count.length}`:"");
-     b.setAttribute("aria-pressed",String(name===view));b.disabled=!count.length;
+     b.setAttribute("aria-pressed",String(name===view));b.disabled=!gender||!count.length;
     });
     const signature=JSON.stringify([gender,sites,view]);
     if(signature!==mapSignature){
      mapSignature=signature;
      const visual=bodyVisual(gender,view);
-     body.src=new URL(`./adipometry-assets/${visual.file}`,import.meta.url).href;
+     if(visual.file)body.src=new URL(`./adipometry-assets/${visual.file}?v=3d2`,import.meta.url).href;
+     else body.removeAttribute("src");
      body.alt=`Modelo anatômico ${visual.label}: ${VIEWS[view]}. Marcas no lado direito da pessoa.`;
      q("[data-ad-view-title]").textContent=view==="front"?"D ← Frente":view==="back"?"Costas → D":"Lado direito";
-     markers.innerHTML=sites.map((k,i)=>SITES[k].view===view?marker(k,i,gender):"").join("");
+     markers.innerHTML=gender?sites.map((k,i)=>SITES[k].view===view?marker(k,i,gender):"").join(""):"";
      markers.querySelectorAll("[data-ad-site]").forEach(b=>b.onclick=()=>selectSite(b.dataset.adSite,true));
     }
     markers.querySelectorAll("[data-ad-pin]").forEach(pin=>{
@@ -183,7 +194,18 @@ export function mountAdipometry(root,{db,student,editable=false,defaults={},noti
    };
    q("[data-ad-next]").onclick=nextSite;
    form.addEventListener("keydown",e=>{if(e.key==="Enter"&&keys.includes(e.target.name)){e.preventDefault();if(sitesNow().every(isMeasured))form.querySelector('button[type="submit"]').focus();else nextSite();}});
-   form.oninput=preview; form.onchange=preview; preview();
+   const genderInput=form.elements.assessment_gender;
+   const chooseGender=(value,source="")=>{
+    const gender=referenceSex(value);
+    if(source&&(genderClaimed||genderInput.value||!gender||record))return;
+    if(!source)genderClaimed=true;
+    currentGender=gender;genderOrigin=source;genderInput.value=gender;
+    onReferenceGender(gender,source);preview();
+   };
+   setGenderFromHistory=(value,source)=>{if(valid()&&form.isConnected)chooseGender(value,source)};
+   form.querySelectorAll("[data-ad-gender]").forEach(b=>b.onclick=()=>chooseGender(b.dataset.adGender));
+   form.oninput=form.onchange=e=>{if(e.target===genderInput)chooseGender(genderInput.value);else preview()};
+   preview();
    if(q("[data-ad-cancel]"))q("[data-ad-cancel]").onclick=()=>{record=null;draw()};
    form.onsubmit=async e=>{
     e.preventDefault();if(loading||!valid())return;
@@ -217,6 +239,18 @@ export function mountAdipometry(root,{db,student,editable=false,defaults={},noti
   }catch(err){if(valid()&&request===refreshVersion){historyState="error";if(!initial&&q("[data-ad-history]"))q("[data-ad-history]").innerHTML='<p role="alert" class="ad-muted">Não foi possível carregar o histórico. Toque em Atualizar.</p>';if(initial)root.innerHTML='<section class="ad-panel"><h2>Adipometria</h2><p role="alert">Não foi possível carregar as avaliações.</p><button type="button" class="ad-secondary" data-ad-retry>Tentar novamente</button></section>';if(initial)q("[data-ad-retry]").onclick=()=>refresh(true);notify("Não foi possível carregar a adipometria: "+err.message,true);}}
   finally{if(button?.isConnected)button.disabled=false;}
  }
- draw();void refresh(false);
+ async function prefillReferenceGender(){
+  // Never infer from the student's name or overwrite a manual selection.
+  if(!editable||genderClaimed||currentGender||!valid())return;
+  const prior=rows.find(r=>referenceSex(r.assessment_gender));
+  if(prior){setGenderFromHistory(prior.assessment_gender,"Referência da última adipometria");return}
+  try{
+   const result=await db.from("bodyscan_assessments").select("profile,measured_at").eq("user_id",target).order("measured_at",{ascending:false}).limit(10);
+   if(!valid()||genderClaimed||currentGender||result.error)return;
+   const scan=(result.data||[]).find(r=>referenceSex(r.profile?.sex));
+   if(scan)setGenderFromHistory(scan.profile.sex,"Referência do BodyScan 360");
+  }catch(_){/* Keep explicit selection available when history is unavailable. */}
+ }
+ draw();void refresh(false).then(prefillReferenceGender);
 }
 
