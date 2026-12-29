@@ -18,7 +18,7 @@ import { bindExerciseVideos } from "./exercise-video.js?v=1.0.1";
 
 import {createNotifications} from "./integrations/notifications/ui.mjs?v=3";
 import {createPhonePush} from "./integrations/push/ui.mjs?v=2";
-const APP_VERSION="10.25.19";
+const APP_VERSION="10.25.20";
 const PHOTO_BUCKET="evolution-photos";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const deviceAccess=createDeviceAccess({db:supabase,url:SUPABASE_URL,key:SUPABASE_KEY});
@@ -1150,9 +1150,9 @@ function inactiveView(){
      <path d="M12 17v1.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
     </svg>
    </div>
-   <div class="payment-lock__eyebrow">Aviso importante</div>
-   <h1 class="payment-lock__title">ACESSO <strong>BLOQUEADO</strong></h1>
-   <p class="payment-lock__description">Seu acesso ao aplicativo está temporariamente pausado. Para continuar acompanhando seus treinos, dieta e evolução, aguarde a autorização do seu coach.</p>
+   <div class="payment-lock__eyebrow">${paymentNoticeEnabled?"Pendência de pagamento":"Aviso importante"}</div>
+   <h1 class="payment-lock__title">${paymentNoticeEnabled?'APLICATIVO <strong>BLOQUEADO</strong><span class="payment-lock__reason">DEVIDO À FALTA DE PAGAMENTO</span>':'ACESSO <strong>BLOQUEADO</strong>'}</h1>
+   <p class="payment-lock__description">${paymentNoticeEnabled?"Regularize sua mensalidade com seu coach para voltar a acessar o aplicativo.":"Seu acesso ao aplicativo está temporariamente pausado. Para continuar acompanhando seus treinos, dieta e evolução, aguarde a autorização do seu coach."}</p>
    <div class="payment-lock__safe">Seus treinos, dietas, fotos e avaliações continuam salvos. O acesso será liberado após a autorização do coach.</div>
    <div class="payment-lock__actions">
     <button id="inactiveCheck" class="payment-lock__check" type="button">Verificar liberação</button>

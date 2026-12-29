@@ -16,3 +16,4 @@
 .payment-lock__logout{min-height:44px;background:transparent;color:#adaba8;border:0;border-radius:12px}
 .payment-lock__hint{display:block;margin:14px 0 0;color:#a09b99;font-size:12px;line-height:1.5}
 @media(max-width:370px){.payment-lock__panel{padding:23px 17px}.payment-lock__symbol{width:122px;height:122px;margin-top:18px}.payment-lock__title{font-size:30px}}
+.payment-lock__reason{display:block;margin-top:13px;color:#fff;font-size:clamp(22px,6vw,31px);font-weight:950;line-height:1.15;letter-spacing:-.025em;overflow-wrap:break-word}
