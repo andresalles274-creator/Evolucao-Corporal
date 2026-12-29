@@ -10,6 +10,14 @@ export function latestWeight(manual=[],scans=[]){
  ];
  return choices.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)).sort((a,b)=>b.sort.localeCompare(a.sort))[0]||null;
 }
+async function readReferenceWeight(db,id){
+ const [manual,scans]=await Promise.allSettled([
+  Promise.resolve().then(()=>db.from('measurements').select('assessment_date,created_at,weight').eq('user_id',id).order('assessment_date',{ascending:false}).order('created_at',{ascending:false}).limit(10)),
+  Promise.resolve().then(()=>db.from('bodyscan_assessments').select('measured_at,metrics').eq('user_id',id).order('measured_at',{ascending:false}).limit(10))
+ ]);
+ const rows=r=>r.status==='fulfilled'&&!r.value.error&&Array.isArray(r.value.data)?r.value.data:[];
+ return {ref:latestWeight(rows(manual),rows(scans)),incomplete:[manual,scans].some(r=>r.status!=='fulfilled'||r.value?.error)};
+}
 export function createPresentialIntake({db,students=()=>[],authorized,exit,notify}){
  let host=null,coach=null,selected=null,rows=[],attachments=[],data={},notes='',consent=false,linkedStudent=null,openRequest=0,referenceRequest=0,draftTarget=null,savingVisit=false;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,44 +27,50 @@ export function createPresentialIntake({db,students=()=>[],authorized,exit,notif
  function drawBodyScan(){
   if(!active())return;
   const section=host.querySelector('#pi-bodyscan'),link=host.querySelector('[name=__student]');
-  const bound=linkedStudent||'';
   const candidates=students().filter(s=>s.user_id&&s.is_active!==false);
-  section.innerHTML='<div class="pi-bodyscan-card pi-bodyscan-integrated"><h3>BodyScan 360 Integrado · 0.7</h3><p>Bioimpedância Bluetooth, histórico e relatórios na ficha do aluno. Salve o atendimento antes de sair se já preencheu dados.</p><div class="pi-bs-choice"></div><div class="pi-bs-records"></div></div>';
+  const initial=candidates.some(s=>s.user_id===link.value)?link.value:'';
+  section.innerHTML='<div class="pi-bodyscan-card pi-bodyscan-integrated"><h3>BodyScan 360 Integrado · 0.7</h3><p>Bioimpedância Bluetooth, histórico e relatórios na ficha do aluno.</p><div class="pi-bs-choice"></div><div class="pi-bs-records"></div></div>';
   const choice=section.querySelector('.pi-bs-choice'),target=section.querySelector('.pi-bs-records');
-  if(link.value!==bound){choice.textContent='Salve ou desfaça a alteração de vínculo acima antes de iniciar a leitura.';return;}
-  const present=id=>candidates.find(s=>s.user_id===id);
-  let picker=null;
+  const label=document.createElement('label');label.className='pi-field';label.textContent='Selecionar aluno para esta bioimpedância';
+  const picker=document.createElement('select');picker.id='pi-bs-student';
+  picker.append(new Option('Escolha um aluno cadastrado',''));
+  for(const s of candidates)picker.append(new Option(s.full_name||'Aluno',s.user_id));
+  picker.value=initial;label.append(picker);choice.append(label);
+  const p=document.createElement('p');p.textContent='Acesso independente: não precisa salvar o atendimento. A leitura vai somente para a ficha do aluno selecionado.';choice.append(p);
   function choose(id){
    target.replaceChildren();
-   const student=present(id);if(!student)return;
-   // Each selection gets an independent host: stale asynchronous reads cannot replace another student's view.
+   const student=candidates.find(s=>s.user_id===id);if(!student)return;
    const box=document.createElement('div');target.append(box);
-   const intact=()=>active()&&box.isConnected&&link.value===(linkedStudent||'')&&(bound?linkedStudent===id:picker.value===id)&&students().some(s=>s.user_id===id&&s.is_active!==false);
-   void mountBodyScanRecords(box,{db,student,coachId:coach,active:intact,reference:bound?host.querySelector('[name=weight]')?.value:undefined,notify});
+   const intact=()=>active()&&box.isConnected&&picker.value===id&&students().some(s=>s.user_id===id&&s.is_active!==false);
+   // Use the attendance weight only if both selections identify the same student.
+   const reference=link.value===id?host.querySelector('[name=weight]')?.value:undefined;
+   void mountBodyScanRecords(box,{db,student,coachId:coach,active:intact,reference,notify});
+   const input=box.querySelector('[name=reference]');
+   if(input&&!input.value){
+    let edited=false;input.addEventListener('input',()=>{edited=true;},{once:true});
+    void readReferenceWeight(db,id).then(({ref})=>{
+     if(intact()&&input.isConnected&&!edited&&!input.value&&ref&&ref.weight<=300) input.value=String(ref.weight);
+    });
+   }
   }
-  if(bound){
-   const student=present(bound);
-   if(!student){choice.textContent='O aluno vinculado não está ativo ou disponível. Revise o vínculo antes da leitura.';return;}
-   const p=document.createElement('p');p.textContent='Aluno vinculado: '+(student.full_name||'Aluno');choice.append(p);choose(bound);
-  }else{
-   const label=document.createElement('label');label.className='pi-field';label.textContent='Selecionar aluno para esta bioimpedância';
-   picker=document.createElement('select');picker.id='pi-bs-student';
-   picker.append(new Option('Escolha um aluno cadastrado',''));
-   for(const s of candidates)picker.append(new Option(s.full_name||'Aluno',s.user_id));
-   label.append(picker);choice.append(label);
-   const p=document.createElement('p');p.textContent='O resultado vai à ficha selecionada. Este atendimento não será vinculado automaticamente.';choice.append(p);
-   picker.onchange=()=>choose(picker.value);
-  }
+  picker.onchange=()=>choose(picker.value);
+  if(initial)choose(initial);
  }
  function listHtml(){return rows.map(r=>`<button type="button" data-visit="${esc(r.id)}" class="${r.id===selected?'pi-current':''}"><strong>${esc(r.full_name)}</strong><small>${new Date(r.updated_at).toLocaleDateString('pt-BR')}</small></button>`).join('')||'<p>Nenhum atendimento ainda.</p>';}
  function bindVisits(){host.querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>{if(!savingVisit)void open(b.dataset.visit);});}
- function draw(){if(!active())return;const name=data.full_name||'Nova avaliação';const linked=students().find(s=>s.user_id===linkedStudent);host.innerHTML=`<div class="pi-panel"><header class="pi-head"><div class="pi-brand"><img src="./coach-a-neon.svg" alt="Marca Evolução Corporal"><div><h1>Evolução Corporal</h1><p>Atendimento presencial · Avaliação inicial</p></div></div><button type="button" id="pi-back">Voltar ao aplicativo</button></header><div class="pi-layout"><aside class="pi-aside"><button id="pi-new" type="button">+ Novo atendimento</button><button id="pi-go-bodyscan" type="button">Ir para BodyScan 360</button><button id="pi-go-adipometry" type="button">Ir para Adipometria</button><h3>Atendimentos registrados</h3><div class="pi-list">${listHtml()}</div></aside><main class="pi-main"><div class="pi-intro"><h2>${esc(name)}</h2><p>Preencha junto ao aluno. Salve a ficha antes de anexar exames ou imagens.</p></div><form id="pi-form"><div class="pi-sections"><details open><summary>Vincular aluno do aplicativo</summary><div class="pi-fields"><label class="pi-field"><span>Aluno cadastrado (selecione para compartilhar a adipometria)</span><select name="__student"><option value="">Sem vínculo</option>${students().map(s=>`<option value="${esc(s.user_id)}" ${s.user_id===linkedStudent?"selected":""}>${esc(s.full_name||"Aluno")}</option>`).join("")}${linkedStudent&&!linked?`<option value="${esc(linkedStudent)}" selected>Aluno vinculado não disponível na lista ativa</option>`:""}</select></label><p id="pi-link-info" role="status">Escolha o aluno para preencher os dados do cadastro e abrir o mapa corporal.</p><button type="button" id="pi-open-map">Abrir mapa de adipometria</button><p>Confira os dados e o consentimento antes de salvar. O peso anterior é apenas referência.</p></div></details>${intakeSections.map((section,i)=>`<details ${i===0?'open':''}><summary>${esc(section.title)}</summary><div class="pi-fields">${section.fields.map(field).join('')}</div></details>`).join('')}<details open><summary>Observações do atendimento</summary><label class="pi-field"><span>Impressões, orientações e próximos passos</span><textarea name="__notes" rows="5">${esc(notes)}</textarea></label><label class="pi-check"><input type="checkbox" name="__consent" ${consent?'checked':''}>O aluno foi informado sobre a finalidade do registro e autorizou o tratamento das informações e anexos.</label></details></div><div class="pi-actions"><button type="submit" id="pi-save">Salvar atendimento</button><span id="pi-status" role="status"></span></div></form><section id="pi-adipometry"><h3>Adipometria • Dobras cutâneas</h3><p id="pi-adipometry-note">Selecione um aluno cadastrado para abrir o mapa.</p><div id="pi-adipometry-host"></div></section><section id="pi-bodyscan" aria-label="Bioimpedância BodyScan 360"></section><section class="pi-uploads"><h3>Exames e imagens</h3><p>Arquivos privados: PDF, JPG, PNG ou WebP, até 15 MB por arquivo.</p><form id="pi-upload"><input type="file" name="file" accept=".pdf,image/jpeg,image/png,image/webp" required ${selected?'':'disabled'}><input name="label" placeholder="Descrição do arquivo (opcional)" maxlength="120"><button ${selected?'':'disabled'}>Anexar arquivo</button></form><div class="pi-attachments">${attachments.map(a=>`<div><span>${esc(a.file_name)}</span><button type="button" data-open="${a.id}">Abrir</button><button type="button" data-remove="${a.id}">Excluir</button></div>`).join('')}</div></section></main></div></div>`;
+ function draw(){if(!active())return;const name=data.full_name||'Nova avaliação';const linked=students().find(s=>s.user_id===linkedStudent);host.innerHTML=`<div class="pi-panel"><header class="pi-head"><div class="pi-brand"><img src="./coach-a-neon.svg" alt="Marca Evolução Corporal"><div><h1>Evolução Corporal</h1><p>Atendimento presencial · Avaliação inicial</p></div></div><button type="button" id="pi-back">Voltar ao aplicativo</button></header><div class="pi-layout"><aside class="pi-aside"><button id="pi-new" type="button">+ Novo atendimento</button><button id="pi-go-bodyscan" type="button" aria-pressed="false">Somente BodyScan 360</button><button id="pi-go-adipometry" type="button">Ir para Adipometria</button><h3>Atendimentos registrados</h3><div class="pi-list">${listHtml()}</div></aside><main class="pi-main"><button type="button" id="pi-return-intake" hidden>Voltar ao atendimento</button><div class="pi-intro"><h2>${esc(name)}</h2><p>Preencha junto ao aluno. Salve a ficha antes de anexar exames ou imagens.</p></div><form id="pi-form"><div class="pi-sections"><details open><summary>Vincular aluno do aplicativo</summary><div class="pi-fields"><label class="pi-field"><span>Aluno cadastrado (selecione para compartilhar a adipometria)</span><select name="__student"><option value="">Sem vínculo</option>${students().map(s=>`<option value="${esc(s.user_id)}" ${s.user_id===linkedStudent?"selected":""}>${esc(s.full_name||"Aluno")}</option>`).join("")}${linkedStudent&&!linked?`<option value="${esc(linkedStudent)}" selected>Aluno vinculado não disponível na lista ativa</option>`:""}</select></label><p id="pi-link-info" role="status">Escolha o aluno para preencher os dados do cadastro e abrir o mapa corporal.</p><button type="button" id="pi-open-map">Abrir mapa de adipometria</button><p>Confira os dados e o consentimento antes de salvar. O peso anterior é apenas referência.</p></div></details>${intakeSections.map((section,i)=>`<details ${i===0?'open':''}><summary>${esc(section.title)}</summary><div class="pi-fields">${section.fields.map(field).join('')}</div></details>`).join('')}<details open><summary>Observações do atendimento</summary><label class="pi-field"><span>Impressões, orientações e próximos passos</span><textarea name="__notes" rows="5">${esc(notes)}</textarea></label><label class="pi-check"><input type="checkbox" name="__consent" ${consent?'checked':''}>O aluno foi informado sobre a finalidade do registro e autorizou o tratamento das informações e anexos.</label></details></div><div class="pi-actions"><button type="submit" id="pi-save">Salvar atendimento</button><span id="pi-status" role="status"></span></div></form><section id="pi-adipometry"><h3>Adipometria • Dobras cutâneas</h3><p id="pi-adipometry-note">Selecione um aluno cadastrado para abrir o mapa.</p><div id="pi-adipometry-host"></div></section><section id="pi-bodyscan" aria-label="Bioimpedância BodyScan 360"></section><section class="pi-uploads"><h3>Exames e imagens</h3><p>Arquivos privados: PDF, JPG, PNG ou WebP, até 15 MB por arquivo.</p><form id="pi-upload"><input type="file" name="file" accept=".pdf,image/jpeg,image/png,image/webp" required ${selected?'':'disabled'}><input name="label" placeholder="Descrição do arquivo (opcional)" maxlength="120"><button ${selected?'':'disabled'}>Anexar arquivo</button></form><div class="pi-attachments">${attachments.map(a=>`<div><span>${esc(a.file_name)}</span><button type="button" data-open="${a.id}">Abrir</button><button type="button" data-remove="${a.id}">Excluir</button></div>`).join('')}</div></section></main></div></div>`;
  drawBodyScan();
  const form=host.querySelector('#pi-form'),link=form.elements.__student;
  draftTarget=linkedStudent;
  host.querySelector('#pi-back').onclick=()=>{if(!savingVisit)exit();};
- host.querySelector('#pi-go-bodyscan').onclick=()=>host.querySelector('#pi-bodyscan').scrollIntoView({block:'start',behavior:'smooth'});
- const goMap=()=>{if(!link.value){link.focus();notify('Selecione um aluno cadastrado primeiro.',true);return;}host.querySelector('#pi-adipometry').scrollIntoView({block:'start',behavior:'smooth'});};
+ const onlyBodyScan=enabled=>{
+  host.querySelector('.pi-main').classList.toggle('pi-bodyscan-only',enabled);
+  host.querySelector('#pi-return-intake').hidden=!enabled;
+  host.querySelector('#pi-go-bodyscan').setAttribute('aria-pressed',String(enabled));
+ };
+ host.querySelector('#pi-go-bodyscan').onclick=()=>{onlyBodyScan(true);host.querySelector('#pi-return-intake').scrollIntoView({block:'start',behavior:'smooth'});};
+ host.querySelector('#pi-return-intake').onclick=()=>{onlyBodyScan(false);host.querySelector('.pi-intro').scrollIntoView({block:'start',behavior:'smooth'});};
+ const goMap=()=>{onlyBodyScan(false);if(!link.value){link.focus();notify('Selecione um aluno cadastrado primeiro.',true);return;}host.querySelector('#pi-adipometry').scrollIntoView({block:'start',behavior:'smooth'});};
  host.querySelector('#pi-go-adipometry').onclick=goMap;host.querySelector('#pi-open-map').onclick=goMap;
  host.querySelector('#pi-new').onclick=()=>{if(savingVisit)return;++openRequest;++referenceRequest;selected=null;linkedStudent=null;draftTarget=null;data={};notes='';consent=false;attachments=[];draw();};
  bindVisits();form.onsubmit=save;
@@ -117,24 +131,16 @@ export function createPresentialIntake({db,students=()=>[],authorized,exit,notif
   form.oninput=syncReference;form.onchange=syncReference;
 
   // Read only the chosen student's measurements under the existing coach RLS.
-  const [manual,scans]=await Promise.allSettled([
-   Promise.resolve().then(()=>db.from('measurements').select('assessment_date,created_at,weight').eq('user_id',id).order('assessment_date',{ascending:false}).order('created_at',{ascending:false}).limit(10)),
-   Promise.resolve().then(()=>db.from('bodyscan_assessments').select('measured_at,metrics').eq('user_id',id).order('measured_at',{ascending:false}).limit(10))
-  ]);
+  const {ref,incomplete}=await readReferenceWeight(db,id);
   if(!intact())return;
-  const getRows=r=>r.status==='fulfilled'&&!r.value.error?Array.isArray(r.value.data)?r.value.data:[]:[];
-  const ref=latestWeight(getRows(manual),getRows(scans));
-  let applied=false;
   if(ref&&!weightAtStart&&form.elements.weight.value===''){
-   applied=true;
    form.elements.weight.value=String(ref.weight);
    defaults.weight=String(ref.weight);
    const input=adWeight();if(input&&!baseWeight&&!input.value){input.value=String(ref.weight);input.dispatchEvent(new Event('input',{bubbles:true}));}
    form.elements.weight.closest('details').open=true;
    summary('Último peso: '+ref.source+' em '+ref.date.split('-').reverse().join('/')+'. Confira antes de medir.');
   }else if(form.elements.weight.value)summary('Peso de referência no formulário; confirme ou atualize.');
-  else summary([manual,scans].some(r=>r.status!=='fulfilled'||r.value?.error)?'Não foi possível consultar todo o histórico. Informe o peso atual.':'Nenhum peso disponível para preenchimento. Informe o peso atual.');
-  if(applied&&selected&&linkedStudent===id)drawBodyScan();
+  else summary(incomplete?'Não foi possível consultar todo o histórico. Informe o peso atual.':'Nenhum peso disponível para preenchimento. Informe o peso atual.');
  }
  async function refresh(){const {data:r,error}=await db.from('coach_intake_visits').select('*').eq('coach_id',coach).order('updated_at',{ascending:false}).limit(200);if(error)throw error;rows=r||[];}
  async function open(id){const r=rows.find(x=>x.id===id);if(!r)return;const request=++openRequest;++referenceRequest;selected=id;linkedStudent=r.linked_student_id||null;data={...(r.details||{})};data.full_name=r.full_name;data.phone=r.phone||data.phone||'';notes=r.notes||'';consent=!!r.consent_recorded;const a=await db.from('coach_intake_attachments').select('*').eq('visit_id',id).order('created_at',{ascending:false});if(request!==openRequest||!active())return;attachments=a.data||[];if(a.error)notify(a.error.message,true);draw();}
@@ -159,7 +165,7 @@ export function createPresentialIntake({db,students=()=>[],authorized,exit,notif
    host.querySelector('.pi-intro h2').textContent=full_name;
    host.querySelector('#pi-status').textContent='Atendimento salvo.';
    host.querySelectorAll('#pi-upload input,#pi-upload button').forEach(x=>x.disabled=false);
-   linkNote();drawBodyScan();
+   linkNote();
    try{await refresh();if(active()&&form.isConnected){host.querySelector('.pi-list').innerHTML=listHtml();bindVisits();}}catch(err){if(active())notify('Atendimento salvo. Não foi possível atualizar a lista.',true);}
    return selected;
   }finally{savingVisit=false;if(button.isConnected)button.disabled=false;if(link.isConnected)link.disabled=false;}

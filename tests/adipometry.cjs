@@ -22,7 +22,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
  const base=path.resolve(__dirname,"..");
  const server=http.createServer((req,res)=>{
   const name=new URL(req.url,"http://localhost").pathname;
-  if(name==="/"){res.setHeader("Content-Type","text/html");return res.end('<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/adipometry.css"><div id="host"></div>');}
+  if(name==="/"){res.setHeader("Content-Type","text/html");return res.end('<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/adipometry.css"><link rel="stylesheet" href="/presential-intake.css"><div id="host"></div>');}
   const f=path.join(base,name);if(!f.startsWith(base)||!fs.existsSync(f)){res.statusCode=404;return res.end("not found");}
   res.setHeader("Content-Type",name.endsWith(".js")?"text/javascript":name.endsWith(".css")?"text/css":name.endsWith(".png")?"image/png":name.endsWith(".mjs")?"text/javascript":"text/plain");res.end(fs.readFileSync(f));
  });
@@ -51,7 +51,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
     }).then(resolve,reject)}
    };return chain;
   }};
-  window.show=(mode,id="test-a")=>{const root=document.querySelector("#host");root.replaceChildren();const sub=document.createElement("div");root.append(sub);if(mode==="visit"){pi.createPresentialIntake({db,students:()=>[student,other],authorized:()=>"mock-coach",notify,exit:()=>{}}).mount(sub);}else{mod.mountAdipometry(sub,{db,student:id===student.user_id?student:other,editable:mode==="coach",notify,defaults:{weight:80}});}};
+  window.show=(mode,id="test-a")=>{document.body.classList.toggle("presential-mode",mode==="visit");const root=document.querySelector("#host");root.replaceChildren();const sub=document.createElement("div");root.append(sub);if(mode==="visit"){pi.createPresentialIntake({db,students:()=>[student,other],authorized:()=>"mock-coach",notify,exit:()=>{}}).mount(sub);}else{mod.mountAdipometry(sub,{db,student:id===student.user_id?student:other,editable:mode==="coach",notify,defaults:{weight:80}});}};
   window.show("coach");
  });
  await page.locator("[data-ad-form]").waitFor();
@@ -92,8 +92,17 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
  assert.equal(await page.locator("[data-ad-form]").count(),0);assert.equal(await page.locator("[data-ad-edit]").count(),0);assert.equal(await page.locator(".ad-history").count(),1);
  await page.evaluate(()=>window.show("student","test-b"));await page.getByText("Nenhuma avaliação por adipômetro registrada.").waitFor();
  await page.evaluate(()=>window.show("visit"));await page.locator("#pi-form").waitFor();
+ await page.click("#pi-go-bodyscan");
+ assert.equal(await page.locator("#pi-form").isVisible(),false);
+ await page.selectOption("#pi-bs-student","test-b");
+ await page.locator(".bs-launch-form").waitFor();
+ await page.waitForFunction(()=>document.querySelector('.bs-launch-form [name=reference]').value==='64');
+ assert.equal(await page.evaluate(()=>window.records.coach_intake_visits.length),0);
+ await page.click("#pi-return-intake");assert.equal(await page.locator("#pi-form").isVisible(),true);
+
  await page.selectOption('[name=__student]',"test-a");
  await page.locator("[data-ad-form]").waitFor();
+ assert.equal(await page.locator("#pi-bs-student").inputValue(),"test-a");
  await page.waitForFunction(()=>document.querySelector('[name=weight]').value==='80');
  assert.equal(await page.locator('[name=full_name]').inputValue(),"Aluno de teste A");
  assert.equal(await page.locator('[name=height_cm]').inputValue(),"175");

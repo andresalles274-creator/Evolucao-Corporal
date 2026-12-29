@@ -52,3 +52,8 @@ body:has(.pi-bodyscan-dialog[open]){overflow:hidden}
 
 /* Integração com seleção explícita de aluno; não carrega o laboratório antigo. */
 .pi-bodyscan-integrated{display:block;min-width:0;scroll-margin-top:16px}.pi-bodyscan-integrated h3{margin:0 0 8px;color:#ffb300}.pi-bodyscan-integrated .pi-field{padding:10px 0}.pi-bs-records{min-width:0}.pi-bs-records h2{font-size:19px;margin:14px 0 6px}.pi-bs-records .bs-launch-form{min-width:0}.pi-bs-records .bs-launch-form button{white-space:normal;min-height:48px}.pi-bs-records .bs-launch-form button:not(:disabled){background:linear-gradient(135deg,#ffce48,#ffb300)!important;color:#17120a!important;border-color:#ffb300!important}.pi-bs-records .bs-launch-form button:disabled{opacity:.55}#pi-go-bodyscan{width:100%;margin-top:8px}
+
+/* Independent BodyScan access; retain the in-progress attendance in the DOM. */
+html body.presential-mode .pi-panel #pi-return-intake[hidden]{display:none!important}
+html body.presential-mode .pi-panel .pi-main.pi-bodyscan-only > :is(.pi-intro,#pi-form,#pi-adipometry,.pi-uploads){display:none!important}
+html body.presential-mode .pi-panel #pi-return-intake:not([hidden]){display:block!important;width:100%;margin:0 0 12px;min-height:44px}

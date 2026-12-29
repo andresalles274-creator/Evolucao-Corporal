@@ -61,3 +61,24 @@
 .pi-main .ad-map .ad-field{background:#fff}
 @media(min-width:740px){.ad-map{padding:16px}}
 @media(max-width:340px){.ad-map{padding:8px}.ad-panel .ad-pin-button{width:34px;height:34px}.ad-map [data-ad-folds]{grid-template-columns:1fr}}
+
+/* Presential shell is dark, but the adipometry card intentionally stays light.
+   Protect this component from the shell's global !important paragraph/button/input colors. */
+html body.presential-mode .pi-panel #pi-adipometry .ad-panel{background:#fff!important;color:#172c40!important;border-color:#c9d3dd!important;color-scheme:light!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-panel :is(h2,h3,h4,strong,.ad-field,.ad-direction){color:#172c40!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-panel :is(p,.ad-muted,.ad-map-caption,.ad-metric span){color:#344658!important;opacity:1!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-map{background:#f7f8fa!important;border-color:#d3d9e0!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-guide{background:#f7f4eb!important;border-color:#c3ab61!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-guide p{font-weight:500}
+html body.presential-mode .pi-panel #pi-adipometry .ad-map .ad-field{background:#fff!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-panel :is(input,select){background:#fff!important;color:#172c40!important;border:1px solid #8b99a8!important;color-scheme:light!important;box-shadow:none!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-panel :is(input,select):focus{border-color:#9c7216!important;outline:2px solid #c4a04c!important;outline-offset:1px}
+html body.presential-mode .pi-panel #pi-adipometry .ad-panel :is(input,select)::placeholder{color:#536578!important;opacity:1!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-panel select option{background:#fff!important;color:#172c40!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-panel .ad-primary{background:#efc34f!important;color:#171a1f!important;border-color:#b78b1c!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-panel .ad-secondary{background:#252a30!important;color:#fff!important;border-color:#48515a!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-panel .ad-visual{background:#111a22!important;color:#f5f7f8!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-visual .ad-view-tabs button{background:#253542!important;color:#f5f7f8!important;border-color:#52616d!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-visual .ad-view-tabs button[aria-pressed=true]{background:var(--ad-accent)!important;color:#171a1f!important;border-color:var(--ad-accent)!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-visual .ad-pin-button{background:var(--pin-color)!important;color:#111820!important;border-color:var(--pin-color)!important}
+html body.presential-mode .pi-panel #pi-adipometry .ad-visual :is(.ad-plate-label,.ad-right-label,.ad-legend,.ad-legend span){color:#e0e8ef!important}
