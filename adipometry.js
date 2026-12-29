@@ -72,10 +72,10 @@ function history(rows,editable){
  }).join("");
 }
 function field(label,name,type,value,attrs=""){return `<label class="ad-field"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${attrs}></label>`;}
-export function mountAdipometry(root,{db,student,editable=false,defaults={},notify=()=>{},active=()=>true,onSaved=()=>{}}){
+export function mountAdipometry(root,{db,student,editable=false,defaults={},notify=()=>{},active=()=>true,onSaved=()=>{},beforeSave=()=>{}}){
  if(!root||!student?.user_id)return;
  const target=student.user_id;
- let rows=[],record=null,lastSaved=null,loading=false,refreshVersion=0;
+ let rows=[],record=null,lastSaved=null,loading=false,refreshVersion=0,historyState="loading";
  const live=()=>root.isConnected&&active();
  const q=s=>root.querySelector(s);
  const valid=()=>live()&&student.user_id===target;
@@ -94,7 +94,7 @@ export function mountAdipometry(root,{db,student,editable=false,defaults={},noti
  }
  function draw(){
   if(!valid())return;
-  root.innerHTML=`<section class="ad-panel"><h2>Adipometria • Dobras cutâneas</h2><p class="ad-muted">${esc(student.full_name||"Aluno")} · Histórico compartilhado com o coach</p>${editable&&lastSaved?`<div class="ad-saved" role="status"><strong>✓ Avaliação salva · ${esc(date(lastSaved.assessment_date))}</strong>${metrics(lastSaved)}<p class="ad-map-caption">Estimativa pelo protocolo selecionado; resultado registrado no histórico.</p></div>`:""}${editable?formHtml(record?{...seed(),...Object.fromEntries(Object.entries(record).filter(([,v])=>v!=null))}:seed()):""}<div class="ad-history-head"><h3>Histórico de avaliações</h3><button type="button" class="ad-secondary" data-ad-refresh>Atualizar</button></div><div data-ad-history>${history(rows,editable)}</div></section>`;
+  root.innerHTML=`<section class="ad-panel"><h2>Adipometria • Dobras cutâneas</h2><p class="ad-muted">${esc(student.full_name||"Aluno")} · Histórico compartilhado com o coach</p>${editable&&lastSaved?`<div class="ad-saved" role="status"><strong>✓ Avaliação salva · ${esc(date(lastSaved.assessment_date))}</strong>${metrics(lastSaved)}<p class="ad-map-caption">Estimativa pelo protocolo selecionado; resultado registrado no histórico.</p></div>`:""}${editable?formHtml(record?{...seed(),...Object.fromEntries(Object.entries(record).filter(([,v])=>v!=null))}:seed()):""}<div class="ad-history-head"><h3>Histórico de avaliações</h3><button type="button" class="ad-secondary" data-ad-refresh>Atualizar</button></div><div data-ad-history>${historyState==="loading"?'<p class="ad-muted" role="status">Carregando histórico…</p>':historyState==="error"?'<p class="ad-muted" role="alert">Não foi possível carregar o histórico. Toque em Atualizar.</p>':history(rows,editable)}</div></section>`;
   bind();
  }
  function bind(){
@@ -178,13 +178,14 @@ export function mountAdipometry(root,{db,student,editable=false,defaults={},noti
     const sites=foldKeys(v.protocol,v.assessment_gender);
     const payload={user_id:target,assessment_date:v.assessment_date,protocol:v.protocol,assessment_age:num(v.assessment_age),assessment_gender:v.assessment_gender,assessment_weight:num(v.assessment_weight)};
     keys.forEach(k=>payload[k]=sites.includes(k)?num(v[k]):null);
-    const id=record?.id;++refreshVersion;loading=true;const button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent="Salvando...";
+    const id=record?.id;let saved=false;++refreshVersion;loading=true;const button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent="Salvando...";
     try{
+     await beforeSave(payload);if(!valid())return;
      const result=id?await db.from("skinfolds").update(payload).eq("id",id).eq("user_id",target).select("*").single():await db.from("skinfolds").insert(payload).select("*").single();
      if(result.error||!result.data)throw result.error||Error("O registro não foi confirmado.");
-     record=null;if(valid()){lastSaved=result.data;rows=[result.data,...rows.filter(x=>x.id!==result.data.id)].sort((a,b)=>String(b.assessment_date).localeCompare(String(a.assessment_date))||String(b.created_at).localeCompare(String(a.created_at)));draw();q(".ad-saved")?.scrollIntoView({behavior:"smooth",block:"start"});notify("Avaliação salva e sincronizada.");Promise.resolve(onSaved()).catch(()=>{});}
+     saved=true;record=null;if(valid()){historyState="ready";lastSaved=result.data;rows=[result.data,...rows.filter(x=>x.id!==result.data.id)].sort((a,b)=>String(b.assessment_date).localeCompare(String(a.assessment_date))||String(b.created_at).localeCompare(String(a.created_at)));draw();q(".ad-saved")?.scrollIntoView({behavior:"smooth",block:"start"});notify("Avaliação salva e sincronizada.");Promise.resolve(onSaved()).catch(()=>{});}
     }catch(err){if(valid())notify("Não foi possível salvar: "+err.message,true);}
-    finally{loading=false;if(button.isConnected){button.disabled=false;button.textContent="OK · Calcular e salvar";}}
+    finally{loading=false;if(button.isConnected){button.disabled=false;button.textContent="OK · Calcular e salvar";}if(valid()&&(saved||historyState==="loading"))void refresh(false);}
    };
   }
   bindEdits();
@@ -198,11 +199,11 @@ export function mountAdipometry(root,{db,student,editable=false,defaults={},noti
   const button=q("[data-ad-refresh]");if(button)button.disabled=true;
   try{
    const result=await db.from("skinfolds").select("*").eq("user_id",target).order("assessment_date",{ascending:false}).order("created_at",{ascending:false});
-   if(!valid()||request!==refreshVersion)return;if(result.error)throw result.error;rows=result.data||[];
+   if(!valid()||request!==refreshVersion)return;if(result.error)throw result.error;rows=result.data||[];historyState="ready";
    if(initial)draw();else{q("[data-ad-history]").innerHTML=history(rows,editable);bindEdits();}
-  }catch(err){if(valid()&&request===refreshVersion){if(initial)root.innerHTML='<section class="ad-panel"><h2>Adipometria</h2><p role="alert">Não foi possível carregar as avaliações.</p><button type="button" class="ad-secondary" data-ad-retry>Tentar novamente</button></section>';if(initial)q("[data-ad-retry]").onclick=()=>refresh(true);notify("Não foi possível carregar a adipometria: "+err.message,true);}}
+  }catch(err){if(valid()&&request===refreshVersion){historyState="error";if(!initial&&q("[data-ad-history]"))q("[data-ad-history]").innerHTML='<p role="alert" class="ad-muted">Não foi possível carregar o histórico. Toque em Atualizar.</p>';if(initial)root.innerHTML='<section class="ad-panel"><h2>Adipometria</h2><p role="alert">Não foi possível carregar as avaliações.</p><button type="button" class="ad-secondary" data-ad-retry>Tentar novamente</button></section>';if(initial)q("[data-ad-retry]").onclick=()=>refresh(true);notify("Não foi possível carregar a adipometria: "+err.message,true);}}
   finally{if(button?.isConnected)button.disabled=false;}
  }
- root.innerHTML='<section class="ad-panel"><p role="status">Carregando avaliações por adipômetro…</p></section>';void refresh(true);
+ draw();void refresh(false);
 }
 

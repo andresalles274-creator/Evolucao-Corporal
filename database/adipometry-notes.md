@@ -13,3 +13,8 @@ Objetivo: registrar uma avaliação por adipômetro uma única vez, com históri
 - Mapa esquemático original desenhado com Python/Pillow (script em `scripts/draw-adipometry.py`), três vistas e marcadores numerados no lado direito. Os campos e pontos acompanham o protocolo e o sexo de referência. O verde sinaliza uma medida válida, não uma classificação corporal.
 - Localizações e orientações de dobra conferidas com ACSM, Guidelines for Exercise Testing and Prescription, 10ª ed., quadro 4.2. O esquema é orientativo, não substitui identificação anatômica por profissional treinado.
 - Teste isolado sem conexão ao banco: `tests/adipometry-preview.html`; teste automatizado ampliado em `tests/adipometry.cjs`. As quatro equações passaram no teste unitário; o Chromium local não possui o executável necessário para rodar Playwright.
+
+## 29/12/2026 — vínculo no atendimento presencial
+- Selecionar aluno agora preenche nome, idade, sexo, altura e objetivo disponíveis no perfil, consulta peso do histórico de medidas e BodyScan (mais recente válido), e monta o mapa sem exigir salvar primeiro. O peso anterior é identificado como referência; confirme na avaliação.
+- OK pode salvar o atendimento ainda não registrado, seguido da avaliação por adipômetro, somente com consentimento marcado. Preserva o mapa e as dobras ao salvar a ficha. Atendimento já vinculado não muda para outra pessoa; crie novo atendimento para outro aluno.
+- Sem migração, alteração de permissões ou escrita de dados reais para testes. Versões dos módulos e cache atualizadas. Teste unitário da escolha de peso mais recente e das quatro equações concluído; página de teste isolada em `tests/presential-link-preview.html` usa apenas registros fictícios.

@@ -4,9 +4,9 @@ import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 import {createDeviceAccess} from "./device-access.js?v=1.0.0";
 import { createClinicalPanel } from "./clinical-panel.js?v=1.1.1";
 import { createMediaLibrary, videoSource, vimeoEmbed } from "./media-library.js?v=1.3.0";
-import { createPresentialIntake } from "./presential-intake.js?v=1.2.5";
+import { createPresentialIntake } from "./presential-intake.js?v=1.3.0";
 import { mountBodyScanRecords, captureReturn, saveInbox, hasInbox, discardInbox } from "./bodyscan-records.mjs?v=1.0.4";
-import { mountAdipometry } from "./adipometry.js?v=1.0.0";
+import { mountAdipometry } from "./adipometry.js?v=1.1.1";
 
 import {dashboardTabs,createDashboardSwipe} from "./dashboard-pages.js?v=1.0.0";
 import {createAppNavigation} from "./app-navigation.js?v=1.0.0";
