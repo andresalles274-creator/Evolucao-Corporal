@@ -6,3 +6,10 @@ Objetivo: registrar uma avaliação por adipômetro uma única vez, com históri
 - A entrada profissional calcula a prévia no navegador e o PostgreSQL recalcula na gravação. Aluno com acesso autorizado consulta somente os próprios registros.
 - Migração aplicada ao projeto Evolução Corporal; teste transacional de quatro equações, correção, vínculo e RLS passou e foi revertido sem gravar dados fictícios. Teste unitário JavaScript de quatro fórmulas e validação passou. Sintaxe dos módulos e service worker conferida. Teste de navegador com dados simulados preparado; não executado integralmente neste ambiente por ausência de binário Chromium.
 - Fontes: https://pubmed.ncbi.nlm.nih.gov/718832/ ; https://pubmed.ncbi.nlm.nih.gov/7402053/ ; https://pmc.ncbi.nlm.nih.gov/articles/PMC10453806/ (tabela 1).
+
+
+## 29/12/2026 — mapa de coleta
+- Mantidos os quatro cálculos, o salvamento no mesmo registro e as permissões existentes. Sem migração, gravação fictícia no banco ou mudança de acesso.
+- Mapa esquemático original desenhado com Python/Pillow (script em `scripts/draw-adipometry.py`), três vistas e marcadores numerados no lado direito. Os campos e pontos acompanham o protocolo e o sexo de referência. O verde sinaliza uma medida válida, não uma classificação corporal.
+- Localizações e orientações de dobra conferidas com ACSM, Guidelines for Exercise Testing and Prescription, 10ª ed., quadro 4.2. O esquema é orientativo, não substitui identificação anatômica por profissional treinado.
+- Teste isolado sem conexão ao banco: `tests/adipometry-preview.html`; teste automatizado ampliado em `tests/adipometry.cjs`. As quatro equações passaram no teste unitário; o Chromium local não possui o executável necessário para rodar Playwright.
