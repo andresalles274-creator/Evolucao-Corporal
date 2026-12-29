@@ -25,7 +25,7 @@
 .ad-map-head strong{font-size:.76rem;border:1px solid #a78c4970;border-radius:99px;padding:5px 9px;white-space:nowrap}
 .ad-progress{appearance:none;display:block;width:100%;height:6px;border:none;background:#8884;border-radius:8px;overflow:hidden;margin:12px 0}
 .ad-progress::-webkit-progress-bar{background:#8884;border-radius:8px}.ad-progress::-webkit-progress-value{background:#32b875;border-radius:8px}.ad-progress::-moz-progress-bar{background:#32b875;border-radius:8px}
-.ad-measure-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.ad-measure-layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:14px;align-items:start}
 .ad-visual{min-width:0;background:#111a22;color:#f5f7f8;border:1px solid #51616d;border-radius:12px;padding:8px;overflow:hidden}
 .ad-view-tabs{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
 .ad-panel .ad-view-tabs button{flex:1 0 auto;min-height:38px;padding:6px 8px;border-radius:7px;background:#202d37;border:1px solid #52616d;color:#dfe7ec;font-size:.75rem;font-weight:700;cursor:pointer}
@@ -59,5 +59,5 @@
 .ad-saved{margin:12px 0;padding:12px;border:1px solid #349b65;border-radius:12px;background:#2d9d5612;scroll-margin-top:16px}
 .ad-saved>strong{font-size:1rem}.ad-saved p{margin:0}
 .pi-main .ad-map .ad-field{background:#fff}
-@media(min-width:740px){.ad-measure-layout{grid-template-columns:minmax(220px,1fr) minmax(245px,1.15fr)}.ad-map{padding:16px}}
+@media(min-width:740px){.ad-map{padding:16px}}
 @media(max-width:340px){.ad-map{padding:8px}.ad-panel .ad-pin-button{width:34px;height:34px}.ad-map [data-ad-folds]{grid-template-columns:1fr}}

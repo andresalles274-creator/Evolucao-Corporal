@@ -106,6 +106,7 @@ export function mountAdipometry(root,{db,student,editable=false,defaults={},noti
    q("[data-ad-field-slot]").replaceWith(foldGrid);
    let selected=null,view="front",mapSignature="";
    const sitesNow=()=>foldKeys(form.elements.protocol.value,form.elements.assessment_gender.value);
+   const isMeasured=k=>measured(form.elements[k].value)&&form.elements[k].validity.valid;
    function selectSite(k,focus=false){
     if(!sitesNow().includes(k))return;
     selected=k;view=SITES[k].view;preview();
@@ -115,10 +116,10 @@ export function mountAdipometry(root,{db,student,editable=false,defaults={},noti
     const gender=form.elements.assessment_gender.value,sites=sitesNow();
     keys.forEach(k=>{const input=form.elements[k],show=sites.includes(k);input.closest("label").hidden=!show;input.disabled=!show;input.required=show;});
     if(!sites.includes(selected)){
-     selected=sites.find(k=>!measured(form.elements[k].value))||sites[0]||null;
+     selected=sites.find(k=>!isMeasured(k))||sites[0]||null;
      view=selected?SITES[selected].view:"front";
     }
-    const completed=sites.filter(k=>measured(form.elements[k].value)&&form.elements[k].validity.valid);
+    const completed=sites.filter(isMeasured);
     q("[data-ad-count]").textContent=`${completed.length} de ${sites.length} pontos`;
     const progress=q("[data-ad-progress]");progress.max=sites.length||1;progress.value=completed.length;
     form.querySelectorAll("[data-ad-view]").forEach(b=>{
@@ -158,17 +159,17 @@ export function mountAdipometry(root,{db,student,editable=false,defaults={},noti
     try{box.innerHTML='<h3>Resultado estimado</h3>'+metrics(calculate(read()));}catch(e){box.innerHTML='<p class="ad-muted">'+esc(e.message)+'</p>';}
    };
    form.querySelectorAll("[data-ad-view]").forEach(b=>b.onclick=()=>{
-    const k=sitesNow().find(k=>SITES[k].view===b.dataset.adView&&!measured(form.elements[k].value))||sitesNow().find(k=>SITES[k].view===b.dataset.adView);
+    const k=sitesNow().find(k=>SITES[k].view===b.dataset.adView&&!isMeasured(k))||sitesNow().find(k=>SITES[k].view===b.dataset.adView);
     if(k)selectSite(k);
    });
    keys.forEach(k=>form.elements[k].addEventListener("focus",()=>selectSite(k)));
    const nextSite=()=>{
     const sites=sitesNow(),index=sites.indexOf(selected),ordered=sites.slice(index+1).concat(sites.slice(0,index+1));
-    const missing=ordered.find(k=>!measured(form.elements[k].value));
+    const missing=ordered.find(k=>!isMeasured(k));
     if(missing)selectSite(missing,true);
    };
    q("[data-ad-next]").onclick=nextSite;
-   form.addEventListener("keydown",e=>{if(e.key==="Enter"&&keys.includes(e.target.name)){e.preventDefault();if(sitesNow().every(k=>measured(form.elements[k].value)))form.querySelector('button[type="submit"]').focus();else nextSite();}});
+   form.addEventListener("keydown",e=>{if(e.key==="Enter"&&keys.includes(e.target.name)){e.preventDefault();if(sitesNow().every(isMeasured))form.querySelector('button[type="submit"]').focus();else nextSite();}});
    form.oninput=preview; form.onchange=preview; preview();
    if(q("[data-ad-cancel]"))q("[data-ad-cancel]").onclick=()=>{record=null;draw()};
    form.onsubmit=async e=>{
