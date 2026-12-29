@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),http=require("node:http");
 (async()=>{
  const source=fs.readFileSync(path.join(__dirname,"../adipometry.js"),"utf8");
- const {calculate,PROTOCOLS,FOLDS}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+ const {calculate,PROTOCOLS,FOLDS,bodyVisual,bodyPoint}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
  for(const sex of ["male","female"])for(const sites of [3,7]){
   const data={assessment_gender:sex,assessment_age:30,assessment_weight:80,protocol:PROTOCOLS[sites],...Object.fromEntries(Object.keys(FOLDS).map(k=>[k,15]))};
   const result=calculate(data),sum=sites*15;
@@ -10,6 +10,17 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
   assert.throws(()=>calculate({...data,assessment_weight:""}));assert.throws(()=>calculate({...data,assessment_age:17}));assert.throws(()=>calculate({...data,thigh:""}));assert.throws(()=>calculate({...data,thigh:0}));
  }
  console.log("PASS: four JP equations, composition & invalid input");
+ for(const sex of ["male","female"])for(const v of ["front","back","lateral"]){
+  const visual=bodyVisual(sex,v);
+  assert.equal(visual.file,sex+"-"+v+".webp");
+  assert.ok(fs.existsSync(path.join(__dirname,"../adipometry-assets",visual.file)));
+ }
+ assert.equal(bodyVisual("","front").file,"front.png");
+ for(const k of Object.keys(FOLDS))for(const g of ["male","female"]){
+  const [x,y]=bodyPoint(k,g);assert.ok(x>0&&x<300&&y>0&&y<500);
+ }
+ console.log("PASS: male/female plates, neutral fallback and per-sex landmarks");
+
  const {latestWeight}=await import("../presential-intake.js");
  const man=[{weight:66,assessment_date:"2026-12-20",created_at:"2026-12-20T13:00:00Z"}];
  const scan=[{measured_at:"2026-12-28T12:00:00Z",metrics:{weight:{value:63.4}}}];
@@ -24,7 +35,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
   const name=new URL(req.url,"http://localhost").pathname;
   if(name==="/"){res.setHeader("Content-Type","text/html");return res.end('<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/adipometry.css"><link rel="stylesheet" href="/presential-intake.css"><div id="host"></div>');}
   const f=path.join(base,name);if(!f.startsWith(base)||!fs.existsSync(f)){res.statusCode=404;return res.end("not found");}
-  res.setHeader("Content-Type",name.endsWith(".js")?"text/javascript":name.endsWith(".css")?"text/css":name.endsWith(".png")?"image/png":name.endsWith(".mjs")?"text/javascript":"text/plain");res.end(fs.readFileSync(f));
+  res.setHeader("Content-Type",name.endsWith(".js")?"text/javascript":name.endsWith(".css")?"text/css":name.endsWith(".png")?"image/png":name.endsWith(".webp")?"image/webp":name.endsWith(".mjs")?"text/javascript":"text/plain");res.end(fs.readFileSync(f));
  });
  await new Promise(r=>server.listen(0,"127.0.0.1",r));
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:["--no-sandbox"]});
@@ -55,9 +66,23 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
   window.show("coach");
  });
  await page.locator("[data-ad-form]").waitFor();
+ const checkPlate=async(sex,view)=>{
+  const suffix=sex+"-"+view+".webp";
+  await page.waitForFunction(s=>{const e=document.querySelector("[data-ad-body]");return e?.src.endsWith(s)&&e.complete&&e.naturalWidth===600&&e.naturalHeight===1000},suffix);
+ };
+ await checkPlate("male","front");
+ await page.fill("[name=abdominal]","14");
+ await page.selectOption("[name=assessment_gender]","female");
+ await checkPlate("female","front");
+ assert.equal(await page.locator("[name=abdominal]").inputValue(),"14");
+ await page.click('[data-ad-view="back"]');await checkPlate("female","back");
+ await page.click('[data-ad-view="lateral"]');await checkPlate("female","lateral");
+ await page.selectOption("[name=assessment_gender]","male");await checkPlate("male","lateral");
+ await page.click('[data-ad-view="front"]');await checkPlate("male","front");
+ await page.fill("[name=abdominal]","");
  assert.equal(await page.locator("[data-ad-count]").textContent(),"0 de 7 pontos");
  assert.equal(await page.locator("[data-ad-site]").count(),4);
- await page.click('[data-ad-view="back"]');
+ await page.click('[data-ad-view="back"]');await checkPlate("male","back");
  assert.equal(await page.locator("[data-ad-site]").count(),2);
  await page.click('[data-ad-site="triceps"]');
  assert.equal(await page.evaluate(()=>document.activeElement.name),"triceps");
@@ -101,7 +126,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
  await page.click("#pi-return-intake");assert.equal(await page.locator("#pi-form").isVisible(),true);
 
  await page.selectOption('[name=__student]',"test-a");
- await page.locator("[data-ad-form]").waitFor();
+ await page.locator("[data-ad-form]").waitFor();await checkPlate("male","front");
  assert.equal(await page.locator("#pi-bs-student").inputValue(),"test-a");
  await page.waitForFunction(()=>document.querySelector('[name=weight]').value==='80');
  assert.equal(await page.locator('[name=full_name]').inputValue(),"Aluno de teste A");
@@ -121,7 +146,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
  assert.equal(await page.locator('[name=__student]').inputValue(),"test-a");
  await page.click("#pi-new");await page.selectOption('[name=__student]',"test-b");
  await page.waitForFunction(()=>document.querySelector('[name=weight]').value==='64');
- assert.equal(await page.locator('[name=assessment_weight]').inputValue(),"64");
+ assert.equal(await page.locator('[name=assessment_weight]').inputValue(),"64");await checkPlate("female","front");
  assert.deepEqual(errors,[]);
  console.log("PASS: browser mobile coach create/edit, student read-only and isolation, presential linked history and unsaved relink");
  }finally{await browser.close();server.close();}

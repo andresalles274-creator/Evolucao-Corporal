@@ -3,19 +3,31 @@ export const PROTOCOLS = {3:"Jackson & Pollock — 3 dobras",7:"Jackson & Polloc
 export const FOLDS = {chest:"Peitoral",midaxillary:"Axilar média",triceps:"Tríceps",subscapular:"Subescapular",suprailiac:"Suprailíaca",abdominal:"Abdominal",thigh:"Coxa"};
 const keys=Object.keys(FOLDS);
 const VIEWS={front:"Frente",back:"Costas",lateral:"Lateral direita"};
-// Coordinates on the original 300 × 500 anatomical plates (subject's right side).
+// Coordinates use the same 300 × 500 plate space for every body illustration
+// (person's right side). Old neutral schematic remains when sex is unspecified.
 const SITES={
- chest:{view:"front",point:[108,141],femalePoint:[104,138],button:[68,112],direction:"Diagonal",guide:g=>g==="female"?"Entre a linha axilar anterior e o mamilo, a um terço da distância a partir da axila.":g==="male"?"A meio caminho entre a linha axilar anterior e o mamilo.":"Selecione o sexo de referência para localizar o ponto peitoral."},
- midaxillary:{view:"lateral",point:[150,174],button:[233,174],direction:"Vertical",guide:()=>"Na linha axilar média, à altura da extremidade inferior do esterno (processo xifoide)."},
+ chest:{view:"front",point:[108,141],button:[68,112],direction:"Diagonal",guide:g=>g==="female"?"Entre a linha axilar anterior e o mamilo, a um terço da distância a partir da axila.":g==="male"?"A meio caminho entre a linha axilar anterior e o mamilo.":"Selecione o sexo de referência para localizar o ponto peitoral."},
+ midaxillary:{view:"lateral",point:[150,174],button:[233,174],direction:"Vertical",guide:()=>"Na linha axilar média do tronco, à altura da extremidade inferior do esterno (processo xifoide). Na vista 3D, o ponto indica a projeção dessa região, não o braço."},
  triceps:{view:"back",point:[219,171],button:[273,170],direction:"Vertical",guide:()=>"No centro posterior do braço, a meio caminho entre o acrômio e o olécrano, com o braço relaxado."},
  subscapular:{view:"back",point:[174,172],button:[107,178],direction:"Diagonal (45°)",guide:()=>"De 1 a 2 cm abaixo do ângulo inferior da escápula direita."},
  suprailiac:{view:"front",point:[111,224],button:[57,251],direction:"Diagonal",guide:()=>"Logo acima da crista ilíaca, na linha axilar anterior, seguindo a inclinação natural da crista."},
  abdominal:{view:"front",point:[140,215],button:[211,209],direction:"Vertical",guide:()=>"A 2 cm à direita do umbigo."},
  thigh:{view:"front",point:[124,318],button:[72,318],direction:"Vertical",guide:()=>"Na linha média da parte anterior da coxa, entre a prega inguinal e a borda superior da patela."}
 };
+// Individual landmarks calibrated on the approved male/female view crops.
+const MODEL_POINTS={
+ male:{chest:[116,129],midaxillary:[150,160],triceps:[198,151],subscapular:[176,155],suprailiac:[116,207],abdominal:[139,196],thigh:[118,294]},
+ female:{chest:[111,135],midaxillary:[145,158],triceps:[199,145],subscapular:[175,154],suprailiac:[117,207],abdominal:[139,194],thigh:[118,295]}
+};
+export function bodyVisual(gender,view){
+ const sex=gender==="female"?"female":gender==="male"?"male":null;
+ const safeView=Object.hasOwn(VIEWS,view)?view:"front";
+ return {file:sex?`${sex}-${safeView}.webp`:`${safeView}.png`,label:sex==="male"?"masculino":sex==="female"?"feminino":"neutro"};
+}
+export function bodyPoint(site,gender){return MODEL_POINTS[gender]?.[site]||SITES[site]?.point;}
 const measured=x=>Number.isFinite(num(x))&&num(x)>=0.1&&num(x)<=100;
 function marker(k,i,gender){
- const site=SITES[k],point=gender==="female"&&site.femalePoint?site.femalePoint:site.point;
+ const site=SITES[k],point=bodyPoint(k,gender);
  const [x,y]=point,[bx,by]=site.button;
  const distance=Math.hypot(bx-x,by-y),angle=Math.atan2((by-y),(bx-x))*180/Math.PI;
  return `<span class="ad-pin" data-ad-pin="${k}" style="--px:${x/3}%;--py:${y/5}%;--bx:${bx/3}%;--by:${by/5}%;--length:${distance/3}%;--angle:${angle}deg"><span class="ad-pin-line" aria-hidden="true"></span><span class="ad-pin-dot" aria-hidden="true"></span><button type="button" class="ad-pin-button" data-ad-site="${k}" aria-label="${FOLDS[k]}: inserir medida" title="${FOLDS[k]}">${i+1}</button></span>`;
@@ -130,8 +142,9 @@ export function mountAdipometry(root,{db,student,editable=false,defaults={},noti
     const signature=JSON.stringify([gender,sites,view]);
     if(signature!==mapSignature){
      mapSignature=signature;
-     body.src=new URL(`./adipometry-assets/${view}.png`,import.meta.url).href;
-     body.alt=`Esquema anatômico: ${VIEWS[view]}. Marcas no lado direito da pessoa.`;
+     const visual=bodyVisual(gender,view);
+     body.src=new URL(`./adipometry-assets/${visual.file}`,import.meta.url).href;
+     body.alt=`Modelo anatômico ${visual.label}: ${VIEWS[view]}. Marcas no lado direito da pessoa.`;
      q("[data-ad-view-title]").textContent=view==="front"?"D ← Frente":view==="back"?"Costas → D":"Lado direito";
      markers.innerHTML=sites.map((k,i)=>SITES[k].view===view?marker(k,i,gender):"").join("");
      markers.querySelectorAll("[data-ad-site]").forEach(b=>b.onclick=()=>selectSite(b.dataset.adSite,true));

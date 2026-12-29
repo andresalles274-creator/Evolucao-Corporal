@@ -1,5 +1,5 @@
 import {intakeSections} from './intake-fields.js?v=1.0.0';
-import {mountAdipometry} from './adipometry.js?v=1.1.1';
+import {mountAdipometry} from './adipometry.js?v=1.2.0';
 import {mountBodyScanRecords} from './bodyscan-records.mjs?v=1.0.4';
 const validWeight=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=1&&Number(v)<=500;
 // Manual measurements and measured Bluetooth weight only; never use estimated body-age or other metrics.
